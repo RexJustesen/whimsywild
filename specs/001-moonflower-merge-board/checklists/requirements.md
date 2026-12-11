@@ -27,7 +27,7 @@
 - [x] Functional requirements have verifiable outcomes
 - [x] User scenarios cover primary flows
 - [ ] Proposed gameplay defaults have creative-director approval
-- [ ] A separate Moonflower art brief and asset-production plan have been prepared
+- [x] A separate Moonflower art brief and asset-production plan have been prepared
 - [ ] The feature meets its measurable outcomes (not yet implemented or tested)
 
 ## Notes
