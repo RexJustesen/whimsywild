@@ -1,12 +1,12 @@
 # Moonflower Slice — Art Brief and Production Plan
 
-**Status**: Planning only; chain and gameplay defaults await director review. No artwork is commissioned or approved by this document.
+**Status**: Planning only; gameplay defaults have been reviewed. No artwork is commissioned or approved by this document.
 
 ## Creative brief
 
 Create one cohesive, strictly 2D Moonflower chain and its generator, using the [working art direction](../../docs/ART_BIBLE.md): warm, hand-painted storybook shapes, gouache-like color, gentle texture, rounded silhouettes, and a consistent near-front or gentle three-quarter view. The approved direction is a working basis, not approval of any particular design, palette swatch, or production asset.
 
-The proposed chain is **magical seed → potted sprout → flowering plant**. Distinguish each tier by silhouette and value as well as color, with one readable focal feature per item. Preserve a clear progression from small seed to recognizable flowering plant; do not rely on tiny details, color alone, or text labels to differentiate tiers.
+The director-reviewed chain is **magical seed → potted sprout → flowering plant**. Distinguish each tier by silhouette and value as well as color, with one readable focal feature per item. Preserve a clear progression from small seed to recognizable flowering plant; do not rely on tiny details, color alone, or text labels to differentiate tiers.
 
 | Asset | Proposed visual purpose | Review focus |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ These are concepts to develop, not approved designs. Do not copy or trace third-
 
 ## Production sequence
 
-1. Confirm the chain, generator behavior, board dimensions, and art direction with the director; update this brief if those choices change.
+1. Use the reviewed chain and gameplay defaults with the working art direction; update this brief if those choices change.
 2. Research any candidate reference or reusable asset individually, verifying license, attribution, commercial use, redistribution, and source authority. Prefer original cohesive art over style-mismatched assets.
 3. Prepare candidate originals and record creation method and rights. Review generated-output terms before proposing any generated image for production.
 4. Export the four assets, individual previews, and contact sheet into a pending batch; inspect transparency, dimensions, phone-scale readability, and visual consistency.

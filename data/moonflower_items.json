@@ -1,0 +1,20 @@
+[
+  {
+    "id": "moonflower_seed",
+    "display_name": "Moonflower Seed",
+    "tier": 1,
+    "next_id": "moonflower_sprout"
+  },
+  {
+    "id": "moonflower_sprout",
+    "display_name": "Potted Moonflower Sprout",
+    "tier": 2,
+    "next_id": "moonflower_bloom"
+  },
+  {
+    "id": "moonflower_bloom",
+    "display_name": "Moonflower Bloom",
+    "tier": 3,
+    "next_id": null
+  }
+]

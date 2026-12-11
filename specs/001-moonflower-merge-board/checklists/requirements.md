@@ -14,7 +14,7 @@
 ## Requirement Completeness
 
 - [x] No [NEEDS CLARIFICATION] markers remain
-- [x] Requirements are testable and unambiguous against the proposed rules
+- [x] Requirements are testable and unambiguous against the reviewed rules
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic except the explicitly requested Windows platform check
 - [x] Acceptance scenarios cover the primary flows
@@ -26,12 +26,12 @@
 
 - [x] Functional requirements have verifiable outcomes
 - [x] User scenarios cover primary flows
-- [ ] Proposed gameplay defaults have creative-director approval
+- [x] Gameplay defaults have creative-director review
 - [x] A separate Moonflower art brief and asset-production plan have been prepared
 - [ ] The feature meets its measurable outcomes (not yet implemented or tested)
 
 ## Notes
 
-- The director requested proposed gameplay rules for review. The board, chain, generator, recovery, milestones, and reward are draft recommendations, not approvals.
+- On 2026-12-11, the director selected the recommended board and chain, unlimited generator and discard recovery, and milestones and badge reward. Artwork and its production use remain unapproved.
 - Godot/GDScript, stable IDs, data-driven content, modularity, and platform constraints appear in the spec because the director and constitution explicitly require them; detailed implementation design belongs in the plan.
-- Proceed to clarification or planning only after the director reviews the proposed defaults. No gameplay or artwork was implemented by creating this specification.
+- The specification is ready for clarification or planning. The unchecked outcome is an implementation and playtesting gate, not a prerequisite for planning. No gameplay or artwork was implemented by creating this specification.
