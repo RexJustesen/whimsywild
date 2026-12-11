@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "godot": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${LOCALAPPDATA}/Programs/Whimsywild/godot-mcp-1209744/build/index.js"
+      ],
+      "env": {
+        "GODOT_PATH": "${LOCALAPPDATA}/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.8-stable_win64.exe"
+      },
+      "tools": [
+        "launch_editor",
+        "run_project",
+        "get_debug_output",
+        "stop_project",
+        "get_godot_version",
+        "list_projects",
+        "get_project_info",
+        "create_scene",
+        "add_node",
+        "load_sprite",
+        "save_scene",
+        "get_uid",
+        "update_project_uids"
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+# Godot-generated editor/import cache
+.godot/
+
+# Godot export and signing credentials
+export.cfg
+export_credentials.cfg
+export_presets.cfg
+
+# Local Android build outputs
+android/build/
+.gradle/
+
+# Local game exports
+builds/

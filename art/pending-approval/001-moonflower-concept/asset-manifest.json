@@ -1,0 +1,47 @@
+{
+  "batch_id": "001-moonflower-concept",
+  "status": "reference-only-pending-rights-review",
+  "purpose": "Visual-direction reference only; not approved for production",
+  "generated_on": "2026-12-11",
+  "generation_tool": "Copilot image-generation tool",
+  "generation_image_id": "sha256:ce2923ea8dd3e4343b110d51aedac08b8be942b4542383771ebf34f28678b61c",
+  "generation_brief": "Original 2D storybook/gouache concept sheet of three hypothetical moonflower merge tiers on warm cream cards; no reference images supplied.",
+  "source_file": "assets/moonflower-chain-source.png",
+  "contact_sheet": "contact-sheet.png",
+  "contact_sheet_dimensions_px": [1254, 1254],
+  "assets": [
+    {
+      "id": "concept-moonflower-seed",
+      "name": "Magical seed concept",
+      "tier_proposal": 1,
+      "source": "assets/concept-moonflower-seed.png",
+      "preview": "previews/concept-moonflower-seed.png",
+      "dimensions_px": [360, 430],
+      "production_ready": false
+    },
+    {
+      "id": "concept-moonflower-sprout",
+      "name": "Potted sprout concept",
+      "tier_proposal": 2,
+      "source": "assets/concept-moonflower-sprout.png",
+      "preview": "previews/concept-moonflower-sprout.png",
+      "dimensions_px": [365, 430],
+      "production_ready": false
+    },
+    {
+      "id": "concept-moonflower-bloom",
+      "name": "Flowering plant concept",
+      "tier_proposal": 3,
+      "source": "assets/concept-moonflower-bloom.png",
+      "preview": "previews/concept-moonflower-bloom.png",
+      "dimensions_px": [365, 430],
+      "production_ready": false
+    }
+  ],
+  "limitations": [
+    "Generated background is opaque cream rather than transparent.",
+    "Crop bounds and dimensions require visual QA.",
+    "Generated-art usage rights have not been independently assessed.",
+    "Not inspected in Godot or at actual mobile display size."
+  ]
+}
