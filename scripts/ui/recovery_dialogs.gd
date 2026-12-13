@@ -21,7 +21,8 @@ func show_candidates(candidates: Array, details: String = "") -> void:
 		options.append({
 			"label": "%s\n%s" % [str(candidate.get("label", id)), str(candidate.get("summary", ""))],
 			"action": "candidate:" + id,
-			"height": 144
+			"height": 192,
+			"font_size": 42
 		})
 	options.append({"label": "Quit", "action": "quit"})
 	_present("Choose a player state", "\n\n".join(lines), options)
@@ -100,8 +101,8 @@ func _present(title: String, body: String, options: Array[Dictionary]) -> void:
 		var button: Button = Button.new()
 		button.text = str(option["label"])
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.custom_minimum_size = Vector2(0, int(option.get("height", 96)))
-		button.add_theme_font_size_override("font_size", 38)
+		button.custom_minimum_size = Vector2(0, int(option.get("height", 112)))
+		button.add_theme_font_size_override("font_size", int(option.get("font_size", 48)))
 		button.pressed.connect(_on_action.bind(str(option["action"])))
 		content.add_child(button)
 		option_buttons.append(button)

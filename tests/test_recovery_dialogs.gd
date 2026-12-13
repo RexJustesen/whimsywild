@@ -27,11 +27,13 @@ func run() -> Dictionary:
 	var candidate_buttons: Array = dialogs.get("option_buttons")
 	if not str(candidate_buttons[0].text).contains("1 item") or not str(candidate_buttons[1].text).contains("2 items"):
 		failures.append("recovery dialogs: each choice must display its own state details.")
+	if candidate_buttons[0].custom_minimum_size.y < 192 or candidate_buttons[1].custom_minimum_size.y < 192:
+		failures.append("recovery dialogs: multiline candidate choices need enough height at the reference scale.")
 	var body: Label = dialogs.get("body_label")
 	if body.get_theme_font_size("font_size") < 36:
 		failures.append("recovery dialogs: recovery text is too small at the reference scale.")
 	for button: Button in dialogs.get("option_buttons"):
-		if button.custom_minimum_size.y < 96 or button.get_theme_font_size("font_size") < 36:
+		if button.custom_minimum_size.y < 96 or button.get_theme_font_size("font_size") < 42:
 			failures.append("recovery dialogs: choice targets or labels are too small at the reference scale.")
 			break
 	dialogs.get("option_buttons")[1].emit_signal("pressed")

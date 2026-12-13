@@ -321,11 +321,11 @@ func _build_controls() -> void:
 	goal_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	add_child(goal_label)
 
-	generator_button = _new_button("GENERATE SEED", 38)
+	generator_button = _new_button("GENERATE SEED", 42)
 	generator_button.pressed.connect(_on_generate_pressed)
 	add_child(generator_button)
 
-	discard_button = _new_button("DISCARD SELECTED", 38)
+	discard_button = _new_button("DISCARD SELECTED", 42)
 	discard_button.disabled = true
 	discard_button.pressed.connect(_on_discard_pressed)
 	add_child(discard_button)
@@ -367,7 +367,7 @@ func _build_grid() -> void:
 
 
 func _add_cell_button() -> void:
-	var cell: Button = _new_button("", 36)
+	var cell: Button = _new_button("", 42)
 	var compact_font: FontVariation = FontVariation.new()
 	compact_font.base_font = ThemeDB.fallback_font
 	compact_font.variation_transform = Transform2D(Vector2(0.75, 0), Vector2(0, 1), Vector2.ZERO)

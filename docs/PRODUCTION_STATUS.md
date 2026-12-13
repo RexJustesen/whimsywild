@@ -1,6 +1,7 @@
 # Whimsywild Production Status
 
-**As of:** 2026-12-11  
+**As of:** 2026-12-13
+
 **Overall:** The Moonflower board, local-save recovery, and milestone progression are integrated; full target-platform validation remains unfinished.
 
 ## Completed
@@ -54,7 +55,7 @@ The runner reported **178 passed, 0 failed across 17 suites**, with no unexpecte
 
 **Windows isolated close/reopen:** Ten headless trials each used a separate temporary application-data profile and two separate Godot processes. Each waited for confirmation, closed, reopened, selected the matching candidate if offered, and compared the full board and milestone/badge state. All 10 restored the expected state. Two trials each covered generation, movement, merging, confirmed discard, and the complete three-merge badge loop. These used scripted session actions, not a physical mouse or a human playthrough. Automated fault tests separately exercise older-candidate preservation and recovery failure.
 
-**Reference layout and visibility:** Automated design-coordinate checks covered all 20 board dimensions and verified the grid plus generator/discard targets were at least 48 by 48 reference pixels and within bounds; they are not a complete rendered-state or recovery-dialog audit. Screenshots of the 360 by 640 Windows view, a full board, and recovery choices were visually inspected, and clipped labels and small recovery buttons were corrected. Some sampled text had 13 strongly dark pixel rows plus an antialiased edge row; actual 14-pixel text height for every essential label and state is **not established**. Other aspect ratios, all recovery states, scaling, and physical mouse operation remain to be checked.
+**Reference layout and visibility:** Automated design-coordinate checks covered all 20 board dimensions and verified the grid plus generator/discard targets were at least 48 by 48 reference pixels and within bounds; they are not a complete rendered-state or recovery-dialog audit. The 360 by 640 Windows view, full board, and recovery choices were visually inspected; a physical mouse spot check is recorded below. Initial pixel sampling found some text below the 14-pixel threshold, prompting the typography adjustment described below. The entire post-change text/state matrix, other aspect ratios, and scaling beyond the reference window remain unverified.
 
 **Contrast:** Calculated foreground/background color ratios were 10.07:1 for main text, 7.47:1 status text, 9.07:1 generator text, 11.44:1 normal feedback, 11.89:1 merge feedback, 9.32:1 rejection feedback, and 5.78:1 disabled text. These are color calculations, not a complete rendered-state contrast audit.
 
@@ -66,9 +67,13 @@ The runner reported **178 passed, 0 failed across 17 suites**, with no unexpecte
 
 These are synthetic Windows measurements, not physical-input latency or Android results. Queue saturation is covered separately by automated tests.
 
-**Audio and human checks:** Tests confirm nonzero generated samples and that the audio player starts, but headless tests do not establish audible output. Ten audible/visible merge trials, physical-mouse play, and five uncoached first-time playtests have not been completed. The 4-of-5 first-session criterion remains unmet.
+**Windows mouse and end-to-end trials (2026-12-13):** In the isolated 360 × 640 Windows game window, a real mouse click generated a seed and displayed the result; a mismatched drop left the board unchanged and showed “NOT MERGED”; a valid seed merge showed the sprout and “MERGE!” feedback. The board and primary controls were visible at this reference size. These were spot checks, not a complete uncoached playthrough or a recheck of all 20 dimensions.
 
-**Android:** `adb`, `java`, and `javac` were unavailable; Android SDK environment variables were unset, no export preset was present, and no export templates were found. No Android export, device/emulator, offline, touch, response, or interruption results are claimed.
+Ten separate, isolated cross-process trials each tested an invalid seed-on-sprout merge (unchanged board and rejection label), a valid seed merge (merge label and `AudioStreamPlayer.playing`), save confirmation, process close/reopen, recovery selection when offered, and exact board/progression restoration. All 10 trials passed. These were headless checks: the audio stream was started, but audible output was not established.
+
+**Text-height follow-up:** Pixel sampling of retained 360 × 640 screenshots found some item labels with 12 strongly matching text rows and the generator/discard labels with 13, with an additional antialiased edge in some samples. The recovery “Quit” choice also measured below 14 strongly matching rows. To address these borderline labels, cell, generator, and discard font sizes were raised to 42 design pixels; recovery choices now use 42 for multiline candidates and 48 for single-line actions, with taller candidate buttons. The updated project import and all 178 tests pass, including text-fit and target-bound checks. Actual rendered pixel heights have **not yet been remeasured after this change**, so the 14-pixel requirement is not claimed as passed. Contrast values below are calculated colors, not a complete rendered-state audit.
+
+**Android readiness:** Android tooling has since appeared on this machine: Android SDK platforms 36.1 and 37.0, build tools 36.0.0/36.1.0/37.0.0, `adb` 37.0.3, and Android Studio’s bundled OpenJDK 25.0.4.1 are present. A `Medium_Phone` API 37 AVD and system image are configured, but the emulator is not running. Godot 4.8 export templates are absent and this project has no Android export preset. No Android export or offline device/emulator, touch, readability, response, or interruption test has been performed; T036 remains blocked pending export setup and actual execution.
 
 **Artwork:** `art/pending-approval/.gdignore` exists. A search of project configuration, scenes, scripts, and game data found no pending-art references. No new artwork was integrated; licensing and director approval remain separate gates.
 
@@ -88,7 +93,7 @@ These are synthetic Windows measurements, not physical-input latency or Android 
 - **No dedicated image editor or image CLI found:** basic crops work, but fine retouching, alpha cleanup, sprite-sheet authoring, and production export checks are not yet available as a dedicated workflow. The Asset Producer recommends Krita for painted work, with Inkscape and ImageMagick as optional helpers.
 - **Changes awaiting review:** the repository is on `main` and has existing commits; current feature documentation includes uncommitted changes.
 - **Generated-art rights not cleared:** the tool's applicable terms have not been independently assessed; do not integrate the sample.
-- **First slice incomplete:** measured mobile readability and responsiveness, manual recovery and audio checks, playtests, and Android validation are outstanding.
+- **First slice incomplete:** the 14-pixel rendered-text requirement still needs post-change measurement, audible output still needs human confirmation, five uncoached playtests are unavailable, and Android export/device validation has not run.
 
 ## Next milestones
 
@@ -96,4 +101,4 @@ These are synthetic Windows measurements, not physical-input latency or Android 
 2. Develop exact chain tiers, character concepts, estate layout, and final palette details for creative review.
 3. Resolve image-editing and rights-review gaps before production asset work.
 4. Prepare the first production-quality asset batch under `art/pending-approval/` and submit it for separate approval.
-5. Complete mobile layout/input validation and the remaining Windows, playtest, and Android gates. The gameplay/recovery checklist remains reviewer-owned and unchecked.
+5. Complete T032’s rendered-text/state matrix, T034’s audible-output check, T035’s five first-time playtests, and T036’s Android export/device run. T032/T034 remain partial; T035 is unmet; T036 is blocked. The gameplay/recovery checklist remains reviewer-owned and unchecked.

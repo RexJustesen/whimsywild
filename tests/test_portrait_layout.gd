@@ -45,10 +45,14 @@ func run() -> Dictionary:
 	var cell: Button = sample.get("_cell_buttons")[0]
 	var font: Font = cell.get_theme_font("font")
 	var font_size: int = cell.get_theme_font_size("font_size")
+	var horizontal_scale: float = 1.0
+	if font is FontVariation:
+		horizontal_scale = (font as FontVariation).variation_transform.x.x
 	var style: StyleBox = cell.get_theme_stylebox("normal")
 	var available: float = 96.0 - style.get_content_margin(SIDE_LEFT) - style.get_content_margin(SIDE_RIGHT)
 	for label: String in ["Seed", "Sprout", "Bloom"]:
-		if font_size < 36 or font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available:
+		var rendered_width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * horizontal_scale
+		if font_size < 42 or rendered_width > available:
 			failures.append("portrait text: %s does not fit at the measured reference font size." % label)
 		cell.text = label
 		var minimum: Vector2 = cell.get_combined_minimum_size()

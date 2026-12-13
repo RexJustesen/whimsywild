@@ -122,7 +122,7 @@ description: "Implementation tasks for the first playable Moonflower merge board
 
 - [X] T030 [US4] Implement responsive portrait sizing and essential-control layout in `scripts/ui/board_layout.gd` and `scenes/main.tscn`, preserving the 360-by-640 reference requirements in `specs/001-moonflower-merge-board/contracts/slice-contracts.md`.
 - [X] T031 [US4] Apply verified touch/mouse parity, target sizing, and cancellation behavior in `scripts/ui/board_input.gd` and `scripts/ui/board_view.gd` without changing board rules.
-- [ ] T032 [US4] Measure and document reference-size hit targets for every supported board size, actual text height, contrast, full visibility, scaling, Windows mouse results, and 20 accepted attempts per action for SC-009 using actual storage and available queue capacity in `docs/PRODUCTION_STATUS.md`, using `specs/001-moonflower-merge-board/quickstart.md`.
+- [ ] T032 [US4] Measure and document reference-size hit targets for every supported board size, actual text height, contrast, full visibility, scaling, Windows mouse results, and 20 accepted attempts per action for SC-009 using actual storage and available queue capacity in `docs/PRODUCTION_STATUS.md`, using `specs/001-moonflower-merge-board/quickstart.md`. **Partial:** bounds and response tests, 360 × 640 mouse spot checks, and typography fixes are recorded; actual post-change text-height and complete-state measurements remain.
 
 **Checkpoint**: US4's layout and input can be assessed with a populated fixture; the complete slice's usability loop depends on US1–US3.
 
@@ -133,9 +133,9 @@ description: "Implementation tasks for the first playable Moonflower merge board
 **Purpose**: Establish truthful evidence for the complete slice and retain unmet gates.
 
 - [X] T033 Run the Godot editor import and all suites in `tests/run_tests.gd`; record actual commands, test counts, results, and any failures in `docs/PRODUCTION_STATUS.md`.
-- [ ] T034 Perform the ten-trial merge, invalid-action, save/reopen, and audible/visible feedback checks in `specs/001-moonflower-merge-board/quickstart.md`; record measured outcomes and unresolved defects in `docs/PRODUCTION_STATUS.md`.
-- [ ] T035 Conduct and record the five uncoached first-session playtests, individual completion times, and the 4-of-5 threshold in `docs/PRODUCTION_STATUS.md`; leave the criterion unmet if participants or results are unavailable.
-- [ ] T036 Validate Android export and offline device/emulator operation, touch, readability, SC-009 response times, and interruption recovery using `specs/001-moonflower-merge-board/quickstart.md`; document tool/device details and mark the gate blocked in `docs/PRODUCTION_STATUS.md` if prerequisites are unavailable.
+- [ ] T034 Perform the ten-trial merge, invalid-action, save/reopen, and audible/visible feedback checks in `specs/001-moonflower-merge-board/quickstart.md`; record measured outcomes and unresolved defects in `docs/PRODUCTION_STATUS.md`. **Partial:** all 10 isolated trials passed state, visible-label, and audio-player-start checks; actual audibility remains unverified.
+- [ ] T035 Conduct and record the five uncoached first-session playtests, individual completion times, and the 4-of-5 threshold in `docs/PRODUCTION_STATUS.md`; leave the criterion unmet if participants or results are unavailable. **Unmet:** no uncoached participants or completion-time results are available.
+- [ ] T036 Validate Android export and offline device/emulator operation, touch, readability, SC-009 response times, and interruption recovery using `specs/001-moonflower-merge-board/quickstart.md`; document tool/device details and mark the gate blocked in `docs/PRODUCTION_STATUS.md` if prerequisites are unavailable. **Blocked:** SDK, Java, and an API 37 AVD are installed, but Godot export templates and a project Android preset are absent; no Android run has been performed.
 - [X] T037 Update `specs/001-moonflower-merge-board/quickstart.md` and `docs/PRODUCTION_STATUS.md` with actual run instructions, limitations, and evidence; inspect `art/pending-approval/.gdignore` and production references to ensure unapproved art remains excluded.
 
 ---
