@@ -1,0 +1,443 @@
+<div id="content" class="page-content ve-init-mw-desktopArticleTarget-targetContainer">
+													<script data-name="featured-video-mapped-to-wiki">
+	(function () {
+		// we can't use mw.config here because it's too early so we need to pass this data in different way
+		const videoDetails = {
+			mapping: {"mediaId":"CR0MZ2ZP","impressionsPerSession":4,"isDefaultMapping":true},
+			impressionsPerSession: 4,
+		};
+		const videoBridgeCountries = ["AE","AG","AL","AM","AR","AT","AU","AZ","BA","BB","BD","BG","BH","BN","BO","BR","BS","BY","CA","CH","CL","CN","CO","CR","CU","CY","CZ","DE","DK","DO","DZ","EC","EE","EG","ES","FI","FR","GB","GE","GF","GG","GH","GP","GR","GT","GU","GY","HK","HN","HR","HU","ID","IE","IL","IM","IN","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KR","KW","KY","KZ","LA","LB","LK","LT","LU","LV","LY","MA","MD","ME","MK","MM","MN","MO","MQ","MT","MU","MV","MX","MY","NG","NI","NL","NO","NP","NZ","OM","PA","PE","PH","PK","PL","PR","PS","PT","PY","QA","RE","RO","RS","RU","SA","SC","SE","SG","SI","SK","SV","TD","TH","TN","TR","TT","TW","UA","US","UY","UZ","VE","VI","VN","ZA","ZW"];
+		const tier3VideoBridgeCountries = ["GB","BE","NL","DE","AU","MX","MY","AR","FR","MD","CA","ES","IE","IT","PE","CO","CL","NZ","PL"];
+		let hasVideoOnPage = null;
+
+		function getCookieValue(cookieName) {
+			const cookieSplit = ('; ' + document.cookie).split('; ' + cookieName + '=');
+			return cookieSplit.length === 2 ? cookieSplit.pop().split(';').shift() : null;
+		}
+
+		function hasMaxedOutPlayerImpressionsInWiki() {
+			const impressionsSoFar = Number(getCookieValue('playerImpressionsInWiki')) || 0;
+			const allowedImpressions = Number(videoDetails.impressionsPerSession);
+
+			return impressionsSoFar >= allowedImpressions;
+		}
+
+		function getCountryCode() {
+			try {
+				return JSON.parse(decodeURIComponent(getCookieValue('Geo'))).country.toLowerCase();
+			} catch {
+				return null;
+			}
+		}
+
+		function isVideoBridgeAllowedForCountry() {
+			const countryCode = getCountryCode();
+
+			if (!countryCode) {
+				return false;
+			}
+
+			// If it's a default mapping, then check the country whitelist from the default mapping.
+			if (videoDetails?.mapping?.isDefaultMapping) {
+				// If the wiki is classified as a tier3 wiki, then check the country whitelist from the tier3VideoBridge whitelist.
+				const allowedCountriesForTier3Wikis = tier3VideoBridgeCountries.map(function (allowedTier3CountryCode) {
+					return allowedTier3CountryCode.toLowerCase();
+				})
+
+				return allowedCountriesForTier3Wikis.indexOf(countryCode) !== -1;
+			} else {
+				// If not a default mapping wiki (so it's a wiki mapping), then check the country whitelist from the videoBridge whitelist
+				const allowedCountries = videoBridgeCountries.map(function (allowedCountryCode) {
+					return allowedCountryCode.toLowerCase();
+				});
+
+				return allowedCountries.indexOf(countryCode) !== -1;
+			}
+		}
+
+		window.fandomIsVideoPossible = function () {
+			if (hasVideoOnPage === null) {
+				hasVideoOnPage =
+					videoDetails.mapping &&
+					isVideoBridgeAllowedForCountry() &&
+					!hasMaxedOutPlayerImpressionsInWiki();
+			}
+
+			return hasVideoOnPage;
+		};
+
+		window.canPlayVideo = function () {
+			return window.fandomIsVideoPossible()
+		};
+
+		if (!window.canPlayVideo()) {
+			document.body.classList.add('no-featured-video');
+		} else {
+			document.body.classList.add('has-featured-video');
+		}
+	})();
+</script>
+							<div itemprop="video" itemscope="" itemtype="http://schema.org/VideoObject">
+			<meta itemprop="name" content="Gamespot's Breakdown to The Game Awards 2026">
+		<meta itemprop="duration" content="PT07H42M15S">
+		<meta itemprop="description" content="">
+		<meta itemprop="thumbnailUrl" content="https://cdn.jwplayer.com/v2/media/2R2oh7Tm/poster.jpg?width=720">
+		<meta itemprop="contentURL" content="https://cdn.jwplayer.com/videos/2R2oh7Tm-cSpmBcaY.mp4">
+		<meta itemprop="uploadDate" content="2026-12-10T21:45:23+00:00">
+		<div id="featured-video__player-container" class="featured-video-player-container"></div>
+</div>
+																		<div id="mw-content-text" class="mw-body-content"><!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N6XD44P" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="mw-content-ltr mw-parser-output" lang="en" dir="ltr"><p>Characters are in the processes of being separated by the days they first appear in to avoid spoilers.
+</p>
+<div id="toc" class="toc toc--initialized toc-repositioned" role="navigation" aria-labelledby="mw-toc-heading"><input type="checkbox" role="button" id="toctogglecheckbox" class="toctogglecheckbox" style="display:none" aria-label="show"><div class="toctitle" lang="en" dir="ltr"><h2 id="mw-toc-heading"><svg class="wds-icon wds-icon-tiny"><use href="#wds-icons-bullet-list-tiny"></use></svg>Contents</h2><span class="toctogglespan"><label class="toctogglelabel" for="toctogglecheckbox" aria-label="show"></label></span></div>
+<ul>
+<li class="toclevel-1 tocsection-1"><a href="#Main_Characters"><span class="tocnumber">1</span> <span class="toctext">Main Characters</span></a>
+<ul>
+<li class="toclevel-2 tocsection-2"><a href="#Day_1"><span class="tocnumber">1.1</span> <span class="toctext">Day 1</span></a></li>
+<li class="toclevel-2 tocsection-3"><a href="#Day_2"><span class="tocnumber">1.2</span> <span class="toctext">Day 2</span></a></li>
+<li class="toclevel-2 tocsection-4"><a href="#Day_3"><span class="tocnumber">1.3</span> <span class="toctext">Day 3</span></a></li>
+<li class="toclevel-2 tocsection-5"><a href="#Day_4"><span class="tocnumber">1.4</span> <span class="toctext">Day 4</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1 tocsection-6"><a href="#Side_Characters"><span class="tocnumber">2</span> <span class="toctext">Side Characters</span></a></li>
+<li class="toclevel-1 tocsection-7"><a href="#Nameless_Characters"><span class="tocnumber">3</span> <span class="toctext">Nameless Characters</span></a></li>
+<li class="toclevel-1 tocsection-8"><a href="#Event-only_characters"><span class="tocnumber">4</span> <span class="toctext">Event-only characters</span></a></li>
+</ul>
+</div>
+
+<h2><span class="mw-headline" id="Main_Characters">Main Characters</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D1&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h2>
+<h3><span class="mw-headline" id="Day_1"><b>Day 1</b></span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D2&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="fandom-table">
+<caption>
+</caption>
+<tbody><tr class="">
+<th>Character
+</th>
+<th>Info
+</th>
+<th>Sprite
+</th></tr>
+<tr>
+<td><a href="/wiki/Colton_Everett" title="Colton Everett"><b>Colton Everett</b></a>
+</td>
+<td>First appears in day 1: chore 1. He is Olivia's father and Quinn's ex-husband.
+</td>
+<td><span typeof="mw:File/Frameless"><span><img alt="Coltonface" src="https://static.wikia.nocookie.net/gossip-harbor/images/5/51/Coltonface.png/revision/latest/scale-to-width-down/100?cb=20250219013949" decoding="async" loading="lazy" width="100" height="145" class="mw-file-element" data-image-name="Coltonface.png" data-image-key="Coltonface.png" data-relevant="1"></span></span>
+</td></tr>
+<tr>
+<td><a href="/wiki/Mark_Yeun" title="Mark Yeun"><b>Mark Yuen</b></a>
+</td>
+<td>First appears at the end of day 1: chore 2, but isn't introduced until chore 3. He is one of Brimwave's police officers.
+</td>
+<td>
+</td></tr>
+<tr>
+<td><b><a href="/wiki/Norman" title="Norman">Norman</a></b>
+</td>
+<td>First appears at the very end of day 1: chore, but isn't introduced until chore 4.
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Olivia_Castillo" title="Olivia Castillo"><b>Olivia Castillo</b></a>
+</td>
+<td>First appears in the game's intro. She is the only child of Colton and Quinn.
+</td>
+<td><span typeof="mw:File/Frameless"><span><img alt="Oliviaface2" src="https://static.wikia.nocookie.net/gossip-harbor/images/c/c8/Oliviaface2.png/revision/latest/scale-to-width-down/100?cb=20250219014145" decoding="async" loading="lazy" width="100" height="136" class="mw-file-element" data-image-name="Oliviaface2.png" data-image-key="Oliviaface2.png" data-relevant="1"></span></span>
+</td></tr>
+<tr>
+<td><a href="/wiki/Quinn_Castillo" title="Quinn Castillo"><b>Quinn Castillo</b></a>
+</td>
+<td>First appears in the game's intro. She is the protagonist of the story, Olvia's mother, and Colton's ex-wife.
+</td>
+<td><span typeof="mw:File/Frameless"><span><img alt="QuinnDetermined" src="https://static.wikia.nocookie.net/gossip-harbor/images/d/db/QuinnDetermined.png/revision/latest/scale-to-width-down/100?cb=20250218220459" decoding="async" loading="lazy" width="100" height="145" class="mw-file-element" data-image-name="QuinnDetermined.png" data-image-key="QuinnDetermined.png" data-relevant="1"></span></span>
+</td></tr>
+<tr>
+<td><a href="/wiki/Sam_Walters" title="Sam Walters"><b>Sam Walters</b></a>
+</td>
+<td>First appears in day 1, chore 2. He is one of Quinn's best friends, her handyman, and Olivia's pseudeo-uncle.
+</td>
+<td>
+</td></tr>
+<tr>
+<td><b><span class="new" title="Crane (page does not exist)" data-uncrawlable-url="L3dpa2kvQ3JhbmU/YWN0aW9uPWVkaXQmcmVkbGluaz0x">Crane</span></b>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Dominic_Castillo" title="Dominic Castillo"><b>Dominic Castillo</b></a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Frankie_Melosi" title="Frankie Melosi"><b>Frankie Melosi</b></a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Mayor_Bruno" title="Mayor Bruno"><b>Mayor Bruno</b></a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Ramona_Castillo" title="Ramona Castillo"><b>Ramona Castillo</b></a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Saul_Moon" title="Saul Moon"><b>Saul Moon</b></a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Vance-Pierce_Cunningham" title="Vance-Pierce Cunningham"><b>Vance-Pierce Cunningham</b></a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><b><a href="/wiki/Zorkee" title="Zorkee">Zorkee</a></b>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/The_Troll" title="The Troll"><b>The Troll</b></a>
+</td>
+<td>
+</td>
+<td>
+</td></tr></tbody></table>
+<div class="incontent_leaderboard fandom-ad-wrapper" style="height: 0px; display: none;"><fandom-ad id="incontent_leaderboard_1" style="height: 0px; display: none;" class="tier4" data-google-query-id="COu-3Mak0ZgDFfTcfwQdfkcBBQ"><div id="google_ads_iframe_/5441/wka1b.ILB/incontent_leaderboard_1/desktop/ucp_desktop-fandom-article-ic/_not_a_top1k_wiki-gaming_0__container__" style="border: 0pt;"><iframe id="google_ads_iframe_/5441/wka1b.ILB/incontent_leaderboard_1/desktop/ucp_desktop-fandom-article-ic/_not_a_top1k_wiki-gaming_0" name="google_ads_iframe_/5441/wka1b.ILB/incontent_leaderboard_1/desktop/ucp_desktop-fandom-article-ic/_not_a_top1k_wiki-gaming_0" title="3rd party ad content" width="300" height="250" scrolling="no" marginwidth="0" marginheight="0" frameborder="0" aria-label="Advertisement" tabindex="0" allow="private-state-token-redemption" data-load-complete="true" style="border: 0px; vertical-align: bottom;" data-google-container-id="7"></iframe></div><div id="label-incontent_leaderboard_1" class="fandom-ad-label" data-key="advertisement" style="color: white; display: none;">
+		Advertisement
+	</div></fandom-ad></div><h3><span class="mw-headline" id="Day_2">Day 2</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D3&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="fandom-table">
+<caption>
+</caption>
+<tbody><tr class="">
+<th>Character
+</th>
+<th>Info
+</th>
+<th>Sprite
+</th></tr>
+<tr>
+<td><b><a href="/wiki/Carmen_Morello" title="Carmen Morello">Carmen Morello</a></b>
+</td>
+<td>First appears in day 2: chore 3. She is a family friend of the Castillo's. Before the plot of the game changed, she was Quinn's aunt.
+</td>
+<td>
+</td></tr>
+<tr>
+<td><b><a href="/wiki/Coconut" title="Coconut">Coconut</a></b>
+</td>
+<td>First appears in day 2: chore 2. He is the Castillo family pet. He was saved as a kitten and has been in Quinn's family long before Cole and her married.
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Harrison_Taylor" title="Harrison Taylor"><b>Harrison Taylor</b></a>
+</td>
+<td>First appears in day 2: chore 1. He is one of Quinn's childhood friends and the Quinn's seafood supplier.
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Lori_Lynwood" title="Lori Lynwood"><b>Lori Lynwood</b></a>
+</td>
+<td>First appears in day 2: chore 4 but isn't introduced until chore 5. She is the owner of a bistro that was popular in the 80s but closed down. The bistro reopened around the time of the poisoning of Quinn's restaurant.
+</td>
+<td>
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Day_3">Day 3</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D4&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="fandom-table">
+<caption>
+</caption>
+<tbody><tr class="">
+<th>Character
+</th>
+<th>Info
+</th>
+<th>Sprite
+</th></tr>
+<tr>
+<td><b><a href="/wiki/Amala_Mishra" title="Amala Mishra">Amala Mishra</a></b>
+</td>
+<td>First appears in day 3: chore 5. She is one of Quinn's best friends and a teacher.
+</td>
+<td><span typeof="mw:File/Frameless"><span><img alt="Amalasmiling2" src="https://static.wikia.nocookie.net/gossip-harbor/images/7/76/Amalasmiling2.png/revision/latest/scale-to-width-down/100?cb=20250905164542" decoding="async" loading="lazy" width="100" height="149" class="mw-file-element lazyloaded" data-image-name="Amalasmiling2.png" data-image-key="Amalasmiling2.png" data-relevant="1" data-src="https://static.wikia.nocookie.net/gossip-harbor/images/7/76/Amalasmiling2.png/revision/latest/scale-to-width-down/100?cb=20250905164542"></span></span>
+</td></tr>
+<tr>
+<td><b><a href="/wiki/Gnomes" title="Gnomes">Bitter Gnomes</a></b>
+</td>
+<td>The Bitter Gnomes are first mentioned in day 3, chore 3, but they are alluded to in chore 2 by Norman. The Bitter Gnomes is an organization that causes problems in Brimwave. Gnomes are the main villains in the game.
+</td>
+<td>
+</td></tr></tbody></table>
+<h3><span class="mw-headline" id="Day_4">Day 4</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D5&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h3>
+<table class="fandom-table">
+<caption>
+</caption>
+<tbody><tr>
+<th>Character
+</th>
+<th>Info
+</th>
+<th>Sprite
+</th></tr>
+<tr>
+<td><a href="/wiki/Riley_Maza" title="Riley Maza"><b>Riley Maza</b></a>
+</td>
+<td>First appears in day 4, chore 2. They are a specialist in old appliances, an artist, and a friend of Sam's.
+</td>
+<td>
+</td></tr></tbody></table>
+<h2><span class="mw-headline" id="Side_Characters">Side Characters</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D6&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h2>
+<p><a href="/wiki/Blauveldt_Family" title="Blauveldt Family">Blauveldt Family</a>
+</p><p><a href="/wiki/Buster" title="Buster">Buster</a>
+</p><p><a href="/wiki/Gift_Shop_Owner" title="Gift Shop Owner">Gerald</a>
+</p><p><a href="/wiki/Herman_Johnson" title="Herman Johnson">Herman Johnson</a>
+</p>
+<div class="incontent_leaderboard fandom-ad-wrapper" style="height: 0px; display: none;"><fandom-ad id="incontent_leaderboard_2" class="tier4" data-google-query-id="CJKI29Kk0ZgDFf27OgUdw7Qiew" style="height: 0px; display: none;"><div id="google_ads_iframe_/5441/wka1b.ILB/incontent_leaderboard_2/desktop/ucp_desktop-fandom-article-ic/_not_a_top1k_wiki-gaming_0__container__" style="border: 0pt;"><iframe id="google_ads_iframe_/5441/wka1b.ILB/incontent_leaderboard_2/desktop/ucp_desktop-fandom-article-ic/_not_a_top1k_wiki-gaming_0" name="google_ads_iframe_/5441/wka1b.ILB/incontent_leaderboard_2/desktop/ucp_desktop-fandom-article-ic/_not_a_top1k_wiki-gaming_0" title="3rd party ad content" width="300" height="250" scrolling="no" marginwidth="0" marginheight="0" frameborder="0" aria-label="Advertisement" tabindex="0" allow="private-state-token-redemption" data-load-complete="true" style="border: 0px; vertical-align: bottom;" data-google-container-id="8"></iframe></div><div id="label-incontent_leaderboard_2" class="fandom-ad-label" data-key="advertisement" style="color: white; display: none;">
+		Advertisement
+	</div></fandom-ad></div><h2><span class="mw-headline" id="Nameless_Characters">Nameless Characters</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D7&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="fandom-table">
+<caption>
+</caption>
+<tbody><tr class="fixed-header">
+<th>Character
+</th>
+<th>Info
+</th>
+<th>Sprite
+</th></tr>
+<tr>
+<td><a href="/wiki/Colton%E2%80%99s_Brothers" title="Colton’s Brothers">Colton’s Brothers</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Colton%E2%80%99s_Mother" title="Colton’s Mother">Colton’s Mother</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Golf_Course_Punks" title="Golf Course Punks">Golf Course Punks</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Harbor_Gossip_Reporter" title="Harbor Gossip Reporter">Harbor Gossip Reporter</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Old_Lady_Customer" title="Old Lady Customer">Old Lady Customer</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Teen_Customer" title="Teen Customer">Teen Customer</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Young_Female_Customer" title="Young Female Customer">Young Female Customer</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr></tbody></table>
+<p><br>
+</p>
+<h2><span class="mw-headline" id="Event-only_characters">Event-only characters</span><span class="mw-editsection"><span class="mw-editsection-bracket">[</span><a title="Sign in to edit" class="mw-editsection-visualeditor" data-tracking-label="log-in-edit-section" data-action="edit-section" href="https://auth.fandom.com/signin?redirect=https%3A%2F%2Fgossip-harbor.fandom.com%2Fwiki%2FCharacters%3Fveaction%3Dedit%26section%3D8&amp;uselang=en&amp;metadata=article-registration-edit-article-section" data-auth-modal="signin" data-testid="log-in-edit-section" aria-label="Sign in to edit"><svg class="wds-icon wds-icon-tiny" aria-hidden="true" focusable="false"><use xlink:href="#wds-icons-pencil-tiny"></use></svg></a><span class="mw-editsection-bracket">]</span></span></h2>
+<table class="fandom-table">
+<caption>
+</caption>
+<tbody><tr class="">
+<th>Character
+</th>
+<th>Info
+</th>
+<th>Sprite
+</th></tr>
+<tr>
+<td><a href="/wiki/Bastet" title="Bastet">Bastet</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Banana_Peel" title="Banana Peel">Banana Peel</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Dill_Pickle" title="Dill Pickle">Dill Pickle</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr>
+<tr>
+<td><a href="/wiki/Geoff" title="Geoff">Geoff</a>
+</td>
+<td>
+</td>
+<td>
+</td></tr></tbody></table>
+<!-- 
+NewPP limit report
+Cached time: 20261211085658
+Cache expiry: 1209600
+Reduced expiry: false
+Complications: [show‐toc]
+CPU time usage: 0.027 seconds
+Real time usage: 0.032 seconds
+Preprocessor visited node count: 61/1000000
+Post‐expand include size: 0/2097152 bytes
+Template argument size: 0/2097152 bytes
+Highest expansion depth: 2/100
+Expensive parser function count: 0/100
+Unstrip recursion depth: 0/20
+Unstrip post‐expand size: 0/5000000 bytes
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%    0.000      1 -total
+-->
+
+<!-- Saved in parser cache with key 1.43.12_prod_gossipharbor:pcache:idhash:165-0!sseVary=RegularPage!FandomDesktop!LegacyGalleries and timestamp 20261211085658 and revision id 9263. Rendering was triggered because: page-view
+ -->
+</div></div>					</div>
