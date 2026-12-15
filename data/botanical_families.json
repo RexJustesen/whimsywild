@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "family", "id": "moonflower", "display_name": "Moonflower", "native_dimension_id": "verdant_hollow", "category": "flower", "rarity": "common",
+    "description": "A trumpet-shaped night flower that records the sounds it hears and plays them back at dusk.",
+    "silhouette": "Potted trumpet flower",
+    "growth_stage_ids": ["botanical_moonflower_seed", "botanical_moonflower_sprout", "botanical_moonflower_bloom"],
+    "merge_chain_ids": ["moonflower_chain"], "generator_ids": ["moonflower_generator"], "character_ids": ["hortense_mossop", "wick_candlewhisk"],
+    "visitor_relevance": "Hortense's Council centerpiece orders.",
+    "collection_entry": "Moonflowers remember sound. If you listen closely at dusk, they hum back whatever they heard last."
+  },
+  {
+    "kind": "family", "id": "lanternshroom", "display_name": "Lanternshroom", "native_dimension_id": "verdant_hollow", "category": "mushroom", "rarity": "common",
+    "description": "A squat, glowing mushroom that lights Hollow paths from underneath.",
+    "silhouette": "Squat dome cap on a short stem",
+    "growth_stage_ids": ["botanical_lanternshroom_spore", "botanical_lanternshroom_pinhead", "botanical_lanternshroom_button", "botanical_lanternshroom_cap", "botanical_lanternshroom_great_lantern"],
+    "merge_chain_ids": ["lanternshroom_chain"], "generator_ids": ["lanternshroom_generator"], "character_ids": ["juniper_thimble"],
+    "visitor_relevance": "Junie wants very bright mushrooms.",
+    "collection_entry": "The warm glow is real: stand a lanternshroom in a dark room and you can read by it."
+  },
+  {
+    "kind": "family", "id": "whistlevine", "display_name": "Whistlevine", "native_dimension_id": "verdant_hollow", "category": "vine", "rarity": "uncommon",
+    "description": "A spiralling vine that hums when the wind passes through its loops.",
+    "silhouette": "Spiral coil unwinding into a hanging garland",
+    "growth_stage_ids": ["botanical_whistlevine_tendril", "botanical_whistlevine_loop", "botanical_whistlevine_trellis", "botanical_whistlevine_garland"],
+    "merge_chain_ids": ["whistlevine_chain"], "generator_ids": ["whistlevine_generator"], "character_ids": ["juniper_thimble"],
+    "visitor_relevance": "Junie ties her parcels with it.",
+    "collection_entry": "Every whistlevine hums a slightly different note; the Council keeps a choir of them on the Hall roof."
+  },
+  {"kind": "family", "id": "kiteflower", "display_name": "Kiteflower", "native_dimension_id": "cloudmere_isles", "category": "flower", "rarity": "common", "description": "A flower whose petals are tiny kites on strings.", "silhouette": "Diamond fan on radiating strings", "visitor_relevance": "Captain Zephyra flies kiteflower flags.", "collection_entry": "Planned for Cloudmere Isles."},
+  {"kind": "family", "id": "pearlbloom", "display_name": "Pearlbloom", "native_dimension_id": "luminara_deep", "category": "aquatic", "rarity": "common", "description": "A fringed sea flower that grows a glowing pearl.", "silhouette": "Fringed round cup with a bright center", "visitor_relevance": "Auntie Nerine's brooches.", "collection_entry": "Planned for Luminara Deep."},
+  {"kind": "family", "id": "cindermaple", "display_name": "Cindermaple", "native_dimension_id": "emberwild", "category": "tree", "rarity": "common", "description": "A tree whose leaves glow red-gold all year.", "silhouette": "Round glowing lollipop crown", "visitor_relevance": "Tilly's smoker boxes.", "collection_entry": "Planned for Emberwild."},
+  {"kind": "family", "id": "geodebloom", "display_name": "Geodebloom", "native_dimension_id": "shimmering_expanse", "category": "crystal", "rarity": "uncommon", "description": "A crystal flower that grows from a split geode.", "silhouette": "Angular faceted rosette", "visitor_relevance": "Professor Opaline's lectures.", "collection_entry": "Planned for Shimmering Expanse."},
+  {"kind": "family", "id": "constellflower", "display_name": "Constellflower", "native_dimension_id": "starfall_gardens", "category": "celestial", "rarity": "rare", "description": "A flower whose petals are linked by lines of light like a star chart.", "silhouette": "Linked-petal star chart", "visitor_relevance": "Vesper marks the date with it.", "collection_entry": "Planned for Starfall Gardens."},
+
+  {"kind": "merge_chain", "id": "moonflower_chain", "family_id": "moonflower", "native_dimension_id": "verdant_hollow", "generator_id": "moonflower_generator",
+   "item_ids": ["moonflower_seed", "moonflower_sprout", "moonflower_bloom"],
+   "tier_to_item_map": {"1": "moonflower_seed", "2": "moonflower_sprout", "3": "moonflower_bloom"}},
+  {"kind": "merge_chain", "id": "lanternshroom_chain", "family_id": "lanternshroom", "native_dimension_id": "verdant_hollow", "generator_id": "lanternshroom_generator",
+   "item_ids": ["lanternshroom_spore", "lanternshroom_pinhead", "lanternshroom_button", "lanternshroom_cap", "lanternshroom_great_lantern"],
+   "tier_to_item_map": {"1": "lanternshroom_spore", "2": "lanternshroom_pinhead", "3": "lanternshroom_button", "4": "lanternshroom_cap", "5": "lanternshroom_great_lantern"}},
+  {"kind": "merge_chain", "id": "whistlevine_chain", "family_id": "whistlevine", "native_dimension_id": "verdant_hollow", "generator_id": "whistlevine_generator",
+   "item_ids": ["whistlevine_tendril", "whistlevine_loop", "whistlevine_trellis", "whistlevine_garland"],
+   "tier_to_item_map": {"1": "whistlevine_tendril", "2": "whistlevine_loop", "3": "whistlevine_trellis", "4": "whistlevine_garland"}}
+]

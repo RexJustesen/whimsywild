@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MAIN_SCENE_PATH: String = "res://scenes/main.tscn"
+const MAIN_SCENE_PATH: String = "res://scenes/board.tscn"
 const FIXTURES: Script = preload("res://tests/support/test_fixtures.gd")
 
 

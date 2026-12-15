@@ -1,0 +1,20 @@
+[
+  {"id": "verdant_first_bloom", "dimension_id": "verdant_hollow", "character_id": "wick_candlewhisk", "title": "The First Bloom", "description": "Grow a moonflower bloom and answer Hortense's first request.",
+   "objectives": [{"type": "fulfill_order", "target_id": "moonflower_first_request", "count": 1}], "prerequisites": [],
+   "reward_data": {"currency_id": "bronze_marks", "amount": 4}, "related_order_ids": ["moonflower_first_request"], "related_story_scene_ids": ["nursery_order_06"]},
+  {"id": "verdant_seed_supply", "dimension_id": "verdant_hollow", "character_id": "juniper_thimble", "title": "Seeds, Seeds, Seeds", "description": "Junie needs a good stock of moonflower seeds.",
+   "objectives": [{"type": "produce_item", "target_id": "moonflower_seed", "count": 10}], "prerequisites": [{"type": "completed_quest", "target_id": "verdant_first_bloom"}],
+   "reward_data": {"currency_id": "bronze_marks", "amount": 3}, "related_story_scene_ids": ["verdant_junie_intro_08"]},
+  {"id": "verdant_sprout_sorting", "dimension_id": "verdant_hollow", "character_id": "juniper_thimble", "title": "Sprout Sorting", "description": "Sort five potted sprouts for Junie's parcels.",
+   "objectives": [{"type": "merge_to_item", "target_id": "moonflower_sprout", "count": 5}], "prerequisites": [{"type": "completed_quest", "target_id": "verdant_first_bloom"}],
+   "reward_data": {"currency_id": "bronze_marks", "amount": 3}},
+  {"id": "verdant_dawn_patrol", "dimension_id": "verdant_hollow", "character_id": "hortense_mossop", "title": "Dawn Patrol", "description": "Grow three moonflower blooms for the Council's dawn vote.",
+   "objectives": [{"type": "merge_to_item", "target_id": "moonflower_bloom", "count": 3}], "prerequisites": [{"type": "completed_quest", "target_id": "verdant_first_bloom"}],
+   "reward_data": {"currency_id": "silver_marks", "amount": 4}},
+  {"id": "verdant_bloom_bouquet", "dimension_id": "verdant_hollow", "character_id": "juniper_thimble", "title": "A Bouquet for the Hall", "description": "Grow six moonflower blooms for the Council Hall bouquet.",
+   "objectives": [{"type": "merge_to_item", "target_id": "moonflower_bloom", "count": 6}], "prerequisites": [{"type": "completed_quest", "target_id": "verdant_dawn_patrol"}],
+   "reward_data": {"currency_id": "silver_marks", "amount": 3}},
+  {"id": "verdant_finale", "dimension_id": "verdant_hollow", "character_id": "hortense_mossop", "title": "The Gate Opens", "description": "Fulfill Hortense's formal-vote request to open the way.",
+   "objectives": [{"type": "fulfill_order", "target_id": "moonflower_third_request", "count": 1}], "prerequisites": [{"type": "completed_quest", "target_id": "verdant_dawn_patrol"}],
+   "reward_data": {"currency_id": "gold_marks", "amount": 2}, "related_order_ids": ["moonflower_third_request"], "related_story_scene_ids": ["verdant_finale"]}
+]

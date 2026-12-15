@@ -1,0 +1,14 @@
+[
+  {"id": "longlog_gavel", "dimension_id": "verdant_hollow", "display_name": "The Longlog Gavel", "category": "keepsake", "rarity": "common", "description": "A very large wooden gavel borrowed from the Council Hall.", "collection_page": "verdant_hollow",
+   "unlock_condition": {"type": "completed_quest", "target_id": "verdant_first_bloom"}},
+  {"id": "junies_lucky_thimble", "dimension_id": "verdant_hollow", "display_name": "Junie's Lucky Thimble", "category": "keepsake", "rarity": "common", "description": "A thimble that is much too large for any finger and works perfectly as a hat.", "collection_page": "verdant_hollow",
+   "unlock_condition": {"type": "completed_quest", "target_id": "verdant_seed_supply"}},
+  {"id": "firefly_jar", "dimension_id": "verdant_hollow", "display_name": "Firefly Jar", "category": "keepsake", "rarity": "uncommon", "description": "A jar of fireflies that politely refuses to stay shut.", "collection_page": "verdant_hollow",
+   "unlock_condition": {"type": "completed_quest", "target_id": "verdant_sprout_sorting"}},
+  {"id": "hedge_post_stamp", "dimension_id": "verdant_hollow", "display_name": "Hedge Post Stamp", "category": "keepsake", "rarity": "common", "description": "A postage stamp showing the Council Hall.", "collection_page": "verdant_hollow",
+   "unlock_condition": {"type": "completed_scene", "target_id": "verdant_junie_intro_08"}},
+  {"id": "dawn_moonflower", "dimension_id": "verdant_hollow", "display_name": "Dawn Moonflower", "category": "rare_variant", "rarity": "rare", "description": "A pink-and-gold moonflower that only opens at dawn.", "collection_page": "verdant_hollow",
+   "unlock_condition": {"type": "completed_quest", "target_id": "verdant_dawn_patrol"}},
+  {"id": "starlit_moonflower", "dimension_id": "verdant_hollow", "display_name": "Starlit Moonflower", "category": "rare_variant", "rarity": "legendary", "description": "A deep-blue bloom with silver speckles.", "collection_page": "verdant_hollow",
+   "unlock_condition": {"type": "completed_quest", "target_id": "verdant_finale"}}
+]

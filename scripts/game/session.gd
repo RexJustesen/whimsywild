@@ -11,21 +11,32 @@ const ORDER_STATE_SCRIPT = preload("res://scripts/game/order_state.gd")
 const ECONOMY_STATE_SCRIPT = preload("res://scripts/game/economy_state.gd")
 const GENERATOR_CATALOG_SCRIPT = preload("res://scripts/game/generator_catalog.gd")
 const ORDER_CATALOG_SCRIPT = preload("res://scripts/game/order_catalog.gd")
-
+const WORLD_STATE_SCRIPT = preload("res://scripts/game/world_state.gd")
+const STORY_STATE_SCRIPT = preload("res://scripts/game/story_state.gd")
+const QUEST_STATE_SCRIPT = preload("res://scripts/game/quest_state.gd")
+const NURSERY_STATE_SCRIPT = preload("res://scripts/game/nursery_state.gd")
+const WORLD_ACTIONS_SCRIPT = preload("res://scripts/game/world_actions.gd")
+const COLLECTIBLE_STATE_SCRIPT = preload("res://scripts/game/collectible_state.gd")
 const MAX_PENDING_SNAPSHOTS: int = 32
 const INVALID_CELL: Vector2i = Vector2i(-1, -1)
-const ACCEPTED_STATUSES: Array[String] = ["generated", "moved", "merged", "discarded", "fulfilled"]
+const ACCEPTED_STATUSES: Array[String] = [
+	"generated", "moved", "merged", "discarded", "fulfilled",
+	"sent_to_tray", "switched", "installed", "scene_started", "story_advanced", "scene_completed"
+]
 
 var _catalog: ItemCatalog
 var _generator_catalog: GeneratorCatalog
 var _order_catalog: OrderCatalog
+var _world_content: ContentRegistry = null
 var _content_error: String = ""
 var _save_store: SaveStore
-var _board: BoardState = BOARD_STATE_SCRIPT.new()
+var _world: WorldState = WORLD_STATE_SCRIPT.new()
 var _progress: ProgressState = PROGRESS_STATE_SCRIPT.new()
-var _generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
-var _orders: OrderState = ORDER_STATE_SCRIPT.new()
 var _economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
+var _story: StoryState = STORY_STATE_SCRIPT.new()
+var _quests: QuestState = QUEST_STATE_SCRIPT.new()
+var _nursery: NurseryState = NURSERY_STATE_SCRIPT.new()
+var _collections: CollectibleState = COLLECTIBLE_STATE_SCRIPT.new()
 var _state: String = "no_save"
 var _candidates: Array[Dictionary] = []
 var _pending: Array[Dictionary] = []
@@ -53,6 +64,17 @@ var state: String:
 var candidates: Array[Dictionary]:
 	get:
 		return _candidates.duplicate(true)
+
+
+# Before a game starts the default dimension holds empty placeholder state, exactly like the
+# single-board session did.
+func _init() -> void:
+	_world.start(
+		WORLD_STATE_SCRIPT.DEFAULT_DIMENSION_ID,
+		BOARD_STATE_SCRIPT.new(),
+		GENERATOR_STATE_SCRIPT.new(),
+		ORDER_STATE_SCRIPT.new()
+	)
 
 
 func configure(
@@ -174,13 +196,37 @@ func start_new_game(
 	if not fresh_orders.initialize(_order_catalog):
 		return _action_result("invalid", fresh_orders.error_message)
 	var fresh_economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
-	var snapshot_result: Dictionary = _snapshot_service.create(
+	var fresh_world: WorldState = WORLD_STATE_SCRIPT.new()
+	if not fresh_world.start(
+		WORLD_STATE_SCRIPT.DEFAULT_DIMENSION_ID, fresh_board, fresh_generator, fresh_orders
+	):
+		return _action_result("invalid", fresh_world.error_message)
+	var fresh_story: StoryState = STORY_STATE_SCRIPT.new()
+	var fresh_quests: QuestState = QUEST_STATE_SCRIPT.new()
+	var fresh_nursery: NurseryState = NURSERY_STATE_SCRIPT.new()
+	var fresh_collections: CollectibleState = COLLECTIBLE_STATE_SCRIPT.new()
+	if _world_content != null:
+		var start_id: String = _world_content.dimensions.starting_dimension_id()
+		var slice: Dictionary = _world_actions().fresh_slice(start_id)
+		if not bool(slice["ok"]) or not fresh_world.start(
+			start_id, slice["board"], slice["generator"], slice["orders"]
+		):
+			return _action_result("invalid", str(slice.get("error", fresh_world.error_message)))
+		var opening_problem: String = _apply_world_progress({}, {
+			"world": fresh_world, "progress": fresh_progress, "economy": fresh_economy,
+			"story": fresh_story, "quests": fresh_quests, "nursery": fresh_nursery,
+			"collections": fresh_collections
+		})
+		if not opening_problem.is_empty():
+			return _action_result("invalid", opening_problem)
+	var snapshot_result: Dictionary = _snapshot_service.create_world(
 		initial_generation,
-		fresh_board.call("to_data"),
+		fresh_world.to_data(),
 		fresh_progress.call("to_data"),
-		fresh_generator.to_data(),
-		fresh_orders.to_data(),
 		fresh_economy.to_data(),
+		_narratives_data(fresh_story, fresh_quests),
+		fresh_nursery.to_data(),
+		fresh_collections.to_data(),
 		_catalog
 	)
 	if not bool(snapshot_result.get("ok", false)):
@@ -189,11 +235,13 @@ func start_new_game(
 	var reservation: bool = _reserve_capacity()
 	if not reservation:
 		return _action_result("queue_full", "Saving in progress; wait for capacity before starting.")
-	_board = fresh_board
+	_world = fresh_world
 	_progress = fresh_progress
-	_generator = fresh_generator
-	_orders = fresh_orders
 	_economy = fresh_economy
+	_story = fresh_story
+	_quests = fresh_quests
+	_nursery = fresh_nursery
+	_collections = fresh_collections
 	_pending.append({
 		"snapshot": snapshot_result["snapshot"],
 		"initial": true,
@@ -244,6 +292,94 @@ func fulfill_order(order_id: String, confirmed: bool = false) -> Dictionary:
 	if not confirmed:
 		return _action_result("cancelled", "Fulfillment was not confirmed.")
 	return _perform_action("fulfill", {"order_id": order_id})
+
+
+# Enables the world layer (dimensions, upgrades, story, quests, collectibles, the outbound crate).
+# Without it the session behaves as a single-dimension board game.
+func configure_world_content(content: ContentRegistry) -> void:
+	_world_content = content
+
+
+func has_world_content() -> bool:
+	return _world_content != null
+
+
+func switch_dimension(dimension_id: String) -> Dictionary:
+	return _perform_world_action("switch_dimension", {"dimension_id": dimension_id})
+
+
+func install_upgrade(upgrade_id: String) -> Dictionary:
+	return _perform_world_action("install_upgrade", {"upgrade_id": upgrade_id})
+
+
+func begin_scene(scene_id: String) -> Dictionary:
+	return _perform_world_action("begin_scene", {"scene_id": scene_id})
+
+
+func advance_story() -> Dictionary:
+	return _perform_world_action("advance_story", {})
+
+
+# Sends a finished item from the active board to the nursery tray.
+func send_to_tray(source: Vector2i) -> Dictionary:
+	return _perform_action("send_to_tray", {"source": source})
+
+
+func unlocked_dimension_ids() -> Array[String]:
+	return _world.unlocked_dimension_ids
+
+
+func active_dimension_id() -> String:
+	return _world.active_dimension_id
+
+
+func pending_triggers() -> Array[String]:
+	return _story.pending_trigger_ids
+
+
+# Each active quest with its title, description, reward, and per-objective progress.
+func active_quests() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if _world_content == null:
+		return result
+	var progress: Dictionary = _quests.progress_by_quest_id
+	for quest_id: String in _quests.active_quest_ids:
+		var definition: Dictionary = _world_content.quests.get_definition(quest_id)
+		if definition.is_empty():
+			continue
+		var counts: Array = progress.get(quest_id, [])
+		var objectives: Array[Dictionary] = []
+		for index: int in range(definition["objectives"].size()):
+			var objective: Dictionary = (definition["objectives"][index] as Dictionary).duplicate()
+			objective["progress"] = int(counts[index]) if index < counts.size() else 0
+			objectives.append(objective)
+		result.append({
+			"id": quest_id, "title": definition["title"], "description": definition.get("description", ""),
+			"objectives": objectives, "reward_data": definition["reward_data"]
+		})
+	return result
+
+
+# {"ok", "reason_code", "reason", "missing_marks", "missing_prerequisites"}; reason is player-readable.
+func can_install_upgrade(upgrade_id: String) -> Dictionary:
+	if _world_content == null:
+		return {
+			"ok": false, "reason_code": "no_world", "reason": "Upgrades are unavailable.",
+			"missing_marks": {}, "missing_prerequisites": []
+		}
+	return _world_actions().check_install(upgrade_id, _progress_state())
+
+
+# {"unlocked": bool, "missing": Array of player-readable lines such as "Needs upgrade: Wake the Wayroot Heart"}.
+func dimension_unlock_status(dimension_id: String) -> Dictionary:
+	var status: Dictionary = {"dimension_id": dimension_id, "unlocked": false, "missing": []}
+	if _world_content == null or not _world_content.dimensions.has_dimension(dimension_id):
+		return status
+	status["unlocked"] = _world.is_unlocked(dimension_id)
+	if not status["unlocked"]:
+		var prerequisites: Array = _world_content.dimensions.get_definition(dimension_id)["unlock"]["prerequisites"]
+		status["missing"] = WorldProgress.missing_prerequisites(_world_content, prerequisites, _progress_state())
+	return status
 
 
 func process_next_save() -> Dictionary:
@@ -393,7 +529,7 @@ func pending_generation_at(index: int) -> int:
 
 
 func board_data() -> Dictionary:
-	return _board.to_data()
+	return _world.active_board().to_data()
 
 
 func progress_data() -> Dictionary:
@@ -401,15 +537,35 @@ func progress_data() -> Dictionary:
 
 
 func generator_data() -> Dictionary:
-	return _generator.to_data()
+	return _world.active_generator().to_data()
 
 
 func order_data() -> Dictionary:
-	return _orders.to_data()
+	return _world.active_orders().to_data()
 
 
 func economy_data() -> Dictionary:
 	return _economy.to_data()
+
+
+func world_data() -> Dictionary:
+	return _world.to_data()
+
+
+func story_data() -> Dictionary:
+	return _story.to_data()
+
+
+func quest_data() -> Dictionary:
+	return _quests.to_data()
+
+
+func nursery_data() -> Dictionary:
+	return _nursery.to_data()
+
+
+func collection_data() -> Dictionary:
+	return _collections.to_data()
 
 
 func balance(currency_id: String = EconomyState.DEFAULT_CURRENCY) -> int:
@@ -418,12 +574,12 @@ func balance(currency_id: String = EconomyState.DEFAULT_CURRENCY) -> int:
 
 # Empty when no request is active.
 func active_order_id() -> String:
-	return _orders.active_order_id
+	return _world.active_orders().active_order_id
 
 
 # Cooldown is a transient countdown; it is not a meaningful change to snapshot.
 func advance_time(seconds: float) -> void:
-	_generator.advance_time(seconds)
+	_world.active_generator().advance_time(seconds)
 
 
 func quit_warning() -> Dictionary:
@@ -456,26 +612,42 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 	var reserved: bool = _reserve_capacity()
 	if not reserved:
 		return _action_result("queue_full", "Saving in progress; wait for a pending save to finish.")
-	var staged_board: BoardState = BOARD_STATE_SCRIPT.new()
-	if not staged_board.load_data(_board.to_data(), _catalog):
+	var staged_world: WorldState = WORLD_STATE_SCRIPT.new()
+	if not staged_world.load_data(_world.to_data(), _catalog, _generator_catalog, _order_catalog):
 		_reserved_slots -= 1
-		return _action_result("invalid", staged_board.error_message)
+		return _action_result("invalid", staged_world.error_message)
 	var staged_progress: ProgressState = PROGRESS_STATE_SCRIPT.new()
 	if not staged_progress.load_data(_progress.to_data()):
 		_reserved_slots -= 1
 		return _action_result("invalid", staged_progress.error_message)
-	var staged_generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
-	if not staged_generator.load_data(_generator.to_data(), _generator_catalog):
-		_reserved_slots -= 1
-		return _action_result("invalid", staged_generator.error_message)
-	var staged_orders: OrderState = ORDER_STATE_SCRIPT.new()
-	if not staged_orders.load_data(_orders.to_data(), _order_catalog):
-		_reserved_slots -= 1
-		return _action_result("invalid", staged_orders.error_message)
 	var staged_economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
 	if not staged_economy.load_data(_economy.to_data()):
 		_reserved_slots -= 1
 		return _action_result("invalid", staged_economy.error_message)
+	var staged_story: StoryState = STORY_STATE_SCRIPT.new()
+	if not staged_story.load_data(_story.to_data()):
+		_reserved_slots -= 1
+		return _action_result("invalid", staged_story.error_message)
+	var staged_quests: QuestState = QUEST_STATE_SCRIPT.new()
+	if not staged_quests.load_data(_quests.to_data()):
+		_reserved_slots -= 1
+		return _action_result("invalid", staged_quests.error_message)
+	var staged_nursery: NurseryState = NURSERY_STATE_SCRIPT.new()
+	if not staged_nursery.load_data(_nursery.to_data()):
+		_reserved_slots -= 1
+		return _action_result("invalid", staged_nursery.error_message)
+	var staged_collections: CollectibleState = COLLECTIBLE_STATE_SCRIPT.new()
+	if not staged_collections.load_data(_collections.to_data()):
+		_reserved_slots -= 1
+		return _action_result("invalid", staged_collections.error_message)
+	var stage: Dictionary = {
+		"world": staged_world, "progress": staged_progress, "economy": staged_economy,
+		"story": staged_story, "quests": staged_quests, "nursery": staged_nursery,
+		"collections": staged_collections
+	}
+	var staged_board: BoardState = staged_world.active_board()
+	var staged_generator: GeneratorState = staged_world.active_generator()
+	var staged_orders: OrderState = staged_world.active_orders()
 	var rules: BoardRules = BOARD_RULES_SCRIPT.new(_catalog, staged_board)
 	var action_result: Dictionary
 	match action:
@@ -484,13 +656,30 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 				_generator_catalog, rules, staged_economy, arguments.get("position", INVALID_CELL)
 			)
 		"drop":
-			action_result = rules.drop(arguments["source"], arguments["target"])
+			if _is_crate_drop(staged_board, arguments["source"], arguments["target"]):
+				action_result = WORLD_ACTIONS_SCRIPT.send_to_tray(staged_world, _catalog, arguments["source"])
+			else:
+				action_result = rules.drop(arguments["source"], arguments["target"])
 		"discard":
 			action_result = rules.discard(arguments["position"])
 		"fulfill":
 			action_result = staged_orders.fulfill(
 				str(arguments["order_id"]), _order_catalog, staged_board, staged_economy
 			)
+		"send_to_tray":
+			action_result = WORLD_ACTIONS_SCRIPT.send_to_tray(staged_world, _catalog, arguments["source"])
+		"switch_dimension":
+			action_result = _world_actions().switch_dimension(staged_world, str(arguments["dimension_id"]))
+		"install_upgrade":
+			action_result = _world_actions().install_upgrade(
+				str(arguments["upgrade_id"]), _stage_progress_state(stage), staged_nursery, staged_economy
+			)
+		"begin_scene":
+			action_result = _world_actions().begin_scene(
+				str(arguments["scene_id"]), staged_story, staged_world, _stage_progress_state(stage)
+			)
+		"advance_story":
+			action_result = _world_actions().advance_story(staged_story, staged_world)
 		_:
 			_reserved_slots -= 1
 			return _action_result("invalid", "Unsupported board action.")
@@ -498,29 +687,38 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 		_reserved_slots -= 1
 		return action_result
 
+	if _world_content != null:
+		var world_problem: String = _apply_world_progress(action_result, stage)
+		if not world_problem.is_empty():
+			_reserved_slots -= 1
+			return _action_result("invalid", world_problem)
+
 	var progression_result: Dictionary = _progression.apply_action(staged_progress, action_result)
 	if not bool(progression_result.get("ok", false)):
 		_reserved_slots -= 1
 		return _action_result("invalid", str(progression_result.get("error", "Progression failed.")))
 	action_result["milestones_completed"] = progression_result["completed"]
 	action_result["badge_awarded"] = progression_result["badge_awarded"]
-	var snapshot_result: Dictionary = _snapshot_service.create(
+	var snapshot_result: Dictionary = _snapshot_service.create_world(
 		_next_generation,
-		staged_board.to_data(),
+		staged_world.to_data(),
 		staged_progress.to_data(),
-		staged_generator.to_data(),
-		staged_orders.to_data(),
 		staged_economy.to_data(),
+		_narratives_data(staged_story, staged_quests),
+		staged_nursery.to_data(),
+		staged_collections.to_data(),
 		_catalog
 	)
 	if not bool(snapshot_result.get("ok", false)):
 		_reserved_slots -= 1
 		return _action_result("invalid", str(snapshot_result.get("error", "Snapshot creation failed.")))
-	_board = staged_board
+	_world = staged_world
 	_progress = staged_progress
-	_generator = staged_generator
-	_orders = staged_orders
 	_economy = staged_economy
+	_story = staged_story
+	_quests = staged_quests
+	_nursery = staged_nursery
+	_collections = staged_collections
 	_pending.append({
 		"snapshot": snapshot_result["snapshot"],
 		"initial": false,
@@ -546,24 +744,30 @@ func _apply_snapshot(snapshot: Variant) -> bool:
 	if not bool(validated.get("ok", false)):
 		return false
 	var normalized: Dictionary = validated["snapshot"]
-	var candidate_board: BoardState = BOARD_STATE_SCRIPT.new()
+	var candidate_world: WorldState = WORLD_STATE_SCRIPT.new()
 	var candidate_progress: ProgressState = PROGRESS_STATE_SCRIPT.new()
-	var candidate_generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
-	var candidate_orders: OrderState = ORDER_STATE_SCRIPT.new()
 	var candidate_economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
+	var candidate_story: StoryState = STORY_STATE_SCRIPT.new()
+	var candidate_quests: QuestState = QUEST_STATE_SCRIPT.new()
+	var candidate_nursery: NurseryState = NURSERY_STATE_SCRIPT.new()
+	var candidate_collections: CollectibleState = COLLECTIBLE_STATE_SCRIPT.new()
 	if (
-		not candidate_board.load_data(normalized["board"], _catalog)
+		not candidate_world.load_data(normalized["world"], _catalog, _generator_catalog, _order_catalog)
 		or not candidate_progress.load_data(normalized["progress"])
-		or not candidate_generator.load_data(normalized["generator"], _generator_catalog)
-		or not candidate_orders.load_data(normalized["orders"], _order_catalog)
 		or not candidate_economy.load_data(normalized["economy"])
+		or not candidate_story.load_data(normalized["narratives"]["story"])
+		or not candidate_quests.load_data(normalized["narratives"]["quests"])
+		or not candidate_nursery.load_data(normalized["nursery"])
+		or not candidate_collections.load_data(normalized["collections"])
 	):
 		return false
-	_board = candidate_board
+	_world = candidate_world
 	_progress = candidate_progress
-	_generator = candidate_generator
-	_orders = candidate_orders
 	_economy = candidate_economy
+	_story = candidate_story
+	_quests = candidate_quests
+	_nursery = candidate_nursery
+	_collections = candidate_collections
 	_observed_max_generation = maxi(
 		_observed_max_generation,
 		int(normalized["generation"])
@@ -573,6 +777,81 @@ func _apply_snapshot(snapshot: Variant) -> bool:
 		_observed_max_generation + 1
 	)
 	return true
+
+
+func _narratives_data(story: StoryState, quests: QuestState) -> Dictionary:
+	return {"story": story.to_data(), "quests": quests.to_data()}
+
+
+func _perform_world_action(action: String, arguments: Dictionary) -> Dictionary:
+	if _world_content == null:
+		return _action_result("not_configured", "World content is not available.")
+	return _perform_action(action, arguments)
+
+
+func _world_actions() -> WorldActions:
+	var actions: WorldActions = WORLD_ACTIONS_SCRIPT.new()
+	actions.configure(_world_content, _catalog, _generator_catalog, _order_catalog)
+	return actions
+
+
+func _is_crate_drop(board: BoardState, source: Vector2i, target: Vector2i) -> bool:
+	return (
+		source != target
+		and board.contains_position(source.x, source.y)
+		and board.contains_position(target.x, target.y)
+		and _catalog.is_crate(board.get_item_at(target.x, target.y))
+		and not _catalog.is_crate(board.get_item_at(source.x, source.y))
+	)
+
+
+func _progress_state() -> Dictionary:
+	return _stage_progress_state({
+		"world": _world, "progress": _progress, "economy": _economy, "story": _story,
+		"quests": _quests, "nursery": _nursery, "collections": _collections
+	})
+
+
+func _stage_progress_state(stage: Dictionary) -> Dictionary:
+	return WorldProgress.make_state(
+		(stage["world"] as WorldState).unlocked_dimension_ids,
+		(stage["story"] as StoryState).to_data(),
+		(stage["quests"] as QuestState).to_data(),
+		(stage["nursery"] as NurseryState).to_data(),
+		(stage["collections"] as CollectibleState).to_data(),
+		(stage["economy"] as EconomyState).to_data()["balances"],
+		(stage["progress"] as ProgressState).to_data()["milestone_completion"]
+	)
+
+
+# Runs the world rules for one accepted action on the staged state, so unlocks, quest progress,
+# rewards, collectibles, and chapter triggers land in the same snapshot. Returns an error text.
+func _apply_world_progress(action_result: Dictionary, stage: Dictionary) -> String:
+	var events: Array[Dictionary] = WorldProgress.events_from_action(action_result)
+	if action_result.has("completed_scene_id"):
+		events.append(WorldProgress.scene_completed_event(str(action_result["completed_scene_id"])))
+	var evaluated: Dictionary = WorldProgress.evaluate(_world_content, _stage_progress_state(stage), events)
+	var updated: Dictionary = evaluated["state"]
+	var report: Dictionary = evaluated["report"]
+	var world: WorldState = stage["world"]
+	var economy: EconomyState = stage["economy"]
+	for dimension_id: String in report["unlocked_dimension_ids"]:
+		if not world.unlock_dimension(dimension_id):
+			return world.error_message
+	for reward: Dictionary in report["rewards"]:
+		if not economy.grant(str(reward["currency_id"]), int(reward["amount"])):
+			return economy.error_message
+	var story: StoryState = stage["story"]
+	var quests: QuestState = stage["quests"]
+	var collections: CollectibleState = stage["collections"]
+	if not story.load_data(updated["story"]):
+		return story.error_message
+	if not quests.load_data(updated["quests"]):
+		return quests.error_message
+	if not collections.load_data(updated["collections"]):
+		return collections.error_message
+	action_result["world_progress"] = report
+	return ""
 
 
 func _has_capacity() -> bool:

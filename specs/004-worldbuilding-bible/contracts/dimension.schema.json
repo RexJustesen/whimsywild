@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whimsywild Dimension Definition",
+  "type": "object",
+  "required": ["id", "display_name", "status", "plant_family_ids", "character_ids", "story_chapter_ids", "unlock", "board_width", "board_height", "environment_asset_id"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "display_name": {"type": "string", "minLength": 1},
+    "subtitle": {"type": "string"},
+    "status": {"enum": ["canonical", "planned"]},
+    "world_history": {"type": "string"},
+    "setting": {"type": "string"},
+    "climate": {"type": "string"},
+    "palette": {"type": "array", "items": {"type": "string"}},
+    "architecture_style": {"type": "string"},
+    "plant_family_ids": {"type": "array", "items": {"type": "string"}},
+    "character_ids": {"type": "array", "items": {"type": "string"}},
+    "generator_ids": {"type": "array", "items": {"type": "string"}},
+    "story_chapter_ids": {"type": "array", "items": {"type": "string"}},
+    "unlock": {
+      "type": "object",
+      "required": ["prerequisites"],
+      "properties": {
+        "prerequisites": {"type": "array", "items": {"$ref": "prerequisite.schema.json"}}
+      },
+      "additionalProperties": false
+    },
+    "board_width": {"type": "integer", "minimum": 3, "maximum": 6},
+    "board_height": {"type": "integer", "minimum": 3, "maximum": 7},
+    "environment_asset_id": {"type": "string"}
+  },
+  "additionalProperties": true
+}

@@ -1,7 +1,9 @@
 extends RefCounted
 
 const FIXTURES: Script = preload("res://tests/support/test_fixtures.gd")
-const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
+const SHELL_FX: Script = preload("res://tests/support/shell_fixtures.gd")
+const AUDIT: Script = preload("res://tests/support/ui_audit.gd")
+const MAIN_SCENE: PackedScene = preload("res://scenes/board.tscn")
 
 
 func run() -> Dictionary:
@@ -83,8 +85,31 @@ func run() -> Dictionary:
 			failures.append("portrait text: %s expands the cell beyond its input target." % label)
 	_check_text_legibility(sample, failures)
 	sample.free()
+	_check_world_screens(failures)
 	FIXTURES.cleanup_created_storages()
-	return {"tests_run": 67, "failures": failures}
+	return {"tests_run": 69, "failures": failures}
+
+
+# The world screens at the 720 x 1280 design size and at the 360 x 640 reference view: 48 logical px
+# targets, text of at least 32 design px that fits, 4.5:1 contrast, nothing outside the view.
+func _check_world_screens(failures: Array[String]) -> void:
+	for view_size: Vector2 in [Vector2(720, 1280), Vector2(360, 640)]:
+		var tag: String = "%dx%d" % [int(view_size.x), int(view_size.y)]
+		var shell: GameShell = SHELL_FX.ready_shell("layout_world_%d" % int(view_size.x), failures, view_size)
+		if view_size.x >= 720:
+			AUDIT.audit(shell.board_view, "world board " + tag, view_size, failures, ["MoonflowerBoard", "WorldBackdrop"])
+		shell.show_screen(GameShell.Screen.NURSERY)
+		AUDIT.audit(shell.nursery_view, "nursery " + tag, view_size, failures)
+		shell.nursery_view.set_upgrades_open(true)
+		AUDIT.audit(shell.nursery_view, "nursery upgrades " + tag, view_size, failures)
+		shell.nursery_view.show_story_offer("nursery_upgrade_01", "Clear the Courtyard is done. A new scene is ready to watch.")
+		AUDIT.audit(shell.nursery_view.offer_panel, "nursery story offer " + tag, view_size, failures)
+		shell.show_screen(GameShell.Screen.DIMENSIONS)
+		AUDIT.audit(shell.dimension_view, "gateway " + tag, view_size, failures)
+		shell.show_screen(GameShell.Screen.BOARD)
+		shell._process(0.0)
+		AUDIT.audit(shell.dialogue_view, "dialogue " + tag, view_size, failures)
+		shell.free()
 
 
 # Contrast is computed from the colors the controls actually use: 4.5:1 for normal text,

@@ -24,6 +24,34 @@ class LegacyWriter extends SaveSnapshot:
 		return snapshot
 
 
+# Builds stored format 2 snapshots exactly as the previous release wrote them, and can
+# re-seal a hand-edited format 3 snapshot so a test reaches the structural checks.
+class PreviousWriter extends SaveSnapshot:
+	func previous_snapshot(
+		generation: int, board: Dictionary, progress: Dictionary, generator: Dictionary,
+		orders: Dictionary, economy: Dictionary
+	) -> Dictionary:
+		var payload: Dictionary = {
+			"format_version": 2,
+			"generation": generation,
+			"board": board,
+			"progress": progress,
+			"generator": generator,
+			"orders": orders,
+			"economy": economy
+		}
+		var snapshot: Dictionary = payload.duplicate(true)
+		snapshot["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
+		return snapshot
+
+	func reseal(snapshot: Dictionary) -> Dictionary:
+		var payload: Dictionary = snapshot.duplicate(true)
+		payload.erase("integrity")
+		var sealed: Dictionary = payload.duplicate(true)
+		sealed["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
+		return sealed
+
+
 func run() -> Dictionary:
 	var failures: Array[String] = []
 	var tests_run: int = 0
@@ -57,6 +85,18 @@ func run() -> Dictionary:
 	_test_damaged_format_one_is_not_migrated(failures)
 	tests_run += 1
 	_test_order_and_economy_round_trip(failures)
+	tests_run += 1
+	_test_format_three_full_state_round_trip(failures)
+	tests_run += 1
+	_test_format_three_rejects_missing_and_unexpected_fields(failures)
+	tests_run += 1
+	_test_format_three_detects_tampering(failures)
+	tests_run += 1
+	_test_format_two_migrates_into_the_default_dimension(failures)
+	tests_run += 1
+	_test_damaged_format_two_is_not_migrated(failures)
+	tests_run += 1
+	_test_format_one_chains_through_to_format_three(failures)
 	return {"tests_run": tests_run, "failures": failures}
 
 
@@ -92,14 +132,16 @@ func _test_round_trip_preserves_state(failures: Array[String]) -> void:
 		)
 		return
 	var snapshot: Dictionary = validated["snapshot"]
+	var slice: Dictionary = SaveSnapshot.active_slice(snapshot)
 	if (
-		snapshot.get("format_version") != 2
+		snapshot.get("format_version") != 3
 		or snapshot.get("generation") != 7
-		or snapshot.get("board") != board
+		or slice.get("board") != board
 		or snapshot.get("progress") != progress
-		or snapshot.get("generator") != FIXTURES.inactive_generator()
-		or snapshot.get("orders") != FIXTURES.initial_orders()
+		or slice.get("generator") != FIXTURES.inactive_generator()
+		or slice.get("orders") != FIXTURES.initial_orders()
 		or snapshot.get("economy") != FIXTURES.initial_economy()
+		or snapshot.has("board") or snapshot.has("generator") or snapshot.has("orders")
 		or snapshot.get("integrity", {}).get("algorithm") != "sha256"
 		or bool(validated.get("migrated", true))
 		or validated.get("source_digest") != snapshot["integrity"]["digest"]
@@ -172,14 +214,14 @@ func _test_rejects_versions_generation_and_integrity(failures: Array[String]) ->
 	negative_generation["generation"] = -1
 	invalid_snapshots.append(negative_generation)
 	var damaged: Dictionary = source.duplicate(true)
-	damaged["board"]["width"] = 4
+	damaged["world"]["dimensions"]["verdant_hollow"]["board"]["width"] = 4
 	invalid_snapshots.append(damaged)
 	var damaged_economy: Dictionary = source.duplicate(true)
 	damaged_economy["economy"]["balances"]["bronze_marks"] = 99
 	invalid_snapshots.append(damaged_economy)
 	var damaged_orders: Dictionary = source.duplicate(true)
-	damaged_orders["orders"]["completed_order_ids"] = []
-	damaged_orders["orders"]["active_order_id"] = null
+	damaged_orders["world"]["dimensions"]["verdant_hollow"]["orders"]["completed_order_ids"] = []
+	damaged_orders["world"]["dimensions"]["verdant_hollow"]["orders"]["active_order_id"] = null
 	invalid_snapshots.append(damaged_orders)
 	var malformed_integrity: Dictionary = source.duplicate(true)
 	malformed_integrity["integrity"]["digest"] = "00"
@@ -213,7 +255,7 @@ func _test_rejects_missing_and_unknown_fields(failures: Array[String]) -> void:
 	var snapshot_service: Variant = context["snapshot_service"]
 	var catalog: Variant = context["catalog"]
 	var source: Dictionary = _create(snapshot_service, catalog, 0, FIXTURES.empty_board())["snapshot"]
-	for removed: String in ["generator", "orders", "economy", "board", "progress", "integrity"]:
+	for removed: String in ["progress", "economy", "world", "narratives", "nursery", "collections", "integrity"]:
 		var missing: Dictionary = source.duplicate(true)
 		missing.erase(removed)
 		if bool(snapshot_service.call("validate", missing, catalog).get("ok", false)):
@@ -224,7 +266,7 @@ func _test_rejects_missing_and_unknown_fields(failures: Array[String]) -> void:
 	if bool(snapshot_service.call("validate", extra, catalog).get("ok", false)):
 		failures.append("snapshot validation: accepted an unknown top-level field.")
 	var extra_generator: Dictionary = source.duplicate(true)
-	extra_generator["generator"]["extra"] = true
+	extra_generator["world"]["dimensions"]["verdant_hollow"]["generator"]["extra"] = true
 	if bool(snapshot_service.call("validate", extra_generator, catalog).get("ok", false)):
 		failures.append("snapshot validation: accepted an unknown generator field.")
 
@@ -310,7 +352,7 @@ func _test_order_and_economy_round_trip(failures: Array[String]) -> void:
 	)
 	if (
 		not bool(reloaded.get("ok", false))
-		or reloaded["snapshot"].get("orders") != orders
+		or SaveSnapshot.active_slice(reloaded["snapshot"]).get("orders") != orders
 		or reloaded["snapshot"].get("economy") != economy
 	):
 		failures.append("order round trip: completed order or balance changed after JSON reload.")
@@ -337,20 +379,21 @@ func _test_format_one_migrates_without_inventing_history(failures: Array[String]
 		failures.append("migration: a valid format 1 snapshot was rejected: %s" % str(result.get("error", "")))
 		return
 	var migrated: Dictionary = result["snapshot"]
-	var migrated_cells: Array = migrated["board"]["cells"]
+	var migrated_slice: Dictionary = SaveSnapshot.active_slice(migrated)
+	var migrated_cells: Array = migrated_slice["board"]["cells"]
 	var generator_cells: Array = migrated_cells.filter(
 		func(cell: Dictionary) -> bool: return cell["item_id"] == "moonflower_generator"
 	)
 	if (
 		not bool(result.get("migrated", false))
-		or migrated.get("format_version") != 2
+		or migrated.get("format_version") != 3
 		or migrated.get("generation") != 11
 		or migrated_cells.size() != 3
 		or generator_cells.size() != 1
 		or generator_cells[0]["x"] != 2 or generator_cells[0]["y"] != 0
 		or migrated.get("progress") != progress
-		or migrated.get("generator") != FIXTURES.active_generator()
-		or migrated.get("orders") != FIXTURES.initial_orders()
+		or migrated_slice.get("generator") != FIXTURES.active_generator()
+		or migrated_slice.get("orders") != FIXTURES.initial_orders()
 		or migrated.get("economy") != FIXTURES.initial_economy()
 	):
 		failures.append("migration: format 1 state was not preserved with only the documented defaults added: %s" % str(migrated))
@@ -358,7 +401,7 @@ func _test_format_one_migrates_without_inventing_history(failures: Array[String]
 		failures.append("migration: commit records must still match the stored format 1 digest.")
 	var again: Dictionary = writer.validate(migrated, catalog)
 	if not bool(again.get("ok", false)) or bool(again.get("migrated", true)):
-		failures.append("migration: the migrated snapshot must itself be a valid format 2 snapshot.")
+		failures.append("migration: the migrated snapshot must itself be a valid format 3 snapshot.")
 	var repeated: Dictionary = writer.validate(JSON.parse_string(writer.to_json(legacy)), catalog)
 	if repeated.get("snapshot") != migrated:
 		failures.append("migration: migrating the same snapshot twice must give an identical result.")
@@ -394,6 +437,320 @@ func _test_damaged_format_one_is_not_migrated(failures: Array[String]) -> void:
 		if bool(writer.validate(damaged, context["catalog"]).get("ok", false)):
 			failures.append("migration: a damaged or extended format 1 snapshot must not migrate.")
 			return
+
+
+func _full_world() -> Dictionary:
+	var generator_cell: Dictionary = {"x": 0, "y": 0, "item_id": "moonflower_generator"}
+	return {
+		"active_dimension_id": "verdant_hollow",
+		"unlocked_dimension_ids": ["verdant_hollow", "glimmer_reach"],
+		"visited_dimension_ids": ["verdant_hollow", "glimmer_reach"],
+		"current_story_chapter_id": "verdant_arrival",
+		"dimensions": {
+			"verdant_hollow": {
+				"board": {"width": 5, "height": 6, "cells": [generator_cell, {"x": 1, "y": 0, "item_id": "moonflower_seed"}]},
+				"generator": FIXTURES.active_generator(),
+				"orders": FIXTURES.initial_orders()
+			},
+			"glimmer_reach": {
+				"board": FIXTURES.empty_board(4, 4),
+				"generator": FIXTURES.inactive_generator(),
+				"orders": FIXTURES.initial_orders()
+			}
+		},
+		"nursery_tray": {"slots": [{"item_id": "moonflower_bloom", "origin_dimension_id": "glimmer_reach"}]}
+	}
+
+
+func _full_narratives() -> Dictionary:
+	return {
+		"story": {
+			"active_scene_id": "verdant_arrival_two",
+			"active_line_index": 2,
+			"completed_scene_ids": ["verdant_arrival_one"],
+			"completed_chapter_ids": [],
+			"seen_character_ids": ["moss_keeper"],
+			"pending_trigger_ids": ["glimmer_chapter"]
+		},
+		"quests": {
+			"active_quest_ids": ["first_bloom"],
+			"completed_quest_ids": ["first_seed"],
+			"progress_by_quest_id": {"first_bloom": [1, 0]}
+		}
+	}
+
+
+func _full_nursery() -> Dictionary:
+	return {
+		"installed_upgrade_ids": ["potting_bench"],
+		"nursery_stage": 1,
+		"completed_upgrade_ids": ["potting_bench", "lantern_rack"],
+		"decor_slot_states": {"window_sill": "fern_pot"}
+	}
+
+
+func _full_collections() -> Dictionary:
+	return {
+		"owned_collectible_ids": ["glow_pebble", "silver_leaf"],
+		"discovery_order_by_id": {"glow_pebble": 1, "silver_leaf": 3},
+		"next_discovery_order": 4
+	}
+
+
+func _create_full(service: Variant, catalog: Variant, generation: int = 9) -> Dictionary:
+	return service.call(
+		"create_world", generation, _full_world(), FIXTURES.initial_progress(),
+		{"balances": {"bronze_marks": 3, "silver_marks": 0, "gold_marks": 0}},
+		_full_narratives(), _full_nursery(), _full_collections(), catalog
+	)
+
+
+func _test_format_three_full_state_round_trip(failures: Array[String]) -> void:
+	var context: Dictionary = _context(failures)
+	if context.is_empty():
+		return
+	var service: Variant = context["snapshot_service"]
+	var catalog: Variant = context["catalog"]
+	var created: Dictionary = _create_full(service, catalog)
+	if not bool(created.get("ok", false)):
+		failures.append("format 3 round trip: full state was rejected: %s" % str(created.get("error", "")))
+		return
+	var snapshot: Dictionary = created["snapshot"]
+	var expected_keys: Array = [
+		"format_version", "generation", "progress", "economy", "world", "narratives",
+		"nursery", "collections", "integrity"
+	]
+	var actual_keys: Array = snapshot.keys()
+	actual_keys.sort()
+	expected_keys.sort()
+	if actual_keys != expected_keys:
+		failures.append("format 3 round trip: the snapshot must have exactly the format 3 keys: %s" % str(actual_keys))
+	var reloaded: Dictionary = service.call("from_json", str(service.call("to_json", snapshot)), catalog)
+	if not bool(reloaded.get("ok", false)):
+		failures.append("format 3 round trip: serialized full state failed validation: %s" % str(reloaded.get("error", "")))
+		return
+	var restored: Dictionary = reloaded["snapshot"]
+	if (
+		restored != snapshot
+		or bool(reloaded.get("migrated", true))
+		or reloaded.get("source_digest") != snapshot["integrity"]["digest"]
+		or restored["world"]["dimensions"].size() != 2
+		or restored["world"]["dimensions"]["glimmer_reach"]["board"] != FIXTURES.empty_board(4, 4)
+		or restored["narratives"] != _full_narratives()
+		or restored["nursery"] != _full_nursery()
+		or restored["collections"] != _full_collections()
+	):
+		failures.append("format 3 round trip: world, narratives, nursery, or collections changed after a JSON reload.")
+	var single: Dictionary = _create(service, catalog, 1, FIXTURES.empty_board())
+	if (
+		not bool(single.get("ok", false))
+		or single["snapshot"]["world"]["dimensions"].keys() != ["verdant_hollow"]
+		or single["snapshot"]["world"]["unlocked_dimension_ids"] != ["verdant_hollow"]
+		or single["snapshot"]["world"]["nursery_tray"] != {"slots": []}
+		or single["snapshot"]["nursery"]["nursery_stage"] != 0
+		or single["snapshot"]["collections"]["next_discovery_order"] != 1
+	):
+		failures.append("format 3 create: the seven-argument create must build a single-dimension snapshot with empty new sections.")
+
+
+func _test_format_three_rejects_missing_and_unexpected_fields(failures: Array[String]) -> void:
+	var context: Dictionary = _context(failures)
+	if context.is_empty():
+		return
+	var service: Variant = context["snapshot_service"]
+	var catalog: Variant = context["catalog"]
+	var sealer: PreviousWriter = PreviousWriter.new()
+	var source: Dictionary = _create_full(service, catalog)["snapshot"]
+	var paths: Array[Array] = [
+		[],
+		["world"],
+		["world", "dimensions", "verdant_hollow"],
+		["narratives"],
+		["narratives", "story"],
+		["narratives", "quests"],
+		["nursery"],
+		["collections"],
+		["world", "nursery_tray"]
+	]
+	for path: Array in paths:
+		var container: Dictionary = source.duplicate(true)
+		var target: Dictionary = container
+		for step: Variant in path:
+			target = target[step]
+		for key: Variant in target.keys():
+			if path.is_empty() and (key == "format_version" or key == "integrity"):
+				continue
+			var missing: Dictionary = container.duplicate(true)
+			var missing_target: Dictionary = missing
+			for step: Variant in path:
+				missing_target = missing_target[step]
+			missing_target.erase(key)
+			if bool(service.call("validate", sealer.reseal(missing), catalog).get("ok", false)):
+				failures.append("format 3 keys: accepted %s without '%s'." % [str(path), str(key)])
+				return
+		var extra: Dictionary = container.duplicate(true)
+		var extra_target: Dictionary = extra
+		for step: Variant in path:
+			extra_target = extra_target[step]
+		extra_target["unexpected_field"] = 1
+		if bool(service.call("validate", sealer.reseal(extra), catalog).get("ok", false)):
+			failures.append("format 3 keys: accepted an unexpected field under %s." % str(path))
+			return
+	var with_legacy_board: Dictionary = source.duplicate(true)
+	with_legacy_board["board"] = FIXTURES.empty_board()
+	if bool(service.call("validate", sealer.reseal(with_legacy_board), catalog).get("ok", false)):
+		failures.append("format 3 keys: a top-level board must be rejected.")
+
+
+func _test_format_three_detects_tampering(failures: Array[String]) -> void:
+	var context: Dictionary = _context(failures)
+	if context.is_empty():
+		return
+	var service: Variant = context["snapshot_service"]
+	var catalog: Variant = context["catalog"]
+	var source: Dictionary = _create_full(service, catalog)["snapshot"]
+	var edits: Array[Callable] = [
+		func(snapshot: Dictionary) -> void: snapshot["world"]["nursery_tray"]["slots"].clear(),
+		func(snapshot: Dictionary) -> void: snapshot["nursery"]["nursery_stage"] = 2,
+		func(snapshot: Dictionary) -> void: snapshot["narratives"]["story"]["active_line_index"] = 3,
+		func(snapshot: Dictionary) -> void: snapshot["narratives"]["quests"]["progress_by_quest_id"]["first_bloom"] = [2, 0],
+		func(snapshot: Dictionary) -> void: snapshot["collections"]["next_discovery_order"] = 5,
+		func(snapshot: Dictionary) -> void: snapshot["world"]["current_story_chapter_id"] = "other_chapter",
+		func(snapshot: Dictionary) -> void: snapshot["world"]["dimensions"]["glimmer_reach"]["board"]["cells"].append({"x": 0, "y": 0, "item_id": "moonflower_seed"})
+	]
+	for edit: Callable in edits:
+		var tampered: Dictionary = source.duplicate(true)
+		edit.call(tampered)
+		var result: Dictionary = service.call("validate", tampered, catalog)
+		if bool(result.get("ok", false)) or not str(result.get("error", "")).to_lower().contains("integrity"):
+			failures.append("format 3 integrity: a hand-edited field was accepted or failed for another reason: %s" % str(result.get("error", "")))
+			return
+
+
+func _test_format_two_migrates_into_the_default_dimension(failures: Array[String]) -> void:
+	var context: Dictionary = _context(failures)
+	if context.is_empty():
+		return
+	var catalog: Variant = context["catalog"]
+	var writer: PreviousWriter = PreviousWriter.new()
+	var board: Dictionary = {
+		"width": 5,
+		"height": 6,
+		"cells": [
+			{"x": 0, "y": 0, "item_id": "moonflower_generator"},
+			{"x": 1, "y": 0, "item_id": "moonflower_seed"},
+			{"x": 2, "y": 3, "item_id": "moonflower_bloom"}
+		]
+	}
+	var progress: Dictionary = {"milestone_completion": [true, false, false], "badge_awarded": false}
+	var orders: Dictionary = {"active_order_id": "moonflower_second_request", "completed_order_ids": ["moonflower_first_request"]}
+	var economy: Dictionary = {"balances": {"bronze_marks": 4, "silver_marks": 2, "gold_marks": 1}}
+	var stored: Dictionary = writer.previous_snapshot(
+		13, board, progress, FIXTURES.active_generator(), orders, economy
+	)
+	var result: Dictionary = writer.validate(JSON.parse_string(writer.to_json(stored)), catalog)
+	if not bool(result.get("ok", false)):
+		failures.append("format 2 migration: a valid format 2 snapshot was rejected: %s" % str(result.get("error", "")))
+		return
+	var migrated: Dictionary = result["snapshot"]
+	var slice: Dictionary = SaveSnapshot.active_slice(migrated)
+	var defaults: Dictionary = {
+		"story": {
+			"active_scene_id": "", "active_line_index": 0, "completed_scene_ids": [],
+			"completed_chapter_ids": [], "seen_character_ids": [], "pending_trigger_ids": []
+		},
+		"quests": {"active_quest_ids": [], "completed_quest_ids": [], "progress_by_quest_id": {}}
+	}
+	if (
+		not bool(result.get("migrated", false))
+		or migrated.get("format_version") != 3
+		or migrated.get("generation") != 13
+		or migrated.has("board") or migrated.has("generator") or migrated.has("orders")
+		or slice.get("board") != board
+		or slice.get("generator") != FIXTURES.active_generator()
+		or slice.get("orders") != orders
+		or migrated.get("progress") != progress
+		or migrated.get("economy") != economy
+		or migrated["world"]["dimensions"].keys() != ["verdant_hollow"]
+		or migrated["world"]["active_dimension_id"] != "verdant_hollow"
+		or migrated["world"]["unlocked_dimension_ids"] != ["verdant_hollow"]
+		or migrated["world"]["visited_dimension_ids"] != ["verdant_hollow"]
+		or migrated["world"]["current_story_chapter_id"] != ""
+		or migrated["world"]["nursery_tray"] != {"slots": []}
+		or migrated.get("narratives") != defaults
+		or migrated["nursery"]["nursery_stage"] != 0
+		or not migrated["nursery"]["installed_upgrade_ids"].is_empty()
+		or not migrated["collections"]["owned_collectible_ids"].is_empty()
+	):
+		failures.append("format 2 migration: state was not moved under world.dimensions.verdant_hollow with empty new sections: %s" % str(migrated))
+	# T016: commit records refer to the stored file's digest, never the migrated digest.
+	if (
+		result.get("source_digest") != stored["integrity"]["digest"]
+		or result.get("source_digest") == migrated["integrity"]["digest"]
+	):
+		failures.append("format 2 migration: source_digest must be the stored file's digest, not the format 3 digest.")
+	var again: Dictionary = writer.validate(migrated, catalog)
+	if (
+		not bool(again.get("ok", false))
+		or bool(again.get("migrated", true))
+		or again.get("snapshot") != migrated
+		or again.get("source_digest") != migrated["integrity"]["digest"]
+	):
+		failures.append("format 2 migration: the migrated snapshot must itself be a valid format 3 snapshot.")
+	var repeated: Dictionary = writer.validate(JSON.parse_string(writer.to_json(stored)), catalog)
+	if repeated.get("snapshot") != migrated or repeated.get("source_digest") != result.get("source_digest"):
+		failures.append("format 2 migration: migrating the same snapshot twice must give an identical result.")
+
+
+func _test_damaged_format_two_is_not_migrated(failures: Array[String]) -> void:
+	var context: Dictionary = _context(failures)
+	if context.is_empty():
+		return
+	var service: Variant = context["snapshot_service"]
+	var catalog: Variant = context["catalog"]
+	var writer: PreviousWriter = PreviousWriter.new()
+	var stored: Dictionary = writer.previous_snapshot(
+		2, FIXTURES.empty_board(), FIXTURES.initial_progress(), FIXTURES.inactive_generator(),
+		FIXTURES.initial_orders(), FIXTURES.initial_economy()
+	)
+	var tampered: Dictionary = stored.duplicate(true)
+	tampered["board"]["cells"] = [{"x": 0, "y": 0, "item_id": "moonflower_seed"}]
+	var bad_digest: Dictionary = stored.duplicate(true)
+	bad_digest["integrity"]["digest"] = "0".repeat(64)
+	var missing: Dictionary = stored.duplicate(true)
+	missing.erase("economy")
+	var extra: Dictionary = stored.duplicate(true)
+	extra["world"] = {}
+	for damaged: Dictionary in [tampered, bad_digest, missing, extra]:
+		if bool(service.call("validate", damaged, catalog).get("ok", false)):
+			failures.append("format 2 migration: a damaged or extended format 2 snapshot must not migrate.")
+			return
+
+
+func _test_format_one_chains_through_to_format_three(failures: Array[String]) -> void:
+	var context: Dictionary = _context(failures)
+	if context.is_empty():
+		return
+	var catalog: Variant = context["catalog"]
+	var writer: LegacyWriter = LegacyWriter.new()
+	var legacy: Dictionary = writer.legacy_snapshot(
+		5, {"width": 4, "height": 4, "cells": [{"x": 0, "y": 0, "item_id": "moonflower_seed"}]},
+		FIXTURES.initial_progress()
+	)
+	var result: Dictionary = writer.validate(legacy, catalog)
+	if not bool(result.get("ok", false)):
+		failures.append("format 1 chain: a valid format 1 snapshot was rejected: %s" % str(result.get("error", "")))
+		return
+	var snapshot: Dictionary = result["snapshot"]
+	if (
+		snapshot.get("format_version") != 3
+		or snapshot["world"]["active_dimension_id"] != "verdant_hollow"
+		or snapshot["world"]["dimensions"]["verdant_hollow"]["board"]["width"] != 4
+		or snapshot["world"]["dimensions"]["verdant_hollow"]["generator"] != FIXTURES.active_generator()
+		or not snapshot["narratives"]["story"]["completed_scene_ids"].is_empty()
+		or result.get("source_digest") != legacy["integrity"]["digest"]
+	):
+		failures.append("format 1 chain: a format 1 save must arrive as a complete format 3 snapshot: %s" % str(snapshot))
 
 
 func _create(

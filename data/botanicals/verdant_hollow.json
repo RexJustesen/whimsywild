@@ -1,0 +1,33 @@
+[
+  {
+    "id": "verdant_moonflower", "display_name": "Moonflower", "family_id": "moonflower", "native_dimension_id": "verdant_hollow", "rarity": "common",
+    "description": "A trumpet-shaped night flower.", "visual_identity": "Cream trumpet petals with a honey-gold centre in a terracotta pot.",
+    "silhouette": "Potted trumpet flower",
+    "seed_description": "A glowing honey-gold seed with a crescent.", "bloom_description": "A cream-and-gold moonflower with berry-rose accents.",
+    "special_characteristics": ["records sound", "opens at dusk"], "environment_requirements": "Moonlight and a quiet evening.",
+    "growth_stage_ids": ["botanical_moonflower_seed", "botanical_moonflower_sprout", "botanical_moonflower_bloom"],
+    "character_ids": ["hortense_mossop", "wick_candlewhisk"], "order_ids": ["moonflower_first_request", "moonflower_second_request", "moonflower_third_request"],
+    "quest_ids": ["verdant_first_bloom", "verdant_dawn_patrol", "verdant_finale"],
+    "collection_entry": "Moonflowers remember sound. If you listen closely at dusk, they hum back whatever they heard last."
+  },
+  {
+    "id": "verdant_lanternshroom", "display_name": "Lanternshroom", "family_id": "lanternshroom", "native_dimension_id": "verdant_hollow", "rarity": "common",
+    "description": "A squat glowing mushroom.", "visual_identity": "Warm amber dome cap with soft glowing gills.",
+    "silhouette": "Squat dome cap on a short stem",
+    "seed_description": "A tiny glowing honey-gold spore speck in a crescent puff.", "bloom_description": "A great glowing dome lantern with a ring on its stem.",
+    "special_characteristics": ["glows from underneath"], "environment_requirements": "Damp shade.",
+    "growth_stage_ids": ["botanical_lanternshroom_spore", "botanical_lanternshroom_pinhead", "botanical_lanternshroom_button", "botanical_lanternshroom_cap", "botanical_lanternshroom_great_lantern"],
+    "character_ids": ["juniper_thimble"],
+    "collection_entry": "The warm glow is real: stand a lanternshroom in a dark room and you can read by it."
+  },
+  {
+    "id": "verdant_whistlevine", "display_name": "Whistlevine", "family_id": "whistlevine", "native_dimension_id": "verdant_hollow", "rarity": "uncommon",
+    "description": "A spiralling humming vine.", "visual_identity": "Sage-green spiral with pale loops.",
+    "silhouette": "Spiral coil unwinding into a hanging garland",
+    "seed_description": "A curled tendril.", "bloom_description": "A hanging garland of looped vine.",
+    "special_characteristics": ["hums in wind"], "environment_requirements": "A breeze and a trellis.",
+    "growth_stage_ids": ["botanical_whistlevine_tendril", "botanical_whistlevine_loop", "botanical_whistlevine_trellis", "botanical_whistlevine_garland"],
+    "character_ids": ["juniper_thimble"],
+    "collection_entry": "Every whistlevine hums a slightly different note."
+  }
+]

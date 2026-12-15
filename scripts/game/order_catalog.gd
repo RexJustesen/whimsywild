@@ -4,6 +4,9 @@ class_name OrderCatalog
 const DEFAULT_DATA_PATH: String = "res://data/orders.json"
 const MAX_QUANTITY: int = 999
 const MAX_REWARD: int = 1000000
+const DELIVERY_BOARD: String = "dimension_board"
+const DELIVERY_TRAY: String = "nursery_tray"
+const DELIVERY_LOCATIONS: Array[String] = [DELIVERY_BOARD, DELIVERY_TRAY]
 
 var error_message: String = ""
 var _definitions_by_id: Dictionary = {}
@@ -70,7 +73,7 @@ func load_definitions(raw_definitions: Variant, item_catalog: ItemCatalog) -> bo
 		var required_items: Dictionary = {}
 		for raw_item_id: Variant in raw_required:
 			var item_id: String = str(raw_item_id)
-			if not item_catalog.has_item(item_id) or item_catalog.is_generator(item_id):
+			if not item_catalog.has_item(item_id) or item_catalog.is_fixture(item_id):
 				return _reject("Order '%s' requires unknown or non-requestable item '%s'." % [order_id, item_id])
 			var quantity: int = _bounded_integer(raw_required[raw_item_id], 1, MAX_QUANTITY)
 			if quantity < 0:
@@ -88,9 +91,29 @@ func load_definitions(raw_definitions: Variant, item_catalog: ItemCatalog) -> bo
 		if replacement != null and (typeof(replacement) != TYPE_STRING or str(replacement).strip_edges().is_empty()):
 			return _reject("Order '%s' replacement_order_id must be an order ID or null." % order_id)
 
+		var dimension_id: String = ""
+		if definition.has("dimension_id") and definition["dimension_id"] != null:
+			if not _is_id(definition["dimension_id"]):
+				return _reject("Order '%s' dimension_id must be a snake_case id." % order_id)
+			dimension_id = str(definition["dimension_id"])
+		var requester_character_id: String = ""
+		if definition.has("requester_character_id") and definition["requester_character_id"] != null:
+			if not _is_id(definition["requester_character_id"]):
+				return _reject("Order '%s' requester_character_id must be a snake_case id." % order_id)
+			requester_character_id = str(definition["requester_character_id"])
+		var delivery_location: String = DELIVERY_BOARD
+		if definition.has("delivery_location"):
+			var location_value: Variant = definition["delivery_location"]
+			if typeof(location_value) != TYPE_STRING or not DELIVERY_LOCATIONS.has(str(location_value)):
+				return _reject("Order '%s' delivery_location must be dimension_board or nursery_tray." % order_id)
+			delivery_location = str(location_value)
+
 		_definitions_by_id[order_id] = {
 			"id": order_id,
 			"requester_role": requester_role,
+			"dimension_id": dimension_id,
+			"requester_character_id": requester_character_id,
+			"delivery_location": delivery_location,
 			"required_items": required_items,
 			"reward_currency_id": reward_currency_id,
 			"reward_amount": reward_amount,
@@ -125,8 +148,18 @@ func get_definition(order_id: String) -> Dictionary:
 	return _definitions_by_id[order_id].duplicate(true)
 
 
-func initial_order_id() -> String:
-	return "" if _definition_order.is_empty() else _definition_order[0]
+# An empty dimension_id keeps the single-chain behavior: the first order overall.
+func initial_order_id(dimension_id: String = "") -> String:
+	if dimension_id.is_empty():
+		return "" if _definition_order.is_empty() else _definition_order[0]
+	for order_id: String in _definition_order:
+		if _definitions_by_id[order_id]["dimension_id"] == dimension_id:
+			return order_id
+	return ""
+
+
+func _is_id(value: Variant) -> bool:
+	return typeof(value) == TYPE_STRING and ContentRegistry.is_valid_id(value)
 
 
 func _string_field(definition: Dictionary, field: String) -> String:

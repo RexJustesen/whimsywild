@@ -119,7 +119,12 @@ func _state_text() -> String:
 		"progress": session.call("progress_data"),
 		"generator": session.call("generator_data"),
 		"orders": session.call("order_data"),
-		"economy": session.call("economy_data")
+		"economy": session.call("economy_data"),
+		"world": session.call("world_data"),
+		"story": session.call("story_data"),
+		"quests": session.call("quest_data"),
+		"nursery": session.call("nursery_data"),
+		"collections": session.call("collection_data")
 	}, "", true)
 
 

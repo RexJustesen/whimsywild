@@ -75,7 +75,7 @@ func load_definitions(raw_definitions: Variant, item_catalog: ItemCatalog) -> bo
 		used_board_items[board_item_id] = generator_id
 
 		var output_item_id: String = _string_field(definition, "output_item_id")
-		if not item_catalog.has_item(output_item_id) or item_catalog.is_generator(output_item_id):
+		if not item_catalog.has_item(output_item_id) or item_catalog.is_fixture(output_item_id):
 			return _reject("Generator '%s' must output a known non-generator item." % generator_id)
 
 		var activation_cost: int = 0
@@ -89,10 +89,18 @@ func load_definitions(raw_definitions: Variant, item_catalog: ItemCatalog) -> bo
 			if cooldown_seconds < 0:
 				return _reject("Generator '%s' cooldown_seconds must be a nonnegative integer." % generator_id)
 
+		var dimension_id: String = ""
+		if definition.has("dimension_id") and definition["dimension_id"] != null:
+			var dimension_value: Variant = definition["dimension_id"]
+			if typeof(dimension_value) != TYPE_STRING or not ContentRegistry.is_valid_id(dimension_value):
+				return _reject("Generator '%s' dimension_id must be a snake_case id." % generator_id)
+			dimension_id = str(dimension_value)
+
 		_definitions_by_id[generator_id] = {
 			"id": generator_id,
 			"display_name": display_name,
 			"level": level,
+			"dimension_id": dimension_id,
 			"board_item_id": board_item_id,
 			"output_item_id": output_item_id,
 			"activation_cost": activation_cost,
@@ -115,6 +123,15 @@ func get_definition(generator_id: String) -> Dictionary:
 
 func default_generator_id() -> String:
 	return "" if _definition_order.is_empty() else _definition_order[0]
+
+
+# Generators that declare the dimension, in definition order.
+func generators_for_dimension(dimension_id: String) -> Array[String]:
+	var result: Array[String] = []
+	for generator_id: String in _definition_order:
+		if _definitions_by_id[generator_id]["dimension_id"] == dimension_id:
+			result.append(generator_id)
+	return result
 
 
 func generator_for_board_item(board_item_id: String) -> String:

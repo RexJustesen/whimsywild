@@ -21,7 +21,7 @@ func has_empty_cell() -> bool:
 func produce_item(item_id: String) -> Dictionary:
 	if catalog == null or board == null:
 		return _result("rejected", "The board is not ready.")
-	if not catalog.has_item(item_id) or catalog.is_generator(item_id):
+	if not catalog.has_item(item_id) or catalog.is_fixture(item_id):
 		return _result("rejected", "Unknown or non-producible item '%s'." % item_id)
 	var target: Vector2i = board.first_empty_position()
 	if target == Vector2i(-1, -1):
@@ -83,6 +83,8 @@ func discard(position: Vector2i) -> Dictionary:
 		return _result("rejected", "Select an occupied cell before discarding.")
 	if catalog.is_generator(item_id):
 		return _result("rejected", "The generator cannot be discarded.")
+	if catalog.is_crate(item_id):
+		return _result("rejected", "The crate cannot be discarded.")
 	if not _apply_cells(position, position, ""):
 		return _result("rejected", board.error_message)
 	return _result("discarded", "Item discarded.", position, item_id)

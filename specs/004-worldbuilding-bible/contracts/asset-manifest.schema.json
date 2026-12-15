@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whimsywild Asset Lifecycle Entry",
+  "type": "object",
+  "required": ["asset_id", "category", "entity_id", "batch_id", "revision", "canonical_path", "format", "lifecycle", "provenance", "license_status"],
+  "properties": {
+    "asset_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "category": {"enum": ["character_portrait", "character_sprite", "botanical_sprite", "generator", "environment", "story_illustration", "collectible", "ui", "animation"]},
+    "entity_id": {"type": "string"},
+    "batch_id": {"type": "string", "minLength": 1},
+    "revision": {"type": "integer", "minimum": 1},
+    "supersedes": {"type": ["string", "null"]},
+    "canonical_path": {"type": "string", "pattern": "^res://assets/.+\\.png$"},
+    "source_path": {"type": "string"},
+    "format": {"enum": ["png"]},
+    "width": {"type": "integer", "minimum": 1},
+    "height": {"type": "integer", "minimum": 1},
+    "alpha": {"type": "boolean"},
+    "lifecycle": {"enum": ["planned", "prompt_prepared", "generated", "awaiting_review", "approved", "integrated", "validated"]},
+    "provenance": {"type": "string", "minLength": 1},
+    "license_status": {"enum": ["unreviewed", "approved", "rejected"]},
+    "generation_prompt_path": {"type": "string"},
+    "reference_asset_ids": {"type": "array", "items": {"type": "string"}},
+    "approved_on": {"type": ["string", "null"]},
+    "attribution": {"type": "string"},
+    "mobile_preview_path": {"type": "string"},
+    "limitations": {"type": "string"}
+  },
+  "additionalProperties": false
+}

@@ -17,6 +17,16 @@ const ItemArtScript = preload("res://scripts/ui/item_art.gd")
 
 const TILE_GAP: float = BoardLayoutScript.TILE_GAP
 const MAX_TILE_SIZE: float = BoardLayoutScript.MAX_TILE_SIZE
+const WORLD_VEIL_ALPHA: float = 0.78
+const WORLD_ORDER_FONT_SIZE: int = 32
+const WORLD_STATUS_FONT_SIZE: int = 36
+const WORLD_GOAL_FONT_SIZE: int = 40
+const WORLD_NAV_FONT_SIZE: int = 32
+const CRATE_BORDER_COLOR: Color = Color("#5d9c98")
+
+signal nursery_requested
+signal gateway_requested
+signal action_handled(result: Dictionary)
 
 var catalog: ItemCatalog
 var generator_catalog: GeneratorCatalog
@@ -41,6 +51,17 @@ var session: GameSession
 var milestones: Milestones = MilestonesScript.new()
 var board_layout: BoardLayout = BoardLayoutScript.new()
 var save_storage: Object
+# Set by the game shell (before or after the node enters the tree) to enable the world layer:
+# dimension backdrop, Nursery and Gateway buttons, the outbound crate, and character names.
+var world_content: ContentRegistry = null
+# The shell turns this off while another screen or the dialogue is in front of the board.
+var input_enabled: bool = true
+var nav_row: Control
+var dimension_chip: Label
+var nursery_button: Button
+var gateway_button: Button
+var world_backdrop: Control
+var world_picture: TextureRect
 var initial_board_width: int = BoardState.DEFAULT_WIDTH
 var initial_board_height: int = BoardState.DEFAULT_HEIGHT
 var catalog_path: String = ItemCatalogScript.DEFAULT_DATA_PATH
@@ -58,6 +79,8 @@ var _panel_order: String = ""
 var _bar_bronze: int = -1
 var _bar_silver: int = -1
 var _bar_gold: int = -1
+var _chrome_dimension_id: String = ""
+var _backdrop_asset_id: String = ""
 
 
 func _ready() -> void:
@@ -65,6 +88,8 @@ func _ready() -> void:
 	_setup_game()
 	_build_controls()
 	_build_grid()
+	if world_content != null:
+		_build_world_chrome()
 	_layout_controls()
 	recovery_dialogs = RecoveryDialogsScript.new()
 	recovery_dialogs.action_requested.connect(_on_recovery_action)
@@ -104,6 +129,7 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if (
 		board_input == null or session == null or session.state != "ready" or not _setup_error.is_empty()
+		or not input_enabled
 		or (confirmation_dialog != null and confirmation_dialog.visible)
 		or (recovery_dialogs != null and recovery_dialogs.current_dialog != null
 			and recovery_dialogs.current_dialog.visible)
@@ -163,6 +189,29 @@ func _setup_game() -> void:
 	store.configure(save_storage, catalog)
 	session = SessionScript.new()
 	session.configure(catalog, store, generator_catalog, order_catalog)
+	if world_content != null:
+		session.configure_world_content(world_content)
+
+
+# Enables the world layer. Call before the board enters the tree so a brand-new game starts with
+# the world content; calling it later switches the layer on for the running session.
+func attach_world_content(content: ContentRegistry) -> void:
+	world_content = content
+	if session != null:
+		session.configure_world_content(content)
+		if nav_row == null:
+			_build_world_chrome()
+		_layout_controls()
+		refresh_world()
+
+
+# Redraws everything that depends on the active dimension after the session changed it.
+func refresh_world() -> void:
+	if session == null or session.state != "ready":
+		return
+	_sync_board()
+	_update_world_chrome()
+	_update_save_status()
 
 
 func configure_board_dimensions(columns: int, rows: int) -> bool:
@@ -259,6 +308,7 @@ func _update_save_status() -> void:
 		not_saved_label.text = "PROGRESS NOT YET AVAILABLE"
 	if session.state in ["ready", "save_failed", "save_retrying"]:
 		goal_label.text = milestones.describe(session.progress_data())
+	_update_world_chrome()
 	_update_order_panel()
 	_update_discard_button()
 
@@ -303,6 +353,15 @@ func _update_order_panel() -> void:
 	order_icon.texture = ItemArtScript.mark_large(reward_currency)
 	order_icon.tooltip_text = EconomyState.display_name(reward_currency)
 	order_icon.visible = order_icon.texture != null
+	if world_content != null:
+		order_label.text = "%s\n%s | Reward %d %s" % [
+			_requester_name(definition),
+			_describe_required_items(definition.get("required_items", {})),
+			int(definition.get("reward_amount", 0)),
+			EconomyState.short_name(reward_currency)
+		]
+		fulfill_button.disabled = session.state != "ready"
+		return
 	order_label.text = "%s: %s\nReward %d %s | %s" % [
 		str(definition.get("requester_role", "Visitor")),
 		_describe_required_items(definition.get("required_items", {})),
@@ -567,7 +626,10 @@ func _layout_controls() -> void:
 		return
 	var rows: int = board.height if board != null else 6
 	var columns: int = board.width if board != null else 5
-	var geometry: Dictionary = board_layout.calculate(size, columns, rows)
+	var geometry: Dictionary = board_layout.calculate(size, columns, rows, world_content != null)
+	if nav_row != null and geometry.has("nav"):
+		_set_control_rect(nav_row, geometry["nav"])
+		_layout_nav_row()
 	_set_control_rect(marks_panel, geometry["marks"])
 	_set_control_rect(not_saved_label.get_parent() as Control, geometry["status"])
 	_set_control_rect(goal_label, geometry["goal"])
@@ -591,6 +653,92 @@ func _set_control_rect(control: Control, rect: Rect2) -> void:
 	control.size = rect.size
 
 
+func _build_world_chrome() -> void:
+	world_backdrop = Control.new()
+	world_backdrop.name = "WorldBackdrop"
+	world_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_picture = TextureRect.new()
+	world_picture.name = "Picture"
+	world_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	world_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	world_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_backdrop.add_child(world_picture)
+	var veil: ColorRect = ColorRect.new()
+	veil.name = "Veil"
+	veil.color = Color(1.0, 0.953, 0.867, WORLD_VEIL_ALPHA)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_backdrop.add_child(veil)
+	world_backdrop.visible = false
+	add_child(world_backdrop)
+	move_child(world_backdrop, 1)
+
+	nav_row = Control.new()
+	nav_row.name = "NavRow"
+	nav_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var chip: Panel = Panel.new()
+	chip.name = "DimensionChip"
+	chip.add_theme_stylebox_override("panel", _panel_style(Color("#fff3dd"), Color("#5d9c98"), 3))
+	dimension_chip = _new_label("", WORLD_NAV_FONT_SIZE, Color("#493244"), HORIZONTAL_ALIGNMENT_CENTER)
+	chip.add_child(dimension_chip)
+	dimension_chip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	nav_row.add_child(chip)
+	nursery_button = _new_button("Nursery", WORLD_NAV_FONT_SIZE)
+	nursery_button.name = "NurseryButton"
+	nursery_button.pressed.connect(func() -> void: nursery_requested.emit())
+	nav_row.add_child(nursery_button)
+	gateway_button = _new_button("Gateway", WORLD_NAV_FONT_SIZE)
+	gateway_button.name = "GatewayButton"
+	gateway_button.pressed.connect(func() -> void: gateway_requested.emit())
+	nav_row.add_child(gateway_button)
+	add_child(nav_row)
+	order_label.add_theme_font_size_override("font_size", WORLD_ORDER_FONT_SIZE)
+	not_saved_label.add_theme_font_size_override("font_size", WORLD_STATUS_FONT_SIZE)
+	goal_label.add_theme_font_size_override("font_size", WORLD_GOAL_FONT_SIZE)
+	_panel_state = ""
+	_update_world_chrome()
+
+
+func _layout_nav_row() -> void:
+	var gap: float = nav_row.size.y * 0.1
+	var button_width: float = nav_row.size.x * 0.27
+	var chip: Control = dimension_chip.get_parent() as Control
+	var chip_width: float = nav_row.size.x - 2.0 * button_width - 2.0 * gap
+	_set_control_rect(chip, Rect2(0.0, 0.0, chip_width, nav_row.size.y))
+	_set_control_rect(nursery_button, Rect2(chip_width + gap, 0.0, button_width, nav_row.size.y))
+	_set_control_rect(gateway_button, Rect2(chip_width + button_width + 2.0 * gap, 0.0, button_width, nav_row.size.y))
+
+
+# Shows the active dimension's name and calm backdrop. Only that dimension's image is loaded;
+# the previous one is released when the player travels.
+func _update_world_chrome() -> void:
+	if world_content == null or nav_row == null or session == null:
+		return
+	var dimension_id: String = session.active_dimension_id()
+	if dimension_id == _chrome_dimension_id:
+		return
+	_chrome_dimension_id = dimension_id
+	var definition: Dictionary = world_content.dimensions.get_definition(dimension_id)
+	dimension_chip.text = str(definition.get("display_name", dimension_id))
+	if not _backdrop_asset_id.is_empty():
+		ItemArtScript.release_background(_backdrop_asset_id)
+	_backdrop_asset_id = str(definition.get("environment_asset_id", ""))
+	world_picture.texture = ItemArtScript.background_texture(_backdrop_asset_id)
+	world_backdrop.visible = world_picture.texture != null
+
+
+# The requester's full name when the order names a character, otherwise its role.
+func _requester_name(definition: Dictionary) -> String:
+	var character_id: String = str(definition.get("requester_character_id", ""))
+	if world_content != null and not character_id.is_empty():
+		var character: Dictionary = world_content.characters.get_definition(character_id)
+		if not character.is_empty():
+			return str(character["full_name"])
+	return str(definition.get("requester_role", "Visitor"))
+
+
 func _refresh_grid() -> void:
 	if board == null or grid_container == null:
 		return
@@ -604,6 +752,7 @@ func _refresh_grid() -> void:
 			var texture: Texture2D = ItemArtScript.item_texture(item_id) if not item_id.is_empty() else null
 			cell.icon = texture
 			cell.text = "" if texture != null else _cell_text(item_id)
+			_fit_cell_font(cell)
 			cell.tooltip_text = _cell_text(item_id)
 			var background: Color = _cell_color(item_id) if texture == null else Color("#fffaf0")
 			var border_color: Color = Color("#315e54")
@@ -611,6 +760,10 @@ func _refresh_grid() -> void:
 			if catalog != null and catalog.is_generator(item_id):
 				border_color = Color("#1f5f6b")
 				border_width = 5
+			if catalog != null and catalog.is_crate(item_id):
+				background = Color("#fff3dd")
+				border_color = CRATE_BORDER_COLOR
+				border_width = 6
 			if board_input != null and board_input.selected_position == Vector2i(x, y):
 				border_color = Color("#34224d")
 				border_width = 6
@@ -629,6 +782,16 @@ func _refresh_grid() -> void:
 	_update_discard_button()
 
 
+func _fit_cell_font(cell: Button) -> void:
+	var base_size: int = 42
+	var font: Font = cell.get_theme_font("font")
+	var horizontal_scale: float = (font as FontVariation).variation_transform.x.x if font is FontVariation else 1.0
+	var available: float = 94.0
+	var width: float = font.get_string_size(cell.text, HORIZONTAL_ALIGNMENT_LEFT, -1, base_size).x * horizontal_scale
+	var fitted: int = base_size if width <= available else int(floor(float(base_size) * available / width))
+	cell.add_theme_font_size_override("font_size", fitted)
+
+
 func _cell_text(item_id: String) -> String:
 	match item_id:
 		"moonflower_seed":
@@ -640,7 +803,10 @@ func _cell_text(item_id: String) -> String:
 		"moonflower_generator":
 			return "Gen"
 		_:
-			return ""
+			if catalog == null or not catalog.has_item(item_id):
+				return ""
+			var words: PackedStringArray = str(catalog.get_definition(item_id).get("display_name", "")).split(" ", false)
+			return words[words.size() - 1] if not words.is_empty() else ""
 
 
 func _cell_color(item_id: String) -> Color:
@@ -702,12 +868,20 @@ func _handle_action_result(result: Dictionary) -> void:
 			feedback.report_request_blocked(_describe_missing(result.get("missing", {})))
 		"already_completed":
 			feedback.report_message(message)
+		"sent_to_tray":
+			var sent_item: Dictionary = catalog.get_definition(str(result.get("item_id", ""))) if catalog != null else {}
+			feedback.report_sent("%s is in the nursery tray." % str(sent_item.get("display_name", "The item")))
+		"tray_full":
+			feedback.report_tray_full(message)
+		"not_finished", "no_crate":
+			feedback.report_rejection(message)
 		"cancelled":
 			feedback.report_message("Drag cancelled — item remains in its source cell.")
 		"discard_cancelled":
 			feedback.report_message("Discard cancelled — item remains on the board.")
 	_refresh_grid()
 	_update_order_panel()
+	action_handled.emit(result)
 
 
 func _describe_missing(missing: Dictionary) -> String:

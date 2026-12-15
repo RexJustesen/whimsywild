@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whimsywild Story Scene",
+  "type": "object",
+  "required": ["id", "chapter_id", "location_id", "characters_present", "objective", "visual_composition", "expressions", "actions", "dialogue_lines", "player_interaction", "next_scene_id"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "chapter_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "location_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "characters_present": {"type": "array", "items": {"type": "string"}},
+    "objective": {"type": "string", "minLength": 1},
+    "visual_composition": {"type": "string", "minLength": 1},
+    "expressions": {"type": "array", "items": {"type": "string"}},
+    "actions": {"type": "array", "items": {"type": "string"}},
+    "dialogue_lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["speaker_id", "text"],
+        "properties": {
+          "speaker_id": {"type": "string"},
+          "text": {"type": "string", "minLength": 1},
+          "expression_id": {"type": "string"},
+          "position": {"type": "string"},
+          "action": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "player_interaction": {"type": "string"},
+    "next_scene_id": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

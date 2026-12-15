@@ -1,11 +1,5 @@
 [
-  {
-    "id": "moonflower_generator",
-    "display_name": "Moonflower Generator",
-    "level": 1,
-    "board_item_id": "moonflower_generator",
-    "output_item_id": "moonflower_seed",
-    "activation_cost": 0,
-    "cooldown_seconds": 0
-  }
+  {"id": "moonflower_generator", "display_name": "Moonflower Generator", "level": 1, "board_item_id": "moonflower_generator", "output_item_id": "moonflower_seed", "activation_cost": 0, "cooldown_seconds": 0},
+  {"id": "lanternshroom_generator", "display_name": "Toadstool Ring", "level": 1, "board_item_id": "lanternshroom_generator", "output_item_id": "lanternshroom_spore", "activation_cost": 0, "cooldown_seconds": 0},
+  {"id": "whistlevine_generator", "display_name": "Hedge Spool", "level": 1, "board_item_id": "whistlevine_generator", "output_item_id": "whistlevine_tendril", "activation_cost": 0, "cooldown_seconds": 0}
 ]

@@ -1,0 +1,119 @@
+[
+  {
+    "id": "verdant_hollow", "display_name": "Verdant Hollow", "status": "canonical",
+    "subtitle": "A cozy woodland village in fallen logs, run entirely by committee",
+    "world_history": "Three hundred years ago the Great Oaks fell in one slow, polite storm. The woodland folk moved into the hollows rather than argue about it and founded the Longlog Council. The last Waygate that never fully closed is here, beside the moonflowers.",
+    "setting": "A valley of mossy fallen trunks with round doors, kettle chimneys, hedge arches and root bridges, lit by lantern mushrooms and fireflies.",
+    "climate": "A permanent soft late-spring evening with light rain.",
+    "architecture_style": "Round doors in logs, kettle-spout chimneys, hedge archways, hanging lanterns, a Longlog Council Hall with a very large gavel.",
+    "inhabitant_summary": "Tortoises, voles, hedgehogs, mouse-folk and lantern moths.",
+    "palette": ["#82956C", "#7A5A44", "#E9BA5C", "#493244", "#FFF3DD"],
+    "plant_family_ids": ["moonflower", "lanternshroom", "whistlevine"],
+    "character_ids": ["wick_candlewhisk", "hortense_mossop", "juniper_thimble"],
+    "generator_ids": ["moonflower_generator", "lanternshroom_generator", "whistlevine_generator"],
+    "item_chain_ids": ["moonflower_chain", "lanternshroom_chain", "whistlevine_chain"],
+    "order_ids": ["moonflower_first_request", "moonflower_second_request", "moonflower_third_request"],
+    "quest_ids": ["verdant_first_bloom", "verdant_seed_supply", "verdant_sprout_sorting", "verdant_dawn_patrol", "verdant_bloom_bouquet", "verdant_finale"],
+    "collectible_ids": ["longlog_gavel", "junies_lucky_thimble", "firefly_jar", "hedge_post_stamp", "dawn_moonflower", "starlit_moonflower"],
+    "story_chapter_ids": ["verdant_ch1_last_open_door", "verdant_ch2_council", "verdant_ch3_keystone"],
+    "unlock": {"prerequisites": []},
+    "board_width": 5, "board_height": 6,
+    "environment_asset_id": "environment_verdant_hollow_background"
+  },
+  {
+    "id": "cloudmere_isles", "display_name": "Cloudmere Isles", "status": "planned",
+    "subtitle": "Floating islets stitched together with kite-rope, where nobody agrees which way is north",
+    "world_history": "The islands were once one mountain. A very large sneeze broke it apart, and the kite-folk have been tying it back together since.",
+    "setting": "Islets of grass and windmills linked by rope bridges and patchwork sails above a sea of cloud.",
+    "climate": "A constant breeze; the sun is always slightly in the wrong place.",
+    "architecture_style": "Patchwork-sail roofs, windmill towers, rope bridges, birdcage lanterns.",
+    "inhabitant_summary": "Puffins, cloud-sheep and the kite-folk.",
+    "palette": ["#F6E7A8", "#8DB7D6", "#FFFFFF", "#D9C3A0", "#E8826E"],
+    "plant_family_ids": ["kiteflower"],
+    "character_ids": ["zephyra_gale_pettibone", "cumulus_woolsworth"],
+    "story_chapter_ids": ["cloudmere_ch1_windward"],
+    "unlock": {"prerequisites": [
+      {"type": "installed_upgrade", "target_id": "wake_the_wayroot_heart"},
+      {"type": "completed_scene", "target_id": "verdant_finale"}
+    ]},
+    "board_width": 5, "board_height": 6,
+    "environment_asset_id": "environment_cloudmere_isles"
+  },
+  {
+    "id": "luminara_deep", "display_name": "Luminara Deep", "status": "planned",
+    "subtitle": "A shell-spiral town on the seafloor where everyone glows when they feel something",
+    "world_history": "The town grew around a drowned lighthouse, and the glow-language grew around the town. A storm of crossed signals left everyone permanently embarrassed.",
+    "setting": "Spiral shell towers, kelp-rope lifts, bubble-glass windows and drifting lantern jellyfish.",
+    "climate": "Gentle currents; light falls in slow beams from the surface.",
+    "architecture_style": "Spiral shell towers, kelp lifts, bubble windows.",
+    "inhabitant_summary": "Octopus, anglerfish, seahorses and sea-folk.",
+    "palette": ["#14354A", "#7FD1C5", "#9C7BC9", "#F2A1B5", "#FFFFFF"],
+    "plant_family_ids": ["pearlbloom"],
+    "character_ids": ["nerine_pearlbury", "finnegan_gleam"],
+    "story_chapter_ids": ["luminara_ch1_descent"],
+    "unlock": {"prerequisites": [
+      {"type": "installed_upgrade", "target_id": "grow_the_second_gate"},
+      {"type": "completed_scene", "target_id": "cloudmere_finale"}
+    ]},
+    "board_width": 5, "board_height": 6,
+    "environment_asset_id": "environment_luminara_deep"
+  },
+  {
+    "id": "emberwild", "display_name": "Emberwild", "status": "planned",
+    "subtitle": "A forest stuck in the best week of autumn, where every visitor is fed immediately",
+    "world_history": "The trees keep their glowing leaves because an old ember-sap recipe was never finished. The Harvest Festival cannot start without it, and the recipe was borrowed twelve years ago.",
+    "setting": "A forest of red-gold ember-leaf trees, timber smokehouses with lantern eaves and hearth halls with leaf-pile roofs.",
+    "climate": "Crisp and cinnamon-scented, with drifting sparks that never burn anything.",
+    "architecture_style": "Timber smokehouses, lantern eaves, hearth halls, leaf-pile roofs.",
+    "inhabitant_summary": "Squirrels, foxes, deer and owls.",
+    "palette": ["#C0562F", "#A8352B", "#E0A23A", "#4B2E3A", "#FFF3DD"],
+    "plant_family_ids": ["cindermaple"],
+    "character_ids": ["ottilie_cinderbrook", "brannoch_embersong"],
+    "story_chapter_ids": ["emberwild_ch1_warm_welcome"],
+    "unlock": {"prerequisites": [
+      {"type": "installed_upgrade", "target_id": "grow_the_second_gate"},
+      {"type": "completed_scene", "target_id": "cloudmere_finale"}
+    ]},
+    "board_width": 5, "board_height": 6,
+    "environment_asset_id": "environment_emberwild"
+  },
+  {
+    "id": "shimmering_expanse", "display_name": "Shimmering Expanse", "status": "planned",
+    "subtitle": "A mirror-flat crystal garden where everyone argues with their own reflection",
+    "world_history": "A great prism fell here long ago and bent the whole land into facets. Reflections here are a little independent.",
+    "setting": "A flat plain of polished crystal with faceted spires, glass walkways and prism lamps casting rainbows.",
+    "climate": "Bright, cool and still; the light moves, not the air.",
+    "architecture_style": "Faceted spires, glass walkways, prism lamps.",
+    "inhabitant_summary": "Crystal chameleons, mirror-hares and glass finches.",
+    "palette": ["#F2C7D6", "#BDE8E6", "#D8C8F0", "#F4E3A3", "#FFFFFF"],
+    "plant_family_ids": ["geodebloom"],
+    "character_ids": ["opaline_facet", "mirabel_and_mirabelle_twain"],
+    "story_chapter_ids": ["shimmering_ch1_glass_plain"],
+    "unlock": {"prerequisites": [
+      {"type": "installed_upgrade", "target_id": "raise_the_conservatory"},
+      {"type": "completed_scene", "target_id": "luminara_finale"},
+      {"type": "completed_scene", "target_id": "emberwild_finale"}
+    ]},
+    "board_width": 5, "board_height": 6,
+    "environment_asset_id": "environment_shimmering_expanse"
+  },
+  {
+    "id": "starfall_gardens", "display_name": "Starfall Gardens", "status": "planned",
+    "subtitle": "Night gardens among wandering constellations, around the ancient First Greenhouse",
+    "world_history": "The First Greenhouse stood here before the Wayroot had a name. Its stars wander because nobody has told them to stop. Thessaly came for the First Seed and stayed to garden.",
+    "setting": "Floating terraces of night-blooming plants around a brass orrery and a great glass dome, with starlight rivers and constellation herds.",
+    "climate": "Cool, hushed and timeless; clocks disagree.",
+    "architecture_style": "Ruined stone arches grown with starvines, brass orreries, glass domes.",
+    "inhabitant_summary": "The Astrals, constellation herds shaped in light, and orrery keepers.",
+    "palette": ["#1E1B4B", "#F4D77A", "#B65FA8", "#A9B8E8", "#FFF3DD"],
+    "plant_family_ids": ["constellflower"],
+    "character_ids": ["vesper_almanac", "night_visitor"],
+    "story_chapter_ids": ["starfall_ch1_first_seed"],
+    "unlock": {"prerequisites": [
+      {"type": "installed_upgrade", "target_id": "bloom_the_wayroot"},
+      {"type": "completed_scene", "target_id": "shimmering_finale"}
+    ]},
+    "board_width": 5, "board_height": 6,
+    "environment_asset_id": "environment_starfall_gardens"
+  }
+]

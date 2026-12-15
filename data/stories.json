@@ -1,0 +1,201 @@
+[
+  {"kind": "chapter", "id": "verdant_ch1_last_open_door", "dimension_id": "verdant_hollow", "title": "The Last Open Door", "chapter_order": 1,
+   "summary": "You inherit the Nursery, meet Wick, and answer Hortense's first request.",
+   "scene_ids": ["nursery_opening_01", "nursery_arrival_02", "nursery_first_visitor_03", "nursery_first_journey_04", "nursery_first_discovery_05", "nursery_order_06", "nursery_upgrade_01"],
+   "prerequisites": []},
+  {"kind": "chapter", "id": "verdant_ch2_council", "dimension_id": "verdant_hollow", "title": "A Matter for the Council", "chapter_order": 2,
+   "summary": "The Hollow's problems, in order. Junie joins, and the Greenhouse is mended.",
+   "scene_ids": ["verdant_junie_intro_08", "nursery_fitch_arrives", "nursery_greenhouse_mended"],
+   "prerequisites": [{"type": "completed_quest", "target_id": "verdant_first_bloom"}]},
+  {"kind": "chapter", "id": "verdant_ch3_keystone", "dimension_id": "verdant_hollow", "title": "The Keystone", "chapter_order": 3,
+   "summary": "The Wayroot wakes, and an echo-bloom reveals that the gateways are a plant and points toward Cloudmere.",
+   "scene_ids": ["nursery_wayroot_wakes", "nursery_loft_opens", "verdant_finale"],
+   "prerequisites": [{"type": "completed_quest", "target_id": "verdant_dawn_patrol"}]},
+  {"kind": "chapter", "id": "cloudmere_ch1_windward", "dimension_id": "cloudmere_isles", "title": "Windward (placeholder)", "chapter_order": 1,
+   "summary": "Planned chapter; one scene stands in for the finale until the dimension is built.",
+   "scene_ids": ["cloudmere_finale"], "prerequisites": [{"type": "unlocked_dimension", "target_id": "cloudmere_isles"}]},
+  {"kind": "chapter", "id": "luminara_ch1_descent", "dimension_id": "luminara_deep", "title": "Descent (placeholder)", "chapter_order": 1,
+   "summary": "Planned chapter; one scene stands in for the finale until the dimension is built.",
+   "scene_ids": ["luminara_finale"], "prerequisites": [{"type": "unlocked_dimension", "target_id": "luminara_deep"}]},
+  {"kind": "chapter", "id": "emberwild_ch1_warm_welcome", "dimension_id": "emberwild", "title": "Warm Welcome (placeholder)", "chapter_order": 1,
+   "summary": "Planned chapter; one scene stands in for the finale until the dimension is built.",
+   "scene_ids": ["emberwild_finale"], "prerequisites": [{"type": "unlocked_dimension", "target_id": "emberwild"}]},
+  {"kind": "chapter", "id": "shimmering_ch1_glass_plain", "dimension_id": "shimmering_expanse", "title": "The Glass Plain (placeholder)", "chapter_order": 1,
+   "summary": "Planned chapter; one scene stands in for the finale until the dimension is built.",
+   "scene_ids": ["shimmering_finale"], "prerequisites": [{"type": "unlocked_dimension", "target_id": "shimmering_expanse"}]},
+  {"kind": "chapter", "id": "starfall_ch1_first_seed", "dimension_id": "starfall_gardens", "title": "The First Seed (placeholder)", "chapter_order": 1,
+   "summary": "Planned chapter; one scene stands in for the reunion until the dimension is built.",
+   "scene_ids": ["starfall_finale"], "prerequisites": [{"type": "unlocked_dimension", "target_id": "starfall_gardens"}]},
+
+  {"kind": "scene", "id": "nursery_opening_01", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_courtyard",
+   "characters_present": ["thessaly_bramblecote"], "objective": "Open the story with Thessaly's echo-bloom letter.",
+   "visual_composition": "Portrait: the neglected Bramblecote Hall at dusk, a single glowing moonflower in the foreground cracking open to play a voice.",
+   "expressions": ["delighted", "determined", "proud"], "actions": ["moonflower_opens", "camera_drifts_up_to_the_manor"],
+   "dialogue_lines": [
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "delighted", "position": "center", "text": "Hello, dear heir! If you can hear this, the moonflower worked. (Footnote one: moonflowers remember sound. Footnote two: I should have mentioned that sooner.)"},
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "determined", "position": "center", "text": "I have gone to check on one seed. Back by tea. If tea has become inconvenient, the Nursery is yours."},
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "proud", "position": "center", "text": "Wake the Wayroot. Meet Wick. Mind the brambles. (Footnote three: there are a great many brambles.)"}
+   ], "player_interaction": "Tap to advance each line.", "next_scene_id": "nursery_arrival_02"},
+  {"kind": "scene", "id": "nursery_arrival_02", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_courtyard",
+   "characters_present": ["wick_candlewhisk"], "objective": "Introduce Wick and the player's role.",
+   "visual_composition": "Wick at the iron gate holding the ledger, lanterns unlit behind him, brambles framing the path.",
+   "expressions": ["flustered", "delighted", "neutral", "distracted", "proud"], "actions": ["wick_hops_back", "bow", "lamp_glance"],
+   "dialogue_lines": [
+     {"speaker_id": "wick_candlewhisk", "expression_id": "flustered", "position": "right", "text": "Oh! Oh my. A person. At the gate. Standing! Forgive me, I have been talking to the fountain."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "Welcome home, dear proprietor. Mind the brambles. And the other brambles. Those are different brambles."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "neutral", "position": "right", "text": "I am Wickham Candlewhisk, but Wick will do. Twelve years I have kept the ledger open. Not one page lost."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "distracted", "position": "right", "text": "Ooh, a lantern. Sorry. Where was I? Ledgers."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "Now. A nursery needs visitors, visitors need plants, and plants need you. Shall we begin with moonflowers?"}
+   ], "player_interaction": "Tap to advance. The player is addressed as 'dear proprietor'.", "next_scene_id": "nursery_first_visitor_03"},
+  {"kind": "scene", "id": "nursery_first_visitor_03", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_courtyard",
+   "characters_present": ["wick_candlewhisk", "hortense_mossop"], "objective": "Bring the first visitor and give the first order.",
+   "visual_composition": "A slow tortoise with a garden on her shell squeezes through the half-stuck gate while Wick flaps in alarm.",
+   "expressions": ["neutral", "flustered", "proud", "delighted"], "actions": ["gate_creaks", "hortense_enters", "wick_flaps"],
+   "dialogue_lines": [
+     {"speaker_id": "hortense_mossop", "expression_id": "neutral", "position": "left", "text": "The chair recognizes... a very overgrown gate. Is anyone in?"},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "flustered", "position": "right", "text": "Magistrate Mossop! A visitor! Dear proprietor, a visitor!"},
+     {"speaker_id": "hortense_mossop", "expression_id": "proud", "position": "left", "text": "I require one moonflower bloom for the Council Hall. A matter of centerpieces. I have a motion, and I shall second it myself."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "Merge two seeds into a sprout, dear proprietor, and two sprouts into a bloom. I shall write it in the ledger."}
+   ], "player_interaction": "Tap to advance. The first order, moonflower_first_request, appears on the board screen.", "next_scene_id": "nursery_first_journey_04"},
+  {"kind": "scene", "id": "nursery_first_journey_04", "chapter_id": "verdant_ch1_last_open_door", "location_id": "verdant_waygate",
+   "characters_present": ["wick_candlewhisk"], "objective": "Explain the first dimensional journey to Verdant Hollow.",
+   "visual_composition": "The last open Waygate, a glowing root-and-flower arch among mossy logs, with fireflies drifting past.",
+   "expressions": ["delighted", "distracted"], "actions": ["wick_gestures_at_the_waygate", "fireflies_pass"],
+   "dialogue_lines": [
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "This is the last open Waygate, dear proprietor. It leads to Verdant Hollow, where the moonflowers grow."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "distracted", "position": "right", "text": "Ooh, fireflies. Sorry. Lovely. Anyway, step through."}
+   ], "player_interaction": "Tap to advance. The board for Verdant Hollow opens.", "next_scene_id": null},
+  {"kind": "scene", "id": "nursery_first_discovery_05", "chapter_id": "verdant_ch1_last_open_door", "location_id": "verdant_waygate",
+   "characters_present": ["wick_candlewhisk", "thessaly_bramblecote"], "objective": "Celebrate the first bloom and reveal that moonflowers speak.",
+   "visual_composition": "A cream-and-gold moonflower bloom fills the center; a faint hum rises from it.",
+   "expressions": ["delighted", "proud"], "actions": ["bloom_glows", "hum_plays"],
+   "dialogue_lines": [
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "A bloom! Dear proprietor, listen. It is humming something."},
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "delighted", "position": "left", "text": "(Footnote four: if you can hear this, you grew one. Well done, dear heir.)"},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "That voice. I would know it anywhere. Hold the bloom, dear proprietor, Hortense will be waiting."}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null},
+  {"kind": "scene", "id": "nursery_order_06", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_reception",
+   "characters_present": ["wick_candlewhisk", "hortense_mossop"], "objective": "Pay out the first order and explain Marks.",
+   "visual_composition": "Hortense admires the bloom at a dusty reception desk while Wick stamps the ledger.",
+   "expressions": ["delighted", "proud", "neutral"], "actions": ["ledger_stamp", "marks_glow"],
+   "dialogue_lines": [
+     {"speaker_id": "hortense_mossop", "expression_id": "delighted", "position": "left", "text": "Splendid. The chair thanks you. The centerpiece is exactly what the Hall needed."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "Four bronze Marks, stamped in the ledger! The Wayroot counts them, dear proprietor."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "neutral", "position": "right", "text": "A tidier courtyard would coax more visitors. Spend your Marks on it, whenever you like."}
+   ], "player_interaction": "Tap to advance. The upgrade screen highlights Clear the Courtyard.", "next_scene_id": null},
+  {"kind": "scene", "id": "nursery_upgrade_01", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_courtyard",
+   "characters_present": ["wick_candlewhisk", "burdock_thistlewhistle"], "objective": "Show the first upgrade and introduce Burdock.",
+   "visual_composition": "The brambles are gone and the lanterns glow; an old hedgehog pushes a squeaky wheelbarrow through the gate.",
+   "expressions": ["sheepish", "delighted", "neutral", "proud"], "actions": ["brambles_clear", "lanterns_light", "wheelbarrow_squeak"],
+   "dialogue_lines": [
+     {"speaker_id": "burdock_thistlewhistle", "expression_id": "neutral", "position": "left", "text": "Hmph. Someone cleared the gate. Took you long enough."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "sheepish", "position": "right", "text": "Burdock! You are here. Of course you are. Twelve years of mowing never done."},
+     {"speaker_id": "burdock_thistlewhistle", "expression_id": "proud", "position": "left", "text": "Hmph. The barrow squeaks. It always squeaks. Good soil though."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "The mower is right where you left it, dear Burdock."}
+   ], "player_interaction": "Tap to advance. The courtyard art changes to its restored state.", "next_scene_id": null},
+
+  {"kind": "scene", "id": "verdant_junie_intro_08", "chapter_id": "verdant_ch2_council", "location_id": "verdant_council_hall",
+   "characters_present": ["juniper_thimble", "hortense_mossop"], "objective": "Introduce Junie and the Council's habits.",
+   "visual_composition": "The Longlog Council Hall with its huge gavel; a vole in a too-big satchel skids to a stop in front of the Magistrate.",
+   "expressions": ["delighted", "neutral", "worried"], "actions": ["junie_skids", "gavel_taps"],
+   "dialogue_lines": [
+     {"speaker_id": "juniper_thimble", "expression_id": "delighted", "position": "left", "text": "Prosperity! Porosity! Whatever the word is, I have goods and the Council has coin."},
+     {"speaker_id": "hortense_mossop", "expression_id": "neutral", "position": "right", "text": "The chair recognizes Juniper Thimble. Briefly."},
+     {"speaker_id": "juniper_thimble", "expression_id": "worried", "position": "left", "text": "Briefly. It is always briefly. Shopkeeper, I need seeds, and I need them yesterday, which is to say, soon!"}
+   ], "player_interaction": "Tap to advance. Junie's quests become available.", "next_scene_id": null},
+  {"kind": "scene", "id": "nursery_fitch_arrives", "chapter_id": "verdant_ch2_council", "location_id": "nursery_reception",
+   "characters_present": ["wick_candlewhisk", "fitch_magpiestraw"], "objective": "Introduce Fitch and his tab with Wick.",
+   "visual_composition": "A glossy magpie in a checked waistcoat sets a clinking bag on the reception desk.",
+   "expressions": ["delighted", "sheepish", "neutral", "distracted"], "actions": ["bag_rattle", "wink"],
+   "dialogue_lines": [
+     {"speaker_id": "fitch_magpiestraw", "expression_id": "delighted", "position": "left", "text": "Friend! Fitch Magpiestraw, purveyor of the shiny and the singular."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "sheepish", "position": "right", "text": "Fitch, you still owe a button from last time."},
+     {"speaker_id": "fitch_magpiestraw", "expression_id": "neutral", "position": "left", "text": "A button for a lantern. A bargain, friend."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "distracted", "position": "right", "text": "A lantern..."}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null},
+  {"kind": "scene", "id": "nursery_greenhouse_mended", "chapter_id": "verdant_ch2_council", "location_id": "nursery_greenhouse",
+   "characters_present": ["wick_candlewhisk", "burdock_thistlewhistle"], "objective": "Mark the greenhouse restoration.",
+   "visual_composition": "Fresh glass catches the dusk light; hanging pots and growing beds fill the glasshouse.",
+   "expressions": ["neutral", "delighted"], "actions": ["glass_gleams"],
+   "dialogue_lines": [
+     {"speaker_id": "burdock_thistlewhistle", "expression_id": "neutral", "position": "left", "text": "Glass is in. Roof is sound. Don't touch the hinges."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "The greenhouse, dear proprietor. Thessaly's pride. Look at the light!"}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null},
+
+  {"kind": "scene", "id": "nursery_wayroot_wakes", "chapter_id": "verdant_ch3_keystone", "location_id": "nursery_gateway_room",
+   "characters_present": ["wick_candlewhisk"], "objective": "Wake the Wayroot Heart and plant the Night Visitor hook.",
+   "visual_composition": "A dark round room where a vast trunk begins to glow; a single bud opens among the roots.",
+   "expressions": ["worried", "proud", "distracted"], "actions": ["roots_glow", "bud_opens", "lamps_flicker"],
+   "dialogue_lines": [
+     {"speaker_id": "wick_candlewhisk", "expression_id": "worried", "position": "right", "text": "Dear proprietor, the Wayroot... it has a heartbeat."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "It is awake. A tiny blossom, a knot in the root. The first gate has bloomed."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "distracted", "position": "right", "text": "Odd. I always find the lamps lit at dusk in here. I never light them. Ooh, a lantern. Sorry."}
+   ], "player_interaction": "Tap to advance. The Gateway Room art changes.", "next_scene_id": null},
+  {"kind": "scene", "id": "nursery_loft_opens", "chapter_id": "verdant_ch3_keystone", "location_id": "nursery_research_loft",
+   "characters_present": ["wick_candlewhisk", "ione_quillfern"], "objective": "Open the Research Loft and introduce Dr. Ione.",
+   "visual_composition": "A tall owl with enormous spectacles unpacks specimen drawers in a lamp-lit attic.",
+   "expressions": ["neutral", "delighted", "proud"], "actions": ["ione_unpacks", "lamp_owl_wakes"],
+   "dialogue_lines": [
+     {"speaker_id": "ione_quillfern", "expression_id": "neutral", "position": "left", "text": "Point one: the loft is intact. Point two: someone has fed the lamp owl. Point three: I am Dr. Ione Quillfern. How do you do."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "Dr. Ione! Thessaly wrote of you. Welcome."},
+     {"speaker_id": "ione_quillfern", "expression_id": "proud", "position": "left", "text": "Point four: moonflowers remember sound. I should very much like to know why."}
+   ], "player_interaction": "Tap to advance. The plant encyclopedia opens.", "next_scene_id": null},
+  {"kind": "scene", "id": "verdant_finale", "chapter_id": "verdant_ch3_keystone", "location_id": "verdant_waygate",
+   "characters_present": ["wick_candlewhisk", "hortense_mossop", "thessaly_bramblecote"], "objective": "Deliver the Keystone and point toward Cloudmere.",
+   "visual_composition": "The Waygate arch in full bloom; an echo-bloom opens and Thessaly's voice fills the clearing.",
+   "expressions": ["delighted", "determined", "proud"], "actions": ["echo_bloom_opens", "waygate_blooms"],
+   "dialogue_lines": [
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "delighted", "position": "center", "text": "Footnote five: the Wayroot is not a machine. It is a plant. A very large, very old, very sulky plant. It stops blooming when it is not looked after."},
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "determined", "position": "center", "text": "I have gone to find its First Seed. If you can hear this, look toward Cloudmere. They are enthusiastic about kites."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "Cloudmere. Of course. Dear proprietor, a new door has opened."},
+     {"speaker_id": "hortense_mossop", "expression_id": "proud", "position": "left", "text": "The chair recognizes a very good beginning."}
+   ], "player_interaction": "Tap to advance. Cloudmere Isles becomes available once its upgrade is installed.", "next_scene_id": null},
+
+  {"kind": "scene", "id": "cloudmere_finale", "chapter_id": "cloudmere_ch1_windward", "location_id": "cloudmere_windmill_isle",
+   "characters_present": ["zephyra_gale_pettibone", "cumulus_woolsworth"], "objective": "Placeholder: stands in for the Cloudmere Keystone (a kite-letter from Thessaly).",
+   "visual_composition": "A windmill islet above the clouds; a puffin captain and a cloud-sheep hold a kite with a letter tied to it.",
+   "expressions": ["delighted", "neutral", "proud"], "actions": ["kite_flutters"],
+   "dialogue_lines": [
+     {"speaker_id": "zephyra_gale_pettibone", "expression_id": "delighted", "position": "left", "text": "Ahoy! North is whichever way the windsock says, and the windsock says you are late."},
+     {"speaker_id": "cumulus_woolsworth", "expression_id": "neutral", "position": "right", "text": "Late for... what was I saying?"},
+     {"speaker_id": "zephyra_gale_pettibone", "expression_id": "proud", "position": "left", "text": "We have a kite-letter for you, from a woman with a thermos."}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null},
+  {"kind": "scene", "id": "luminara_finale", "chapter_id": "luminara_ch1_descent", "location_id": "luminara_shell_town",
+   "characters_present": ["nerine_pearlbury", "finnegan_gleam"], "objective": "Placeholder: stands in for the Luminara Keystone (a field journal).",
+   "visual_composition": "A glowing shell town where everyone's lights blink in embarrassed colors.",
+   "expressions": ["delighted", "worried", "proud"], "actions": ["glow_flashes"],
+   "dialogue_lines": [
+     {"speaker_id": "nerine_pearlbury", "expression_id": "delighted", "position": "left", "text": "Dearie! Mind the kelp. Everyone is glowing and nobody means to."},
+     {"speaker_id": "finnegan_gleam", "expression_id": "worried", "position": "right", "text": "Sorry. That was me. Sorry."},
+     {"speaker_id": "nerine_pearlbury", "expression_id": "proud", "position": "left", "text": "Here is the journal your Thessaly left. It says the Wayroot is a plant. We did not believe her, dearie."}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null},
+  {"kind": "scene", "id": "emberwild_finale", "chapter_id": "emberwild_ch1_warm_welcome", "location_id": "emberwild_hearth_hall",
+   "characters_present": ["ottilie_cinderbrook", "brannoch_embersong"], "objective": "Placeholder: stands in for the Emberwild Keystone (a pressed ember-leaf).",
+   "visual_composition": "A hearth hall bright with falling leaves and the smell of pie.",
+   "expressions": ["delighted", "proud"], "actions": ["pie_served", "lute_strum"],
+   "dialogue_lines": [
+     {"speaker_id": "ottilie_cinderbrook", "expression_id": "delighted", "position": "left", "text": "A heaping measure of welcome! Sit. Eat. Speak after pie."},
+     {"speaker_id": "brannoch_embersong", "expression_id": "proud", "position": "right", "text": "Oh hear my tune of the autumn moon, and... pie! Pie does not rhyme with anything. Moving on."},
+     {"speaker_id": "ottilie_cinderbrook", "expression_id": "proud", "position": "left", "text": "Take this pressed ember-leaf. It shows where she looked next."}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null},
+  {"kind": "scene", "id": "shimmering_finale", "chapter_id": "shimmering_ch1_glass_plain", "location_id": "shimmering_glass_plain",
+   "characters_present": ["opaline_facet", "mirabel_and_mirabelle_twain"], "objective": "Placeholder: stands in for the Shimmering Keystone (a prism that plays Thessaly's voice).",
+   "visual_composition": "A mirror-flat plain of faceted spires splashed with rainbow light.",
+   "expressions": ["delighted", "proud"], "actions": ["prism_hums"],
+   "dialogue_lines": [
+     {"speaker_id": "opaline_facet", "expression_id": "delighted", "position": "left", "text": "Welcome to the Glass Plain! Do not trust your reflection. It certainly does not trust you."},
+     {"speaker_id": "mirabel_and_mirabelle_twain", "expression_id": "delighted", "position": "right", "text": "We found a prism that plays a voice, and it keeps saying: Starfall."},
+     {"speaker_id": "opaline_facet", "expression_id": "proud", "position": "left", "text": "Starfall. How dramatic."}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null},
+  {"kind": "scene", "id": "starfall_finale", "chapter_id": "starfall_ch1_first_seed", "location_id": "starfall_first_greenhouse",
+   "characters_present": ["vesper_almanac", "night_visitor", "thessaly_bramblecote", "wick_candlewhisk"], "objective": "Placeholder: stands in for the reunion and the First Seed.",
+   "visual_composition": "A glass dome under wandering constellations; a gardener in a patched coat looks up from a bed of starflowers.",
+   "expressions": ["neutral", "delighted", "proud", "sheepish"], "actions": ["stars_drift", "reunion"],
+   "dialogue_lines": [
+     {"speaker_id": "vesper_almanac", "expression_id": "neutral", "position": "left", "text": "I will have told you that yesterday: welcome."},
+     {"speaker_id": "night_visitor", "expression_id": "delighted", "position": "left", "text": "Dear heir... you found the door..."},
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "delighted", "position": "center", "text": "Footnote six: I was only gone a little while! Time runs oddly here."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "sheepish", "position": "right", "text": "Dear Thessaly. The ledger is... still open."},
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "proud", "position": "center", "text": "Then let us start a new page."}
+   ], "player_interaction": "Tap to advance.", "next_scene_id": null}
+]

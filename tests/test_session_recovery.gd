@@ -55,6 +55,18 @@ class FailingCreate extends SaveSnapshot:
 	) -> Dictionary:
 		return {"ok": false, "snapshot": {}, "error": "Injected snapshot construction failure."}
 
+	func create_world(
+		_generation: int,
+		_world_data: Dictionary,
+		_progress_data: Dictionary,
+		_economy_data: Dictionary,
+		_narratives_data: Dictionary,
+		_nursery_data: Dictionary,
+		_collections_data: Dictionary,
+		_catalog: ItemCatalog
+	) -> Dictionary:
+		return {"ok": false, "snapshot": {}, "error": "Injected snapshot construction failure."}
+
 
 class LegacyWriter extends SaveSnapshot:
 	func legacy_snapshot(generation: int, board: Dictionary, progress: Dictionary) -> Dictionary:

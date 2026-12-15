@@ -54,6 +54,8 @@ func run() -> Dictionary:
 	_test_session_queue_saturation_blocks_fulfillment(failures)
 	tests_run += 1
 	_test_fulfilled_state_reopens_exactly(failures)
+	tests_run += 1
+	_test_order_metadata_and_per_dimension_initial_order(failures)
 	FIXTURES.cleanup_created_storages()
 	return {"tests_run": tests_run, "failures": failures}
 
@@ -248,6 +250,54 @@ func _test_order_state_validation_and_round_trip(failures: Array[String]) -> voi
 			failures.append("order state: load_data accepted %s." % str(candidate))
 		elif probe.to_data() != data:
 			failures.append("order state: a rejected load must not change the state (%s)." % str(candidate))
+
+
+func _test_order_metadata_and_per_dimension_initial_order(failures: Array[String]) -> void:
+	var items: ItemCatalog = ItemCatalog.new()
+	if not items.load_from_file():
+		failures.append("order metadata: could not load items.")
+		return
+	var shipped: OrderCatalog = OrderCatalog.new()
+	if not shipped.load_from_file(items):
+		failures.append("order metadata: shipped orders failed to load: %s" % shipped.error_message)
+		return
+	var first: Dictionary = shipped.get_definition("moonflower_first_request")
+	if (
+		first.get("dimension_id") != "verdant_hollow"
+		or first.get("requester_character_id") != "hortense_mossop"
+		or first.get("delivery_location") != "dimension_board"
+		or shipped.initial_order_id() != "moonflower_first_request"
+		or shipped.initial_order_id("verdant_hollow") != "moonflower_first_request"
+		or shipped.initial_order_id("cloudmere_isles") != ""
+	):
+		failures.append("order metadata: shipped orders must expose their dimension, requester, and delivery: %s" % str(first))
+	var base: Dictionary = {
+		"id": "plain_order", "requester_role": "Visitor", "required_items": {"moonflower_bloom": 1},
+		"reward_currency_id": "bronze_marks", "reward_amount": 1, "replacement_order_id": null
+	}
+	var catalog: OrderCatalog = OrderCatalog.new()
+	if not catalog.load_definitions([base], items):
+		failures.append("order metadata: an order without the new fields must stay valid.")
+		return
+	var plain: Dictionary = catalog.get_definition("plain_order")
+	if plain.get("dimension_id") != "" or plain.get("delivery_location") != "dimension_board":
+		failures.append("order metadata: absent fields must default to no dimension and dimension_board: %s" % str(plain))
+	var second: Dictionary = base.duplicate(true)
+	second["id"] = "second_order"
+	second["dimension_id"] = "cloudmere_isles"
+	second["delivery_location"] = "nursery_tray"
+	if not catalog.load_definitions([base, second], items) or catalog.initial_order_id("cloudmere_isles") != "second_order" or catalog.initial_order_id() != "plain_order":
+		failures.append("order metadata: the first order of a dimension must be its initial order.")
+	for mutation: Dictionary in [
+		{"dimension_id": "Not An Id"}, {"dimension_id": 5}, {"requester_character_id": "Bad Id"},
+		{"delivery_location": "mailbox"}, {"delivery_location": 3}
+	]:
+		var bad: Dictionary = base.duplicate(true)
+		bad.merge(mutation, true)
+		if catalog.load_definitions([bad], items):
+			failures.append("order metadata: accepted invalid metadata %s." % str(mutation))
+		elif catalog.initial_order_id() != "":
+			failures.append("order metadata: a rejected load must leave an empty catalog.")
 
 
 # --- session level -------------------------------------------------------------------

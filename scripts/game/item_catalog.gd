@@ -4,6 +4,8 @@ class_name ItemCatalog
 const DEFAULT_DATA_PATH: String = "res://data/moonflower_items.json"
 const KIND_ITEM: String = "item"
 const KIND_GENERATOR: String = "generator"
+const KIND_CRATE: String = "crate"
+const KINDS: Array[String] = [KIND_ITEM, KIND_GENERATOR, KIND_CRATE]
 const MAX_TIER: int = 1000
 
 var error_message: String = ""
@@ -83,11 +85,11 @@ func load_definitions(raw_definitions: Variant) -> bool:
 		var kind: String = KIND_ITEM
 		if definition.has("kind"):
 			var kind_value: Variant = definition["kind"]
-			if typeof(kind_value) != TYPE_STRING or not [KIND_ITEM, KIND_GENERATOR].has(str(kind_value)):
+			if typeof(kind_value) != TYPE_STRING or not KINDS.has(str(kind_value)):
 				return _reject("Item '%s' has an unsupported kind." % item_id)
 			kind = str(kind_value)
-		if kind == KIND_GENERATOR and next_id_value != null:
-			return _reject("Generator item '%s' cannot have a next_id." % item_id)
+		if kind != KIND_ITEM and next_id_value != null:
+			return _reject("%s item '%s' cannot have a next_id." % [kind.capitalize(), item_id])
 
 		_definitions_by_id[item_id] = {
 			"id": item_id,
@@ -126,6 +128,32 @@ func is_generator(item_id: String) -> bool:
 	return _definitions_by_id.has(item_id) and _definitions_by_id[item_id]["kind"] == KIND_GENERATOR
 
 
+func is_crate(item_id: String) -> bool:
+	return _definitions_by_id.has(item_id) and _definitions_by_id[item_id]["kind"] == KIND_CRATE
+
+
+# Generators and crates are fixed board pieces: they never merge, are discarded, or satisfy orders.
+func is_fixture(item_id: String) -> bool:
+	return is_generator(item_id) or is_crate(item_id)
+
+
+func kind_of(item_id: String) -> String:
+	return str(_definitions_by_id[item_id]["kind"]) if _definitions_by_id.has(item_id) else ""
+
+
+# The last tier of a merge chain: an ordinary item with nothing to merge into.
+func is_finished(item_id: String) -> bool:
+	return _definitions_by_id.has(item_id) and not is_fixture(item_id) and next_item_id(item_id).is_empty()
+
+
+# The first crate item in definition order, or empty when the catalog has none.
+func crate_item_id() -> String:
+	for item_id: String in _definition_order:
+		if is_crate(item_id):
+			return item_id
+	return ""
+
+
 func next_item_id(item_id: String) -> String:
 	if not _definitions_by_id.has(item_id):
 		return ""
@@ -134,7 +162,7 @@ func next_item_id(item_id: String) -> String:
 
 
 func can_merge(item_id: String) -> bool:
-	return not is_generator(item_id) and not next_item_id(item_id).is_empty()
+	return not is_fixture(item_id) and not next_item_id(item_id).is_empty()
 
 
 func _validate_chains() -> String:
@@ -146,15 +174,15 @@ func _validate_chains() -> String:
 		var next_id: String = str(next_value)
 		if not _definitions_by_id.has(next_id):
 			return "Item '%s' references unknown next_id '%s'." % [item_id, next_id]
-		if is_generator(next_id):
-			return "Item '%s' cannot advance into generator '%s'." % [item_id, next_id]
+		if is_fixture(next_id):
+			return "Item '%s' cannot advance into %s '%s'." % [item_id, kind_of(next_id), next_id]
 		if predecessors.has(next_id):
 			return "Items '%s' and '%s' both advance into '%s'." % [predecessors[next_id], item_id, next_id]
 		predecessors[next_id] = item_id
 
 	var visited: Dictionary = {}
 	for item_id: String in _definition_order:
-		if is_generator(item_id) or predecessors.has(item_id):
+		if is_fixture(item_id) or predecessors.has(item_id):
 			continue
 		var expected_tier: int = 1
 		var current_id: String = item_id
@@ -170,7 +198,7 @@ func _validate_chains() -> String:
 			current_id = "" if following == null else str(following)
 
 	for item_id: String in _definition_order:
-		if not is_generator(item_id) and not visited.has(item_id):
+		if not is_fixture(item_id) and not visited.has(item_id):
 			return "Item '%s' is part of a cycle or unreachable chain." % item_id
 	return ""
 

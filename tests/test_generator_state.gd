@@ -56,7 +56,40 @@ func run() -> Dictionary:
 	_test_state_validation_and_round_trip(failures)
 	tests_run += 1
 	_test_check_board_detects_loss_and_duplication(failures)
+	tests_run += 1
+	_test_generators_for_dimension(failures)
 	return {"tests_run": tests_run, "failures": failures}
+
+
+func _test_generators_for_dimension(failures: Array[String]) -> void:
+	var items: ItemCatalog = ItemCatalog.new()
+	if not items.load_from_file():
+		failures.append("generator dimensions: could not load items.")
+		return
+	var base: Dictionary = {
+		"id": "moonflower_generator", "display_name": "Moonflower Generator", "level": 1,
+		"board_item_id": "moonflower_generator", "output_item_id": "moonflower_seed"
+	}
+	var tagged: Dictionary = {
+		"id": "lanternshroom_generator", "display_name": "Toadstool Ring", "level": 1, "dimension_id": "verdant_hollow",
+		"board_item_id": "lanternshroom_generator", "output_item_id": "lanternshroom_spore"
+	}
+	var catalog: GeneratorCatalog = GeneratorCatalog.new()
+	if not catalog.load_definitions([base, tagged], items):
+		failures.append("generator dimensions: valid definitions were rejected: %s" % catalog.error_message)
+		return
+	if (
+		catalog.generators_for_dimension("verdant_hollow") != ["lanternshroom_generator"]
+		or not catalog.generators_for_dimension("cloudmere_isles").is_empty()
+		or catalog.get_definition("moonflower_generator").get("dimension_id") != ""
+		or catalog.get_definition("lanternshroom_generator").get("dimension_id") != "verdant_hollow"
+		or catalog.default_generator_id() != "moonflower_generator"
+	):
+		failures.append("generator dimensions: generators_for_dimension must list only generators declaring that dimension.")
+	var bad: Dictionary = base.duplicate(true)
+	bad["dimension_id"] = "Not An Id"
+	if catalog.load_definitions([bad], items):
+		failures.append("generator dimensions: an invalid dimension_id was accepted.")
 
 
 func _context(failures: Array[String], name: String, cost: int = 0, cooldown: int = 0, placed: bool = true) -> Context:

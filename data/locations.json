@@ -1,0 +1,16 @@
+[
+  {"id": "nursery_courtyard", "owner_id": "nursery", "display_name": "The Courtyard", "background_asset_id": "environment_nursery_neglected"},
+  {"id": "nursery_reception", "owner_id": "nursery", "display_name": "Reception", "background_asset_id": "environment_nursery_neglected"},
+  {"id": "nursery_greenhouse", "owner_id": "nursery", "display_name": "The Greenhouse", "background_asset_id": "environment_nursery_neglected"},
+  {"id": "nursery_gateway_room", "owner_id": "nursery", "display_name": "The Gateway Room", "background_asset_id": "environment_nursery_neglected"},
+  {"id": "nursery_seed_storage", "owner_id": "nursery", "display_name": "Seed Storage", "background_asset_id": "environment_nursery_neglected"},
+  {"id": "nursery_research_loft", "owner_id": "nursery", "display_name": "The Research Loft", "background_asset_id": "environment_nursery_neglected"},
+  {"id": "nursery_conservatory", "owner_id": "nursery", "display_name": "The Conservatory", "background_asset_id": "environment_nursery_neglected"},
+  {"id": "verdant_waygate", "owner_id": "verdant_hollow", "display_name": "The Last Open Waygate", "background_asset_id": "environment_verdant_hollow_background"},
+  {"id": "verdant_council_hall", "owner_id": "verdant_hollow", "display_name": "The Longlog Council Hall", "background_asset_id": "environment_verdant_hollow_background"},
+  {"id": "cloudmere_windmill_isle", "owner_id": "cloudmere_isles", "display_name": "Windmill Isle", "background_asset_id": "environment_cloudmere_isles"},
+  {"id": "luminara_shell_town", "owner_id": "luminara_deep", "display_name": "The Shell Town", "background_asset_id": "environment_luminara_deep"},
+  {"id": "emberwild_hearth_hall", "owner_id": "emberwild", "display_name": "The Hearth Hall", "background_asset_id": "environment_emberwild"},
+  {"id": "shimmering_glass_plain", "owner_id": "shimmering_expanse", "display_name": "The Glass Plain", "background_asset_id": "environment_shimmering_expanse"},
+  {"id": "starfall_first_greenhouse", "owner_id": "starfall_gardens", "display_name": "The First Greenhouse", "background_asset_id": "environment_starfall_gardens"}
+]

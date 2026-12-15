@@ -1,0 +1,27 @@
+{
+  "batch_id": "017-whistlevine-chain",
+  "status": "approved-and-promoted",
+  "approval_state": "approved-by-director",
+  "director_decisions": {
+    "2026-12-15": "Approved the Whistlevine chain ('I approve the chain for the whistlevine images'). Promoted to assets/sprites/botanicals/whistlevine/ and registered as integrated. Rights review still open; nothing here is release-cleared."
+  },
+  "created_on": "2026-12-15",
+  "generation_tool": "Copilot image-generation tool (director authorized credit use on 2026-12-15)",
+  "generation_method": "One tier per call, because multi-item sheets and generated-image reference inputs failed repeatedly. Each call used the approved Lanternshroom family sheet as the style reference and described the previous tier in text.",
+  "reference_inputs": ["art/pending-approval/016-master-art-direction/round-1/lanternshroom-family-sheet.png"],
+  "purpose": "Whistlevine, the third Verdant Hollow family (vine, spiral-coil silhouette), 4-tier merge chain.",
+  "contact_sheet": "contact-sheet.png",
+  "preview_scale": "One shared scale (0.1836) for all four tiers so relative size is preserved; bottom-aligned in a 192x192 canvas.",
+  "assets": [
+    { "asset_id": "botanical_whistlevine_tendril", "entity_id": "whistlevine_tendril", "tier": 1, "source": "round-1/whistlevine_tendril.png", "cutout": "cutouts/whistlevine_tendril.png", "cutout_px": [540, 840], "preview": "previews/whistlevine_tendril_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "integrated", "approved_on": "2026-12-15", "integration_status": "promoted" },
+    { "asset_id": "botanical_whistlevine_loop", "entity_id": "whistlevine_loop", "tier": 2, "source": "round-1/whistlevine_loop.png", "cutout": "cutouts/whistlevine_loop.png", "cutout_px": [607, 909], "preview": "previews/whistlevine_loop_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "integrated", "approved_on": "2026-12-15", "integration_status": "promoted" },
+    { "asset_id": "botanical_whistlevine_trellis", "entity_id": "whistlevine_trellis", "tier": 3, "source": "round-1/whistlevine_trellis.png", "cutout": "cutouts/whistlevine_trellis.png", "cutout_px": [443, 962], "preview": "previews/whistlevine_trellis_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "integrated", "approved_on": "2026-12-15", "integration_status": "promoted" },
+    { "asset_id": "botanical_whistlevine_garland", "entity_id": "whistlevine_garland", "tier": 4, "source": "round-1/whistlevine_garland.png", "cutout": "cutouts/whistlevine_garland.png", "cutout_px": [831, 948], "preview": "previews/whistlevine_garland_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "integrated", "approved_on": "2026-12-15", "integration_status": "promoted" }
+  ],
+  "known_limitations": [
+    "The agent could not view the generated images. Whether the four tiers read as one plant, share a pot and outline weight, and have a distinct spiral silhouette is unverified and needs the director's eye.",
+    "The tiers were generated separately, so pot size and proportions may drift between them.",
+    "Generated-output rights are unreviewed (T131).",
+    "No in-engine, Android or touch check."
+  ]
+}

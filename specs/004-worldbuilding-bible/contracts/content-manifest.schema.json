@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whimsywild Content Manifest",
+  "type": "object",
+  "required": ["manifest_version", "dimensions", "characters", "stories", "botanical_families", "botanical_species", "items", "generators", "orders", "quests", "collectibles", "nursery_upgrades", "locations", "assets"],
+  "properties": {
+    "manifest_version": {"type": "integer", "minimum": 1},
+    "dimensions": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "characters": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "stories": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "botanical_families": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "botanical_species": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^res://data/botanicals/.+\\.json$"}},
+    "items": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "generators": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "orders": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "quests": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "collectibles": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "nursery_upgrades": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "locations": {"type": "string", "pattern": "^res://data/.+\\.json$"},
+    "assets": {"type": "string", "pattern": "^res://data/.+\\.json$"}
+  },
+  "additionalProperties": false
+}

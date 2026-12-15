@@ -1,7 +1,7 @@
 extends RefCounted
 
 const FIXTURES: Script = preload("res://tests/support/test_fixtures.gd")
-const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
+const MAIN_SCENE: PackedScene = preload("res://scenes/board.tscn")
 
 
 func run() -> Dictionary:
@@ -30,7 +30,7 @@ func run() -> Dictionary:
 		else:
 			var selected: String = ""
 			for candidate: Dictionary in session.get("candidates"):
-				if candidate["snapshot"]["board"]["cells"].size() == 2:
+				if SaveSnapshot.active_slice(candidate["snapshot"])["board"]["cells"].size() == 2:
 					selected = str(candidate["id"])
 			board.get("recovery_dialogs").call("_on_action", "candidate:" + selected)
 			if (

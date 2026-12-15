@@ -1,0 +1,18 @@
+{
+  "manifest_version": 1,
+  "dimensions": "res://data/dimensions.json",
+  "characters": "res://data/characters.json",
+  "stories": "res://data/stories.json",
+  "botanical_families": "res://data/botanical_families.json",
+  "botanical_species": [
+    "res://data/botanicals/verdant_hollow.json"
+  ],
+  "items": "res://data/moonflower_items.json",
+  "generators": "res://data/generators.json",
+  "orders": "res://data/orders.json",
+  "quests": "res://data/quests.json",
+  "collectibles": "res://data/collectibles.json",
+  "nursery_upgrades": "res://data/nursery_upgrades.json",
+  "locations": "res://data/locations.json",
+  "assets": "res://data/assets.json"
+}

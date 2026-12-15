@@ -44,6 +44,22 @@ func report_request_blocked(message: String) -> void:
 	_publish("rejected", "NOT YET — %s" % message)
 
 
+func report_sent(message: String) -> void:
+	_publish("sent", "SENT — %s" % message)
+	if audio_player != null:
+		audio_player.play()
+
+
+func report_tray_full(message: String) -> void:
+	_publish("tray_full", "TRAY FULL — %s" % message)
+
+
+func report_installed(message: String) -> void:
+	_publish("installed", "UPGRADE INSTALLED — %s" % message)
+	if audio_player != null:
+		audio_player.play()
+
+
 func report_message(message: String) -> void:
 	_publish("message", message)
 

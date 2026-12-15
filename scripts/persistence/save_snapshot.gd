@@ -1,9 +1,16 @@
 extends RefCounted
 class_name SaveSnapshot
 
-const FORMAT_VERSION: int = 2
+const FORMAT_VERSION: int = 3
+const PREVIOUS_FORMAT_VERSION: int = 2
 const LEGACY_FORMAT_VERSION: int = 1
 const BOARD_STATE_SCRIPT = preload("res://scripts/game/board_state.gd")
+const WORLD_STATE_SCRIPT = preload("res://scripts/game/world_state.gd")
+const STORY_STATE_SCRIPT = preload("res://scripts/game/story_state.gd")
+const QUEST_STATE_SCRIPT = preload("res://scripts/game/quest_state.gd")
+const NURSERY_STATE_SCRIPT = preload("res://scripts/game/nursery_state.gd")
+const COLLECTIBLE_STATE_SCRIPT = preload("res://scripts/game/collectible_state.gd")
+const NURSERY_TRAY_STATE_SCRIPT = preload("res://scripts/game/nursery_tray_state.gd")
 const PROGRESS_STATE_SCRIPT = preload("res://scripts/game/progress_state.gd")
 const GENERATOR_STATE_SCRIPT = preload("res://scripts/game/generator_state.gd")
 const ORDER_STATE_SCRIPT = preload("res://scripts/game/order_state.gd")
@@ -36,10 +43,35 @@ func create(
 	economy_data: Dictionary,
 	catalog: ItemCatalog
 ) -> Dictionary:
+	var defaults: Dictionary = _default_sections()
+	return create_world(
+		generation,
+		_single_dimension_world(board_data, generator_data, order_data),
+		progress_data,
+		economy_data,
+		defaults["narratives"],
+		defaults["nursery"],
+		defaults["collections"],
+		catalog
+	)
+
+
+# Builds a format 3 snapshot from the full game state.
+func create_world(
+	generation: int,
+	world_data: Dictionary,
+	progress_data: Dictionary,
+	economy_data: Dictionary,
+	narratives_data: Dictionary,
+	nursery_data: Dictionary,
+	collections_data: Dictionary,
+	catalog: ItemCatalog
+) -> Dictionary:
 	if generation < 0:
 		return _failure("Snapshot generation must be a nonnegative integer.")
-	var validated_state: Dictionary = _validate_state(
-		board_data, progress_data, generator_data, order_data, economy_data, catalog
+	var validated_state: Dictionary = _validate_current_state(
+		world_data, progress_data, economy_data, narratives_data, nursery_data,
+		collections_data, catalog
 	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
@@ -55,7 +87,20 @@ func create(
 	return {"ok": true, "snapshot": snapshot, "error": ""}
 
 
-# Validates a stored snapshot. A format 1 snapshot is migrated in memory; the result's
+# The board, generator, and orders of the snapshot's active dimension; empty if absent.
+static func active_slice(snapshot_data: Dictionary) -> Dictionary:
+	var world: Variant = snapshot_data.get("world", {})
+	if typeof(world) != TYPE_DICTIONARY:
+		return {}
+	var dimensions: Variant = (world as Dictionary).get("dimensions", {})
+	var active_id: String = str((world as Dictionary).get("active_dimension_id", ""))
+	if typeof(dimensions) != TYPE_DICTIONARY or not (dimensions as Dictionary).has(active_id):
+		return {}
+	var slice: Variant = (dimensions as Dictionary)[active_id]
+	return slice if typeof(slice) == TYPE_DICTIONARY else {}
+
+
+# Validates a stored snapshot. A format 1 or 2 snapshot is migrated in memory; the result's
 # source_digest is always the digest recorded in the stored file, which is what commit
 # records refer to.
 func validate(snapshot_data: Variant, catalog: ItemCatalog) -> Dictionary:
@@ -67,19 +112,24 @@ func validate(snapshot_data: Variant, catalog: ItemCatalog) -> Dictionary:
 	var version: int = int(source["format_version"])
 	if version == LEGACY_FORMAT_VERSION:
 		return _validate_legacy(source, catalog)
+	if version == PREVIOUS_FORMAT_VERSION:
+		return _validate_previous(source, catalog)
 	if version != FORMAT_VERSION:
 		return _failure("Unsupported save snapshot format version.")
 	if not _has_exact_keys(
 		source,
-		["format_version", "generation", "board", "progress", "generator", "orders", "economy", "integrity"]
+		[
+			"format_version", "generation", "progress", "economy", "world", "narratives",
+			"nursery", "collections", "integrity"
+		]
 	):
 		return _failure("Save snapshot has missing or unexpected fields.")
 	if not _is_integer_value(source["generation"]) or int(source["generation"]) < 0:
 		return _failure("Snapshot generation must be a nonnegative integer.")
 
-	var validated_state: Dictionary = _validate_state(
-		source["board"], source["progress"], source["generator"],
-		source["orders"], source["economy"], catalog
+	var validated_state: Dictionary = _validate_current_state(
+		source["world"], source["progress"], source["economy"], source["narratives"],
+		source["nursery"], source["collections"], catalog
 	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
@@ -179,7 +229,53 @@ func _validate_legacy(source: Dictionary, catalog: ItemCatalog) -> Dictionary:
 	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
-	var payload: Dictionary = _payload(int(source["generation"]), validated_state)
+	return _migrate_to_current(int(source["generation"]), validated_state, legacy_digest, catalog)
+
+
+# Format 2 -> 3: the stored file is verified against its own format 2 digest, then its
+# state moves under the default dimension.
+func _validate_previous(source: Dictionary, catalog: ItemCatalog) -> Dictionary:
+	if not _has_exact_keys(
+		source,
+		["format_version", "generation", "board", "progress", "generator", "orders", "economy", "integrity"]
+	):
+		return _failure("Save snapshot has missing or unexpected fields.")
+	if not _is_integer_value(source["generation"]) or int(source["generation"]) < 0:
+		return _failure("Snapshot generation must be a nonnegative integer.")
+	var validated_state: Dictionary = _validate_state(
+		source["board"], source["progress"], source["generator"],
+		source["orders"], source["economy"], catalog
+	)
+	if not bool(validated_state.get("ok", false)):
+		return validated_state
+	var integrity_check: Dictionary = _check_integrity(source["integrity"])
+	if not bool(integrity_check.get("ok", false)):
+		return integrity_check
+	var previous_digest: String = _digest(_previous_payload(int(source["generation"]), validated_state))
+	if previous_digest.length() != 64:
+		return _failure("Could not calculate the snapshot integrity digest.")
+	if str(source["integrity"]["digest"]) != previous_digest:
+		return _failure("Snapshot integrity check failed.")
+	return _migrate_to_current(int(source["generation"]), validated_state, previous_digest, catalog)
+
+
+# Builds the in-memory format 3 snapshot for an older save whose digest was verified.
+func _migrate_to_current(
+	generation: int, older_state: Dictionary, source_digest: String, catalog: ItemCatalog
+) -> Dictionary:
+	var defaults: Dictionary = _default_sections()
+	var validated_state: Dictionary = _validate_current_state(
+		_single_dimension_world(older_state["board"], older_state["generator"], older_state["orders"]),
+		older_state["progress"],
+		older_state["economy"],
+		defaults["narratives"],
+		defaults["nursery"],
+		defaults["collections"],
+		catalog
+	)
+	if not bool(validated_state.get("ok", false)):
+		return validated_state
+	var payload: Dictionary = _payload(generation, validated_state)
 	var digest: String = _digest(payload)
 	if digest.length() != 64:
 		return _failure("Could not calculate the snapshot integrity digest.")
@@ -191,7 +287,7 @@ func _validate_legacy(source: Dictionary, catalog: ItemCatalog) -> Dictionary:
 	return {
 		"ok": true,
 		"snapshot": migrated,
-		"source_digest": legacy_digest,
+		"source_digest": source_digest,
 		"migrated": true,
 		"error": ""
 	}
@@ -214,11 +310,104 @@ func _payload(generation: int, validated_state: Dictionary) -> Dictionary:
 	return {
 		"format_version": FORMAT_VERSION,
 		"generation": generation,
+		"progress": validated_state["progress"],
+		"economy": validated_state["economy"],
+		"world": validated_state["world"],
+		"narratives": validated_state["narratives"],
+		"nursery": validated_state["nursery"],
+		"collections": validated_state["collections"]
+	}
+
+
+# The payload a format 2 file was digested from.
+func _previous_payload(generation: int, validated_state: Dictionary) -> Dictionary:
+	return {
+		"format_version": PREVIOUS_FORMAT_VERSION,
+		"generation": generation,
 		"board": validated_state["board"],
 		"progress": validated_state["progress"],
 		"generator": validated_state["generator"],
 		"orders": validated_state["orders"],
 		"economy": validated_state["economy"]
+	}
+
+
+# The world data of a game that has only entered the default dimension.
+func _single_dimension_world(board_data: Variant, generator_data: Variant, order_data: Variant) -> Dictionary:
+	var dimension_id: String = WORLD_STATE_SCRIPT.DEFAULT_DIMENSION_ID
+	return {
+		"active_dimension_id": dimension_id,
+		"unlocked_dimension_ids": [dimension_id],
+		"visited_dimension_ids": [dimension_id],
+		"current_story_chapter_id": "",
+		"dimensions": {
+			dimension_id: {"board": board_data, "generator": generator_data, "orders": order_data}
+		},
+		"nursery_tray": NURSERY_TRAY_STATE_SCRIPT.new().call("to_data")
+	}
+
+
+# Data for the format 3 sections that a single-board game does not have yet.
+func _default_sections() -> Dictionary:
+	return {
+		"narratives": {
+			"story": STORY_STATE_SCRIPT.new().call("to_data"),
+			"quests": QUEST_STATE_SCRIPT.new().call("to_data")
+		},
+		"nursery": NURSERY_STATE_SCRIPT.new().call("to_data"),
+		"collections": COLLECTIBLE_STATE_SCRIPT.new().call("to_data")
+	}
+
+
+func _validate_current_state(
+	world_data: Variant,
+	progress_data: Variant,
+	economy_data: Variant,
+	narratives_data: Variant,
+	nursery_data: Variant,
+	collections_data: Variant,
+	catalog: ItemCatalog
+) -> Dictionary:
+	if catalog == null:
+		return _failure("A validated item catalog is required for save snapshots.")
+	var content_error: String = _ensure_content(catalog)
+	if not content_error.is_empty():
+		return _failure(content_error)
+	var progress: Variant = PROGRESS_STATE_SCRIPT.new()
+	if not bool(progress.call("load_data", progress_data)):
+		return _failure("Invalid saved progress: %s" % str(progress.get("error_message")))
+	var economy: Variant = ECONOMY_STATE_SCRIPT.new()
+	if not bool(economy.call("load_data", economy_data)):
+		return _failure("Invalid saved economy: %s" % str(economy.get("error_message")))
+	var world: Variant = WORLD_STATE_SCRIPT.new()
+	if not bool(world.call("load_data", world_data, catalog, _generator_catalog, _order_catalog)):
+		return _failure("Invalid saved world: %s" % str(world.get("error_message")))
+	if (
+		typeof(narratives_data) != TYPE_DICTIONARY
+		or not _has_exact_keys(narratives_data, ["story", "quests"])
+	):
+		return _failure("Invalid saved narratives: expected exactly story and quests.")
+	var story: Variant = STORY_STATE_SCRIPT.new()
+	if not bool(story.call("load_data", narratives_data["story"])):
+		return _failure("Invalid saved story: %s" % str(story.get("error_message")))
+	var quests: Variant = QUEST_STATE_SCRIPT.new()
+	if not bool(quests.call("load_data", narratives_data["quests"])):
+		return _failure("Invalid saved quests: %s" % str(quests.get("error_message")))
+	var nursery: Variant = NURSERY_STATE_SCRIPT.new()
+	if not bool(nursery.call("load_data", nursery_data)):
+		return _failure("Invalid saved nursery: %s" % str(nursery.get("error_message")))
+	var collections: Variant = COLLECTIBLE_STATE_SCRIPT.new()
+	if not bool(collections.call("load_data", collections_data)):
+		return _failure("Invalid saved collections: %s" % str(collections.get("error_message")))
+	return {
+		"ok": true,
+		"progress": progress.call("to_data"),
+		"economy": economy.call("to_data"),
+		"world": world.call("to_data"),
+		"narratives": {"story": story.call("to_data"), "quests": quests.call("to_data")},
+		"nursery": nursery.call("to_data"),
+		"collections": collections.call("to_data"),
+		"error": ""
 	}
 
 

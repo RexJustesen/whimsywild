@@ -49,7 +49,7 @@ func run() -> Dictionary:
 			var loaded: Dictionary = reopened.load_game()
 			if loaded.get("status") == "recovery_choice":
 				for candidate: Dictionary in reopened.candidates:
-					var cells: Array = candidate["snapshot"]["board"]["cells"]
+					var cells: Array = SaveSnapshot.active_slice(candidate["snapshot"])["board"]["cells"]
 					if candidate["snapshot"]["progress"]["badge_awarded"] and cells.size() == 1:
 						reopened.choose_candidate(str(candidate["id"]))
 						break

@@ -1,0 +1,94 @@
+{
+  "batch_id": "016-master-art-direction",
+  "status": "approved-as-concept-direction",
+  "approval_state": "approved-by-director",
+  "created_on": "2026-12-15",
+  "director_decisions": {
+    "2026-12-15": "Approved the master art direction, Wick's model sheet, the neglected Nursery reference, the Verdant Hollow background and the Lanternshroom family ('I approve everything else'). Rights review is still open; nothing here is release-cleared."
+  },
+  "generation_tool": "Copilot image-generation tool (director authorized credit use on 2026-12-15)",
+  "reference_inputs": [
+    "assets/sprites/items/moonflower_generator.png",
+    "assets/sprites/items/moonflower_sprout.png",
+    "assets/sprites/items/moonflower_bloom.png"
+  ],
+  "purpose": "Checkpoints 1 to 5: master art direction, primary nursery reference, Verdant Hollow reference, primary companion (Wick) model sheet, and the first new botanical family (Lanternshroom).",
+  "contact_sheet": "contact-sheet.png",
+  "guides": ["guides/MASTER_ART_DIRECTION.md"],
+  "assets": [
+    {
+      "asset_id": "character_wick_candlewhisk_model_sheet",
+      "category": "character_sprite",
+      "entity_id": "wick_candlewhisk",
+      "file": "round-1/wick-model-sheet.png",
+      "dimensions_px": [1536, 1024],
+      "transparency": false,
+      "revision": 1,
+      "lifecycle": "approved",
+      "approved_on": "2026-12-15",
+      "use": "Reference model sheet for generating Wick's sprite, portrait and expressions; not itself a game sprite.",
+      "integration_status": "reference-only"
+    },
+    {
+      "asset_id": "environment_nursery_neglected",
+      "category": "environment",
+      "entity_id": "nursery",
+      "file": "round-1/nursery-neglected.png",
+      "dimensions_px": [1024, 1536],
+      "transparency": false,
+      "revision": 1,
+      "lifecycle": "approved",
+      "approved_on": "2026-12-15",
+      "use": "Stage 0 (neglected) Nursery.",
+      "integration_status": "approved-not-yet-promoted"
+    },
+    {
+      "asset_id": "environment_verdant_hollow_background",
+      "category": "environment",
+      "entity_id": "verdant_hollow",
+      "file": "round-1/verdant-hollow-background.png",
+      "dimensions_px": [1024, 1536],
+      "transparency": false,
+      "revision": 1,
+      "lifecycle": "approved",
+      "approved_on": "2026-12-15",
+      "use": "Verdant Hollow visual identity and board background.",
+      "integration_status": "approved-not-yet-promoted"
+    },
+    {
+      "asset_id": "botanical_lanternshroom_family_sheet",
+      "category": "botanical_sprite",
+      "entity_id": "lanternshroom",
+      "file": "round-1/lanternshroom-family-sheet.png",
+      "dimensions_px": [1536, 1024],
+      "transparency": true,
+      "revision": 1,
+      "lifecycle": "approved",
+      "approved_on": "2026-12-15",
+      "use": "Source for the five individual sprites; kept unchanged.",
+      "integration_status": "reference-only"
+    },
+    { "asset_id": "botanical_lanternshroom_spore", "category": "botanical_sprite", "entity_id": "lanternshroom_spore", "tier": 1, "cutout": "cutouts/lanternshroom_spore.png", "cutout_px": [144, 157], "preview": "previews/lanternshroom_spore_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "approved", "approved_on": "2026-12-15", "integration_status": "approved-not-yet-promoted" },
+    { "asset_id": "botanical_lanternshroom_pinhead", "category": "botanical_sprite", "entity_id": "lanternshroom_pinhead", "tier": 2, "cutout": "cutouts/lanternshroom_pinhead.png", "cutout_px": [142, 201], "preview": "previews/lanternshroom_pinhead_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "approved", "approved_on": "2026-12-15", "integration_status": "approved-not-yet-promoted" },
+    { "asset_id": "botanical_lanternshroom_button", "category": "botanical_sprite", "entity_id": "lanternshroom_button", "tier": 3, "cutout": "cutouts/lanternshroom_button.png", "cutout_px": [200, 265], "preview": "previews/lanternshroom_button_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "approved", "approved_on": "2026-12-15", "integration_status": "approved-not-yet-promoted" },
+    { "asset_id": "botanical_lanternshroom_cap", "category": "botanical_sprite", "entity_id": "lanternshroom_cap", "tier": 4, "cutout": "cutouts/lanternshroom_cap.png", "cutout_px": [278, 318], "preview": "previews/lanternshroom_cap_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "approved", "approved_on": "2026-12-15", "integration_status": "approved-not-yet-promoted" },
+    { "asset_id": "botanical_lanternshroom_great_lantern", "category": "botanical_sprite", "entity_id": "lanternshroom_great_lantern", "tier": 5, "cutout": "cutouts/lanternshroom_great_lantern.png", "cutout_px": [393, 466], "preview": "previews/lanternshroom_great_lantern_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "approved", "approved_on": "2026-12-15", "integration_status": "approved-not-yet-promoted" },
+    { "asset_id": "character_wick_candlewhisk_sprite", "category": "character_sprite", "entity_id": "wick_candlewhisk", "round": 2, "source": "round-2/wick-full-body.png", "cutout": "cutouts/wick/wick_full_body.png", "cutout_px": [805, 1319], "preview": "previews/wick/wick_full_body_192.png", "preview_px": [192, 192], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated", "reference": "round-1/wick-model-sheet.png" },
+    { "asset_id": "character_wick_candlewhisk_portrait_neutral", "category": "character_portrait", "entity_id": "wick_candlewhisk", "expression": "neutral", "round": 2, "source": "round-2/wick-expressions-a.png", "cutout": "cutouts/wick/wick_portrait_neutral.png", "cutout_px": [363, 557], "preview": "previews/wick/wick_portrait_neutral_256.png", "preview_px": [256, 256], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated" },
+    { "asset_id": "character_wick_candlewhisk_portrait_delighted", "category": "character_portrait", "entity_id": "wick_candlewhisk", "expression": "delighted", "round": 2, "source": "round-2/wick-expressions-a.png", "cutout": "cutouts/wick/wick_portrait_delighted.png", "cutout_px": [368, 592], "preview": "previews/wick/wick_portrait_delighted_256.png", "preview_px": [256, 256], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated" },
+    { "asset_id": "character_wick_candlewhisk_portrait_flustered", "category": "character_portrait", "entity_id": "wick_candlewhisk", "expression": "flustered", "round": 2, "source": "round-2/wick-expressions-a.png", "cutout": "cutouts/wick/wick_portrait_flustered.png", "cutout_px": [318, 592], "preview": "previews/wick/wick_portrait_flustered_256.png", "preview_px": [256, 256], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated" },
+    { "asset_id": "character_wick_candlewhisk_portrait_distracted", "category": "character_portrait", "entity_id": "wick_candlewhisk", "expression": "distracted", "round": 2, "source": "round-2/wick-expressions-a.png", "cutout": "cutouts/wick/wick_portrait_distracted.png", "cutout_px": [354, 576], "preview": "previews/wick/wick_portrait_distracted_256.png", "preview_px": [256, 256], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated" },
+    { "asset_id": "character_wick_candlewhisk_portrait_worried", "category": "character_portrait", "entity_id": "wick_candlewhisk", "expression": "worried", "round": 2, "source": "round-2/wick-expressions-b.png", "cutout": "cutouts/wick/wick_portrait_worried.png", "cutout_px": [472, 535], "preview": "previews/wick/wick_portrait_worried_256.png", "preview_px": [256, 256], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated" },
+    { "asset_id": "character_wick_candlewhisk_portrait_proud", "category": "character_portrait", "entity_id": "wick_candlewhisk", "expression": "proud", "round": 2, "source": "round-2/wick-expressions-b.png", "cutout": "cutouts/wick/wick_portrait_proud.png", "cutout_px": [433, 699], "preview": "previews/wick/wick_portrait_proud_256.png", "preview_px": [256, 256], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated" },
+    { "asset_id": "character_wick_candlewhisk_portrait_sheepish", "category": "character_portrait", "entity_id": "wick_candlewhisk", "expression": "sheepish", "round": 2, "source": "round-2/wick-expressions-b.png", "cutout": "cutouts/wick/wick_portrait_sheepish.png", "cutout_px": [459, 665], "preview": "previews/wick/wick_portrait_sheepish_256.png", "preview_px": [256, 256], "transparency": true, "revision": 1, "lifecycle": "awaiting_review", "integration_status": "not-integrated" }
+  ],
+  "cutout_method": "Programmatic split of the sheet by transparent column gaps and a per-column vertical bounding box; 192x192 previews scaled to a 90 percent fill with bicubic resampling. Not hand-finished.",
+  "known_limitations": [
+    "The agent that produced these could not view the generated images; consistency checks rest on the director's review.",
+    "Each preview is normalized to a 90 percent fill, so relative scale between tiers is not preserved.",
+    "Generated-output rights are unreviewed (see licenses.json) and block any release claim (T131).",
+    "Wick has one model sheet only; sprite, portrait and expressions are the next stage.",
+    "The nursery and Verdant Hollow images are flat concepts, not layered game assets.",
+    "No in-engine, Android or touch check."
+  ]
+}

@@ -615,7 +615,7 @@ func _check_generation(snapshot: Dictionary, existing: Array[String]) -> String:
 
 
 func _candidate(slot_name: String, snapshot: Dictionary) -> Dictionary:
-	var board: Dictionary = snapshot.get("board", {})
+	var board: Dictionary = snapshot_service.active_slice(snapshot).get("board", {})
 	var progress: Dictionary = snapshot.get("progress", {})
 	var cell_count: int = (board.get("cells", []) as Array).size()
 	var completed: int = 0
@@ -653,11 +653,12 @@ func _distinct_candidates(candidates: Array[Dictionary]) -> Array[Dictionary]:
 # Player-visible state only; generation and integrity metadata are excluded.
 func _state_key(snapshot: Dictionary) -> String:
 	return JSON.stringify({
-		"board": snapshot.get("board", {}),
 		"progress": snapshot.get("progress", {}),
-		"generator": snapshot.get("generator", {}),
-		"orders": snapshot.get("orders", {}),
-		"economy": snapshot.get("economy", {})
+		"economy": snapshot.get("economy", {}),
+		"world": snapshot.get("world", {}),
+		"narratives": snapshot.get("narratives", {}),
+		"nursery": snapshot.get("nursery", {}),
+		"collections": snapshot.get("collections", {})
 	}, "", true)
 
 
