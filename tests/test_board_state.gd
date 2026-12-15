@@ -19,11 +19,66 @@ func run() -> Dictionary:
 	_test_rejects_duplicate_cells_without_mutation(board_script, catalog_script, failures)
 	_test_rejects_invalid_coordinates_and_ids(board_script, catalog_script, failures)
 	_test_round_trips_valid_occupied_cells(board_script, catalog_script, failures)
+	_test_maximum_size_board_round_trips_fully_occupied(board_script, catalog_script, failures)
+	_test_find_remove_and_first_empty_helpers(board_script, catalog_script, failures)
 
 	return {
-		"tests_run": 6,
+		"tests_run": 8,
 		"failures": failures
 	}
+
+
+func _test_maximum_size_board_round_trips_fully_occupied(
+	board_script: Script,
+	catalog_script: Script,
+	failures: Array[String]
+) -> void:
+	var board: Variant = _new_board(board_script, failures, "maximum board")
+	var catalog: Variant = _new_catalog(catalog_script, failures, "maximum board")
+	if board == null or catalog == null:
+		return
+	var cells: Array[Dictionary] = []
+	for y: int in range(7):
+		for x: int in range(6):
+			cells.append({"x": x, "y": y, "item_id": "moonflower_seed"})
+	var payload: Dictionary = {"width": 6, "height": 7, "cells": cells}
+	if not bool(board.call("load_data", payload, catalog)):
+		failures.append("maximum board: a full 6 by 7 board was rejected: %s" % str(board.get("error_message")))
+		return
+	if board.call("to_data").get("cells", []).size() != 42 or board.call("first_empty_position") != Vector2i(-1, -1):
+		failures.append("maximum board: a full board must keep 42 items and report no empty position.")
+	var round_trip: Variant = board_script.new()
+	if not bool(round_trip.call("load_data", JSON.parse_string(JSON.stringify(board.call("to_data"))), catalog)):
+		failures.append("maximum board: the JSON round trip of a full board failed.")
+
+
+func _test_find_remove_and_first_empty_helpers(
+	board_script: Script,
+	catalog_script: Script,
+	failures: Array[String]
+) -> void:
+	var board: Variant = _new_board(board_script, failures, "board helpers")
+	var catalog: Variant = _new_catalog(catalog_script, failures, "board helpers")
+	if board == null or catalog == null:
+		return
+	board.call("set_item_at", 0, 0, "moonflower_seed", catalog)
+	board.call("set_item_at", 2, 0, "moonflower_seed", catalog)
+	board.call("set_item_at", 1, 1, "moonflower_seed", catalog)
+	board.call("set_item_at", 3, 1, "moonflower_bloom", catalog)
+	if board.call("find_item_positions", "moonflower_seed") != [Vector2i(0, 0), Vector2i(2, 0), Vector2i(1, 1)]:
+		failures.append("board helpers: find_item_positions must list matching cells in row-major order.")
+	if not board.call("find_item_positions", "moonflower_sprout").is_empty() or not board.call("find_item_positions", "").is_empty():
+		failures.append("board helpers: absent or blank IDs must find nothing.")
+	if board.call("first_empty_position") != Vector2i(1, 0):
+		failures.append("board helpers: the first empty position must be the first row-major gap.")
+	if board.call("remove_item_at", 2, 0) != "moonflower_seed" or board.call("get_item_at", 2, 0) != "":
+		failures.append("board helpers: remove_item_at must return and clear the removed item.")
+	var before: Dictionary = board.call("to_data")
+	for bad_cell: Vector2i in [Vector2i(2, 0), Vector2i(-1, 0), Vector2i(9, 9)]:
+		if board.call("remove_item_at", bad_cell.x, bad_cell.y) != "" or str(board.get("error_message")).is_empty():
+			failures.append("board helpers: removing from an empty or outside cell %s must fail with an error." % str(bad_cell))
+	if board.call("to_data") != before:
+		failures.append("board helpers: failed removals must not change the board.")
 
 
 func _test_default_board(board_script: Script, failures: Array[String]) -> void:

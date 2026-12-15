@@ -11,6 +11,20 @@ class FailingCommitHash extends SaveStore:
 		return ""
 
 
+# Writes stored format 1 snapshots exactly as the previous release did.
+class LegacyWriter extends SaveSnapshot:
+	func legacy_snapshot(generation: int, board: Dictionary, progress: Dictionary) -> Dictionary:
+		var payload: Dictionary = {
+			"format_version": 1,
+			"generation": generation,
+			"board": board,
+			"progress": progress
+		}
+		var snapshot: Dictionary = payload.duplicate(true)
+		snapshot["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
+		return snapshot
+
+
 func run() -> Dictionary:
 	var failures: Array[String] = []
 	var tests_run: int = 0
@@ -46,8 +60,84 @@ func run() -> Dictionary:
 	_test_commit_hash_failure_blocks_write(failures)
 	tests_run += 1
 	_test_inaccessible_storage_is_not_a_first_launch(failures)
+	tests_run += 1
+	_test_committed_format_one_save_loads_and_upgrades_on_next_save(failures)
+	tests_run += 1
+	_test_unknown_item_and_damaged_format_two_are_not_silently_reset(failures)
 	FIXTURES_SCRIPT.cleanup_created_storages()
 	return {"tests_run": tests_run, "failures": failures}
+
+
+func _test_committed_format_one_save_loads_and_upgrades_on_next_save(failures: Array[String]) -> void:
+	var context: Dictionary = _context("format_one_upgrade", failures)
+	if context.is_empty():
+		return
+	var writer: LegacyWriter = LegacyWriter.new()
+	var board: Dictionary = {"width": 5, "height": 6, "cells": [{"x": 0, "y": 0, "item_id": "moonflower_seed"}]}
+	var progress: Dictionary = {"milestone_completion": [true, false, false], "badge_awarded": false}
+	var legacy: Dictionary = writer.legacy_snapshot(3, board, progress)
+	var slot_write: Dictionary = context["storage"].call(
+		"write_bytes", "slot_a.json", writer.to_json(legacy).to_utf8_buffer(), "write"
+	)
+	var commit: Dictionary = context["store"].call("_create_commit", 3, "slot_a.json", legacy["integrity"]["digest"])
+	var commit_write: Dictionary = context["storage"].call(
+		"write_bytes", "commit_a.json", JSON.stringify(commit, "", true).to_utf8_buffer(), "commit"
+	)
+	if not bool(slot_write.get("ok", false)) or not bool(commit_write.get("ok", false)):
+		failures.append("format 1 upgrade: could not seed the stored format 1 files.")
+		return
+	var inspected: Dictionary = context["store"].call("inspect")
+	if inspected.get("status") != "ready" or not inspected.get("errors", []).is_empty():
+		failures.append("format 1 upgrade: a committed format 1 save must load cleanly: %s" % str(inspected))
+		return
+	var candidate: Dictionary = inspected["candidate"]["snapshot"]
+	if (
+		candidate.get("format_version") != 2
+		or candidate.get("progress") != progress
+		or candidate["generator"].get("active") != true
+		or candidate["board"]["cells"].size() != 2
+	):
+		failures.append("format 1 upgrade: the loaded candidate lost progress or lacks the generator.")
+		return
+	var next_board: Dictionary = candidate["board"].duplicate(true)
+	next_board["cells"].append({"x": 2, "y": 0, "item_id": "moonflower_seed"})
+	var next: Dictionary = FIXTURES_SCRIPT.create_snapshot(
+		context["snapshot_service"], context["catalog"], 4, next_board,
+		candidate["progress"], candidate["generator"], candidate["orders"], candidate["economy"]
+	)
+	var saved: Dictionary = context["store"].call("save", next)
+	if not bool(saved.get("ok", false)):
+		failures.append("format 1 upgrade: the first format 2 save failed: %s" % str(saved.get("error", "")))
+		return
+	var reinspected: Dictionary = context["store"].call("inspect")
+	if (
+		reinspected.get("status") != "recovery_choice"
+		or reinspected.get("candidates", []).size() != 2
+		or not reinspected.get("errors", []).is_empty()
+	):
+		failures.append("format 1 upgrade: format 1 and format 2 saves must both validate against their own commits: %s" % str(reinspected))
+
+
+func _test_unknown_item_and_damaged_format_two_are_not_silently_reset(failures: Array[String]) -> void:
+	var context: Dictionary = _context("damaged_format_two", failures)
+	if context.is_empty():
+		return
+	var good: Dictionary = _snapshot(context["snapshot_service"], context["catalog"], 1, 0)
+	var unknown_item: Dictionary = good.duplicate(true)
+	unknown_item["board"]["cells"][0]["item_id"] = "moonflower_unknown"
+	var missing_economy: Dictionary = good.duplicate(true)
+	missing_economy.erase("economy")
+	for damaged: Dictionary in [unknown_item, missing_economy]:
+		var fresh: Dictionary = _context("damaged_variant", failures)
+		var text: String = JSON.stringify(damaged, "", true)
+		fresh["storage"].call("write_bytes", "slot_a.json", text.to_utf8_buffer(), "write")
+		var inspected: Dictionary = fresh["store"].call("inspect")
+		if inspected.get("status") == "empty" or inspected.get("status") == "ready":
+			failures.append("damaged format 2: unknown items or missing state must not load or look like a first launch.")
+			return
+		if inspected.get("errors", []).is_empty():
+			failures.append("damaged format 2: the problem must be reported.")
+			return
 
 
 func _test_normal_and_uncertain_two_state_restarts_are_conservative(failures: Array[String]) -> void:
@@ -467,14 +557,9 @@ func _snapshot(service: Variant, catalog: Variant, generation: int, occupied_ind
 		board["cells"] = [
 			{"x": occupied_index % 5, "y": occupied_index / 5, "item_id": "moonflower_seed"}
 		]
-	var result: Dictionary = service.call(
-		"create",
-		generation,
-		board,
-		{"milestone_completion": [false, false, false], "badge_awarded": false},
-		catalog
+	return (load(FIXTURES_PATH) as Script).call(
+		"create_snapshot", service, catalog, generation, board
 	)
-	return result.get("snapshot", {})
 
 
 func _seed(store: Variant, snapshot: Dictionary, failures: Array[String]) -> bool:

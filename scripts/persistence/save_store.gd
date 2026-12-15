@@ -44,6 +44,7 @@ func inspect() -> Dictionary:
 	var errors: Array[String] = []
 	var snapshot_inaccessible: bool = false
 	var snapshots_by_slot: Dictionary = {}
+	var source_digests_by_slot: Dictionary = {}
 	var commits_by_name: Dictionary = {}
 
 	for slot_name: String in ["slot_a.json", "slot_b.json"]:
@@ -60,6 +61,7 @@ func inspect() -> Dictionary:
 		)
 		if bool(parsed.get("ok", false)):
 			snapshots_by_slot[slot_name] = parsed["snapshot"]
+			source_digests_by_slot[slot_name] = _stored_digest(parsed)
 		else:
 			errors.append("%s is invalid: %s" % [slot_name, str(parsed.get("error", ""))])
 
@@ -91,7 +93,7 @@ func inspect() -> Dictionary:
 			if (
 				commit.get("slot") == slot_name
 				and commit.get("generation") == snapshot.get("generation")
-				and commit.get("snapshot_digest") == snapshot_service.snapshot_digest(snapshot)
+				and commit.get("snapshot_digest") == str(source_digests_by_slot.get(slot_name, ""))
 			):
 				matched_commit_slots[slot_name] = true
 		valid_candidates.append(_candidate(slot_name, snapshot))
@@ -102,7 +104,7 @@ func inspect() -> Dictionary:
 		if (
 			not snapshots_by_slot.has(referenced_slot)
 			or int(snapshots_by_slot[referenced_slot].get("generation", -1)) != int(commit.get("generation", -2))
-			or snapshot_service.snapshot_digest(snapshots_by_slot.get(referenced_slot, {}))
+			or str(source_digests_by_slot.get(referenced_slot, ""))
 				!= str(commit.get("snapshot_digest", ""))
 		):
 			errors.append("%s does not identify a matching valid snapshot." % commit_name)
@@ -572,8 +574,7 @@ func _latest_valid_commit(inspection: Dictionary, slot_filter: String = "") -> D
 				not bool(snapshot_validation.get("ok", false))
 				or int(snapshot_validation["snapshot"].get("generation", -1))
 					!= int(commit.get("generation", -2))
-				or snapshot_service.snapshot_digest(snapshot_validation["snapshot"])
-					!= str(commit.get("snapshot_digest", ""))
+				or _stored_digest(snapshot_validation) != str(commit.get("snapshot_digest", ""))
 			):
 				continue
 			var matched_commit: Dictionary = commit.duplicate(true)
@@ -606,10 +607,7 @@ func _check_generation(snapshot: Dictionary, existing: Array[String]) -> String:
 		var current_generation: int = int(current.get("generation", -1))
 		highest_generation = maxi(highest_generation, current_generation)
 		if current_generation == int(snapshot["generation"]):
-			if (
-				current.get("board") != snapshot.get("board")
-				or current.get("progress") != snapshot.get("progress")
-			):
+			if _state_key(current) != _state_key(snapshot):
 				return "A different valid player state already uses this generation."
 	if int(snapshot["generation"]) < highest_generation:
 		return "Snapshot generation would move backward from an existing valid save."
@@ -644,16 +642,29 @@ func _distinct_candidates(candidates: Array[Dictionary]) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var state_keys: Dictionary = {}
 	for candidate: Dictionary in candidates:
-		var snapshot: Dictionary = candidate.get("snapshot", {})
-		var key: String = JSON.stringify({
-			"board": snapshot.get("board", {}),
-			"progress": snapshot.get("progress", {})
-		}, "", true)
+		var key: String = _state_key(candidate.get("snapshot", {}))
 		if state_keys.has(key):
 			continue
 		state_keys[key] = true
 		result.append(candidate)
 	return result
+
+
+# Player-visible state only; generation and integrity metadata are excluded.
+func _state_key(snapshot: Dictionary) -> String:
+	return JSON.stringify({
+		"board": snapshot.get("board", {}),
+		"progress": snapshot.get("progress", {}),
+		"generator": snapshot.get("generator", {}),
+		"orders": snapshot.get("orders", {}),
+		"economy": snapshot.get("economy", {})
+	}, "", true)
+
+
+func _stored_digest(validation: Dictionary) -> String:
+	if validation.has("source_digest"):
+		return str(validation["source_digest"])
+	return snapshot_service.snapshot_digest(validation.get("snapshot", {}))
 
 
 func _existing_artifacts() -> Array[String]:

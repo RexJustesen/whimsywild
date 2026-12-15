@@ -1,0 +1,21 @@
+{
+  "batch_id": "003-moonflower-plants-concept",
+  "status": "pending-rights-review",
+  "assets": [
+    {
+      "asset_ids": ["all files in this batch"],
+      "creator_or_source": "Original output from the Copilot image-generation tool",
+      "created_on": "2026-12-14",
+      "external_source_url": null,
+      "third_party_reference_assets_intentionally_provided": false,
+      "reference_inputs": ["batch 002 G2-A preview (generated)", "batch 001 concept sheet (generated)"],
+      "license": "Not independently assessed",
+      "commercial_use": "Unverified; not cleared",
+      "redistribution": "Unverified; not cleared",
+      "modification": "Unverified; not cleared",
+      "attribution": "No external creator attribution supplied by the generation tool",
+      "accessed_or_generated_on": "2026-12-14",
+      "restrictions_or_notes": "Cutouts and sheets were made programmatically from generated output. This record is not legal advice or a rights grant."
+    }
+  ]
+}

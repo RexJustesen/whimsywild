@@ -1,0 +1,57 @@
+{
+  "batch_id": "002-generator-and-marks-concepts",
+  "status": "pending-director-approval",
+  "purpose": "Concept candidates for the Moonflower in-board generator and the bronze/silver/gold marks",
+  "generation_tool": "Copilot image-generation tool",
+  "generation_brief": "Original 2D storybook/gouache concepts in the Whimsywild palette; no reference images supplied.",
+  "contact_sheet": "contact-sheet.png",
+  "contact_sheet_dimensions_px": [1900, 2040],
+  "scale_check": "cell-scale-check.png",
+  "scale_check_dimensions_px": [1500, 560],
+  "source_sheets": [
+    { "file": "round-1/generator-directions.png", "dimensions_px": [1024, 1024] },
+    { "file": "round-1/marks-directions.png", "dimensions_px": [1536, 1024] },
+    { "file": "round-2/generator-refinement.png", "dimensions_px": [1536, 1024] },
+    { "file": "round-2/marks-refinement.png", "dimensions_px": [1536, 1024] }
+  ],
+  "failed_generations": ["round-3 marks polish, first attempt (retried successfully on 2026-12-14)"],
+  "director_decisions": {
+    "2026-12-14": "Accepted all recommendations: generator G2-A, marks direction A with silver and icon fixes, retry round 3, create matching plant art (batch 003). Direction approved; production integration still awaits sign-off on round-3 marks and rights review."
+  },
+  "round_3": {
+    "source": "round-3/marks-polish.png",
+    "dimensions_px": [1536, 1024],
+    "cutouts": [
+      { "id": "m3-large-bronze", "file": "cutouts/m3-large-bronze.png", "dimensions_px": [399, 418] },
+      { "id": "m3-large-silver", "file": "cutouts/m3-large-silver.png", "dimensions_px": [430, 430] },
+      { "id": "m3-large-gold", "file": "cutouts/m3-large-gold.png", "dimensions_px": [458, 478] },
+      { "id": "m3-icon-bronze", "file": "cutouts/m3-icon-bronze.png", "dimensions_px": [263, 275] },
+      { "id": "m3-icon-silver", "file": "cutouts/m3-icon-silver.png", "dimensions_px": [296, 297] },
+      { "id": "m3-icon-gold", "file": "cutouts/m3-icon-gold.png", "dimensions_px": [322, 336] }
+    ]
+  },
+  "generator_cutout": { "id": "g2-a-teal-crescent-cutout", "file": "cutouts/g2-a-teal-crescent-cutout.png", "dimensions_px": [477, 637], "status": "approved-direction" },
+  "assets": [
+    { "id": "g1-a-moon-lantern", "subject": "generator", "round": 1, "preview": "previews/g1-a-moon-lantern.png", "dimensions_px": [512, 512], "verdict": "rejected" },
+    { "id": "g1-b-moon-well", "subject": "generator", "round": 1, "preview": "previews/g1-b-moon-well.png", "dimensions_px": [512, 512], "verdict": "rejected" },
+    { "id": "g1-c-crescent-chest", "subject": "generator", "round": 1, "preview": "previews/g1-c-crescent-chest.png", "dimensions_px": [512, 512], "verdict": "superseded" },
+    { "id": "g1-d-seed-jar", "subject": "generator", "round": 1, "preview": "previews/g1-d-seed-jar.png", "dimensions_px": [512, 512], "verdict": "rejected" },
+    { "id": "g2-a-teal-crescent", "subject": "generator", "round": 2, "preview": "previews/g2-a-teal-crescent.png", "dimensions_px": [540, 730], "verdict": "recommended" },
+    { "id": "g2-b-moonstone-crescent", "subject": "generator", "round": 2, "preview": "previews/g2-b-moonstone-crescent.png", "dimensions_px": [520, 730], "verdict": "rejected" },
+    { "id": "g2-c-glass-globe", "subject": "generator", "round": 2, "preview": "previews/g2-c-glass-globe.png", "dimensions_px": [476, 730], "verdict": "alternate" },
+    { "id": "m1-a-bronze", "subject": "marks", "tier": "bronze", "round": 1, "direction": "A", "preview": "previews/m1-a-bronze.png", "dimensions_px": [520, 495], "verdict": "superseded" },
+    { "id": "m1-a-silver", "subject": "marks", "tier": "silver", "round": 1, "direction": "A", "preview": "previews/m1-a-silver.png", "dimensions_px": [420, 495], "verdict": "superseded" },
+    { "id": "m1-a-gold", "subject": "marks", "tier": "gold", "round": 1, "direction": "A", "preview": "previews/m1-a-gold.png", "dimensions_px": [596, 495], "verdict": "superseded" },
+    { "id": "m1-b-bronze", "subject": "marks", "tier": "bronze", "round": 1, "direction": "B", "preview": "previews/m1-b-bronze.png", "dimensions_px": [520, 529], "verdict": "rejected" },
+    { "id": "m1-b-silver", "subject": "marks", "tier": "silver", "round": 1, "direction": "B", "preview": "previews/m1-b-silver.png", "dimensions_px": [420, 529], "verdict": "rejected" },
+    { "id": "m1-b-gold", "subject": "marks", "tier": "gold", "round": 1, "direction": "B", "preview": "previews/m1-b-gold.png", "dimensions_px": [596, 529], "verdict": "rejected" },
+    { "id": "m2-large-bronze", "subject": "marks", "tier": "bronze", "round": 2, "preview": "previews/m2-large-bronze.png", "dimensions_px": [510, 520], "verdict": "candidate" },
+    { "id": "m2-large-silver", "subject": "marks", "tier": "silver", "round": 2, "preview": "previews/m2-large-silver.png", "dimensions_px": [475, 520], "verdict": "needs-fix: too blue" },
+    { "id": "m2-large-gold", "subject": "marks", "tier": "gold", "round": 2, "preview": "previews/m2-large-gold.png", "dimensions_px": [551, 520], "verdict": "candidate" },
+    { "id": "m2-icon-bronze", "subject": "marks", "tier": "bronze", "round": 2, "preview": "previews/m2-icon-bronze.png", "dimensions_px": [510, 400], "verdict": "needs-fix: too glossy" },
+    { "id": "m2-icon-silver", "subject": "marks", "tier": "silver", "round": 2, "preview": "previews/m2-icon-silver.png", "dimensions_px": [475, 400], "verdict": "needs-fix: too blue and glossy" },
+    { "id": "m2-icon-gold", "subject": "marks", "tier": "gold", "round": 2, "preview": "previews/m2-icon-gold.png", "dimensions_px": [551, 400], "verdict": "needs-fix: too glossy" }
+  ],
+  "transparency": "source sheets and previews are opaque; cutouts/ contain programmatically generated alpha",
+  "production_ready": false
+}

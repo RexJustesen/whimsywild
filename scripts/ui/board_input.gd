@@ -14,6 +14,7 @@ var _active_touch_index: int = -1
 var _mouse_drag_active: bool = false
 var drop_action: Callable
 var discard_action: Callable
+var activate_action: Callable
 
 
 func _init(board_rules: BoardRules) -> void:
@@ -57,6 +58,8 @@ func release_drag(target: Variant) -> Dictionary:
 	var target_position: Vector2i = target
 	if not rules.board.contains_position(target_position.x, target_position.y):
 		return _result("rejected", "Drop outside the board.")
+	if target_position == source and _is_generator_cell(source) and activate_action.is_valid():
+		return activate_action.call(source)
 	var result: Dictionary = drop_action.call(source, target_position)
 	if result.get("status") == "moved" or result.get("status") == "merged":
 		selected_position = target_position
@@ -130,6 +133,12 @@ func handle_event(event: InputEvent, local_position: Vector2) -> Dictionary:
 			return _handled(release_drag(_cell_at(local_position)))
 
 	return {"handled": false}
+
+
+func _is_generator_cell(position: Vector2i) -> bool:
+	if rules == null or rules.catalog == null:
+		return false
+	return rules.catalog.is_generator(rules.board.get_item_at(position.x, position.y))
 
 
 func _begin_at(position: Vector2) -> bool:

@@ -1,0 +1,147 @@
+extends SceneTree
+# Cross-process close/reopen check for the complete Moonflower loop.
+#
+#   Godot --headless --path <project> --script res://tools/cross_process_reopen.gd -- play   <storage-dir>
+#   Godot --headless --path <project> --script res://tools/cross_process_reopen.gd -- verify <storage-dir>
+#
+# "play" generates, merges to a bloom, fulfills the order, waits for every save to be
+# confirmed, records the resulting state, and exits. "verify" runs in a NEW process, reopens
+# the same storage (choosing the newest candidate if the conservative recovery prompt
+# appears), and requires the exact same board, generator, order, balance, and progress.
+# The storage directory must be an empty, disposable folder; it is never a real player save.
+
+const FIXTURES: Script = preload("res://tests/support/test_fixtures.gd")
+const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
+
+var _board: Control
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.size() != 2 or not ["play", "verify"].has(args[0]):
+		printerr("usage: -- play|verify <storage-dir>")
+		quit(2)
+		return
+	var storage: Variant = FIXTURES.IsolatedStorage.new()
+	storage.call("configure", args[1])
+	_board = MAIN_SCENE.instantiate()
+	_board.set("save_storage", storage)
+	root.add_child(_board)
+	var code: int = 0
+	if args[0] == "play":
+		code = await _play(args[1])
+	else:
+		code = await _verify(args[1])
+	var session: Variant = _board.get("session")
+	if session != null:
+		session.call("finish_writer")
+	_board.free()
+	quit(code)
+
+
+func _play(directory: String) -> int:
+	if not await _wait_for_state("ready"):
+		printerr("FAIL: the new game did not become ready.")
+		return 1
+	for _index: int in range(4):
+		_board.call("activate_generator")
+	_drag(Vector2i(1, 0), Vector2i(2, 0))
+	_drag(Vector2i(3, 0), Vector2i(4, 0))
+	_drag(Vector2i(2, 0), Vector2i(4, 0))
+	_board.get("fulfill_button").emit_signal("pressed")
+	if not await _wait_for_saves():
+		printerr("FAIL: saves were not confirmed.")
+		return 1
+	var snapshot: String = _state_text()
+	var file: FileAccess = FileAccess.open(directory.path_join("expected_state.txt"), FileAccess.WRITE)
+	if file == null:
+		printerr("FAIL: could not record the expected state.")
+		return 1
+	file.store_string(snapshot)
+	file.close()
+	print("PLAY OK: balance %d, order text %s" % [_board.get("session").call("balance"), str(_board.get("order_label").get("text")).replace("\n", " / ")])
+	return 0
+
+
+func _verify(directory: String) -> int:
+	var file: FileAccess = FileAccess.open(directory.path_join("expected_state.txt"), FileAccess.READ)
+	if file == null:
+		printerr("FAIL: no recorded state to compare with.")
+		return 1
+	var expected: String = file.get_as_text()
+	file.close()
+	var session: Variant = _board.get("session")
+	for _attempt: int in range(600):
+		_board.call("_process", 0.0)
+		if ["ready", "recovery_choice", "load_failed"].has(str(session.get("state"))):
+			break
+		await process_frame
+	if session.get("state") == "recovery_choice":
+		var newest: String = ""
+		var newest_generation: int = -1
+		for candidate: Dictionary in session.get("candidates"):
+			var generation: int = int(candidate["snapshot"]["generation"])
+			if generation > newest_generation:
+				newest_generation = generation
+				newest = str(candidate["id"])
+		_board.get("recovery_dialogs").call("_on_action", "candidate:" + newest)
+		print("note: recovery prompt appeared; selected the newest candidate (%s)." % newest)
+	if not await _wait_for_state("ready"):
+		printerr("FAIL: the reopened game is not ready (state %s)." % str(session.get("state")))
+		return 1
+	var actual: String = _state_text()
+	if actual != expected:
+		printerr("FAIL: reopened state differs.\n expected %s\n actual   %s" % [expected, actual])
+		return 1
+	var order_text: String = _board.get("order_label").get("text")
+	if not order_text.contains("All requests complete") and not order_text.contains("Sprout x2, Bloom x1"):
+		printerr("FAIL: the next request is not shown after reopening (%s)." % order_text)
+		return 1
+	if session.call("balance") != 4:
+		printerr("FAIL: the order or balance is not restored (%s)." % order_text)
+		return 1
+	if _board.call("activate_generator").get("status") != "generated":
+		printerr("FAIL: the restored generator no longer works.")
+		return 1
+	await _wait_for_saves()
+	print("VERIFY OK: board, generator, order, balance, and progress restored exactly.")
+	return 0
+
+
+func _state_text() -> String:
+	var session: Variant = _board.get("session")
+	return JSON.stringify({
+		"board": session.call("board_data"),
+		"progress": session.call("progress_data"),
+		"generator": session.call("generator_data"),
+		"orders": session.call("order_data"),
+		"economy": session.call("economy_data")
+	}, "", true)
+
+
+func _drag(source: Vector2i, target: Vector2i) -> void:
+	var input: Variant = _board.get("board_input")
+	input.call("begin_drag", source)
+	_board.call("_handle_action_result", input.call("release_drag", target))
+
+
+func _wait_for_state(expected: String) -> bool:
+	for _attempt: int in range(1200):
+		_board.call("_process", 0.0)
+		if _board.get("session").get("state") == expected:
+			return true
+		await process_frame
+	return false
+
+
+func _wait_for_saves() -> bool:
+	for _attempt: int in range(1200):
+		_board.call("_process", 0.0)
+		if not bool(_board.get("session").get("save_pending")):
+			return true
+		await process_frame
+	return false

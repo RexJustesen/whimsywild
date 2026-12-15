@@ -6,13 +6,26 @@ const PROGRESS_STATE_SCRIPT = preload("res://scripts/game/progress_state.gd")
 const BOARD_RULES_SCRIPT = preload("res://scripts/game/board_rules.gd")
 const SNAPSHOT_SCRIPT = preload("res://scripts/persistence/save_snapshot.gd")
 const PROGRESSION_SCRIPT = preload("res://scripts/game/progression.gd")
+const GENERATOR_STATE_SCRIPT = preload("res://scripts/game/generator_state.gd")
+const ORDER_STATE_SCRIPT = preload("res://scripts/game/order_state.gd")
+const ECONOMY_STATE_SCRIPT = preload("res://scripts/game/economy_state.gd")
+const GENERATOR_CATALOG_SCRIPT = preload("res://scripts/game/generator_catalog.gd")
+const ORDER_CATALOG_SCRIPT = preload("res://scripts/game/order_catalog.gd")
 
 const MAX_PENDING_SNAPSHOTS: int = 32
+const INVALID_CELL: Vector2i = Vector2i(-1, -1)
+const ACCEPTED_STATUSES: Array[String] = ["generated", "moved", "merged", "discarded", "fulfilled"]
 
 var _catalog: ItemCatalog
+var _generator_catalog: GeneratorCatalog
+var _order_catalog: OrderCatalog
+var _content_error: String = ""
 var _save_store: SaveStore
 var _board: BoardState = BOARD_STATE_SCRIPT.new()
 var _progress: ProgressState = PROGRESS_STATE_SCRIPT.new()
+var _generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
+var _orders: OrderState = ORDER_STATE_SCRIPT.new()
+var _economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
 var _state: String = "no_save"
 var _candidates: Array[Dictionary] = []
 var _pending: Array[Dictionary] = []
@@ -42,9 +55,34 @@ var candidates: Array[Dictionary]:
 		return _candidates.duplicate(true)
 
 
-func configure(item_catalog: ItemCatalog, store: SaveStore) -> void:
+func configure(
+	item_catalog: ItemCatalog,
+	store: SaveStore,
+	generator_catalog: GeneratorCatalog = null,
+	order_catalog: OrderCatalog = null
+) -> void:
 	_catalog = item_catalog
 	_save_store = store
+	_generator_catalog = generator_catalog
+	_order_catalog = order_catalog
+	_content_error = ""
+	if item_catalog != null:
+		if _generator_catalog == null:
+			var generators: GeneratorCatalog = GENERATOR_CATALOG_SCRIPT.new()
+			if generators.load_from_file(item_catalog):
+				_generator_catalog = generators
+			else:
+				_content_error = "Generator definitions are unavailable: %s" % generators.error_message
+		if _order_catalog == null and _content_error.is_empty():
+			var orders: OrderCatalog = ORDER_CATALOG_SCRIPT.new()
+			if orders.load_from_file(item_catalog):
+				_order_catalog = orders
+			else:
+				_content_error = "Order definitions are unavailable: %s" % orders.error_message
+	if _content_error.is_empty() and _generator_catalog != null and _order_catalog != null:
+		_snapshot_service.set_content(_generator_catalog, _order_catalog)
+		if store != null and store.snapshot_service != null:
+			store.snapshot_service.set_content(_generator_catalog, _order_catalog)
 
 
 func load_game() -> Dictionary:
@@ -54,6 +92,9 @@ func load_game() -> Dictionary:
 			"error": "Pending snapshots must be confirmed or explicitly abandoned before loading.",
 			"candidates": []
 		}
+	if not _content_error.is_empty():
+		_state = "load_failed"
+		return {"status": _state, "error": _content_error, "candidates": []}
 	if _save_store == null:
 		_state = "load_failed"
 		return {"status": _state, "error": "Save storage is unavailable.", "candidates": []}
@@ -94,6 +135,8 @@ func start_new_game(
 		return _action_result("save_failed", "Retry the failed save before starting another game.")
 	if _save_store == null or _catalog == null:
 		return _action_result("load_failed", "Save storage and item catalog must be configured first.")
+	if not _content_error.is_empty():
+		return _action_result("load_failed", _content_error)
 	if not _pending.is_empty():
 		return _action_result(
 			"pending_saves",
@@ -121,10 +164,23 @@ func start_new_game(
 		0,
 		int(existing_state.get("max_generation", -1)) + 1
 	)
+	var fresh_generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
+	if not fresh_generator.initialize(_generator_catalog):
+		return _action_result("invalid", fresh_generator.error_message)
+	var placement: Dictionary = fresh_generator.place_on_board(fresh_board, _catalog, _generator_catalog)
+	if not bool(placement.get("ok", false)):
+		return _action_result("invalid", str(placement.get("error", "")))
+	var fresh_orders: OrderState = ORDER_STATE_SCRIPT.new()
+	if not fresh_orders.initialize(_order_catalog):
+		return _action_result("invalid", fresh_orders.error_message)
+	var fresh_economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
 	var snapshot_result: Dictionary = _snapshot_service.create(
 		initial_generation,
 		fresh_board.call("to_data"),
 		fresh_progress.call("to_data"),
+		fresh_generator.to_data(),
+		fresh_orders.to_data(),
+		fresh_economy.to_data(),
 		_catalog
 	)
 	if not bool(snapshot_result.get("ok", false)):
@@ -135,6 +191,9 @@ func start_new_game(
 		return _action_result("queue_full", "Saving in progress; wait for capacity before starting.")
 	_board = fresh_board
 	_progress = fresh_progress
+	_generator = fresh_generator
+	_orders = fresh_orders
+	_economy = fresh_economy
 	_pending.append({
 		"snapshot": snapshot_result["snapshot"],
 		"initial": true,
@@ -163,7 +222,12 @@ func start_new_game(
 
 
 func generate_seed() -> Dictionary:
-	return _perform_action("generate", {})
+	return activate_generator()
+
+
+# Taps the board's generator. With no position, the generator is found on the board.
+func activate_generator(position: Vector2i = INVALID_CELL) -> Dictionary:
+	return _perform_action("activate", {"position": position})
 
 
 func drop(source: Vector2i, target: Vector2i) -> Dictionary:
@@ -174,6 +238,12 @@ func discard(position: Vector2i, confirmed: bool = false) -> Dictionary:
 	if not confirmed:
 		return _action_result("cancelled", "Discard was not confirmed.")
 	return _perform_action("discard", {"position": position})
+
+
+func fulfill_order(order_id: String, confirmed: bool = false) -> Dictionary:
+	if not confirmed:
+		return _action_result("cancelled", "Fulfillment was not confirmed.")
+	return _perform_action("fulfill", {"order_id": order_id})
 
 
 func process_next_save() -> Dictionary:
@@ -330,6 +400,32 @@ func progress_data() -> Dictionary:
 	return _progress.to_data()
 
 
+func generator_data() -> Dictionary:
+	return _generator.to_data()
+
+
+func order_data() -> Dictionary:
+	return _orders.to_data()
+
+
+func economy_data() -> Dictionary:
+	return _economy.to_data()
+
+
+func balance(currency_id: String = EconomyState.DEFAULT_CURRENCY) -> int:
+	return _economy.get_balance(currency_id)
+
+
+# Empty when no request is active.
+func active_order_id() -> String:
+	return _orders.active_order_id
+
+
+# Cooldown is a transient countdown; it is not a meaningful change to snapshot.
+func advance_time(seconds: float) -> void:
+	_generator.advance_time(seconds)
+
+
 func quit_warning() -> Dictionary:
 	if _pending.is_empty() and state != "save_failed":
 		return {"warn": false, "wait_available": false, "quit_anyway_available": false, "message": ""}
@@ -360,27 +456,45 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 	var reserved: bool = _reserve_capacity()
 	if not reserved:
 		return _action_result("queue_full", "Saving in progress; wait for a pending save to finish.")
-	var staged_board: Variant = BOARD_STATE_SCRIPT.new()
-	if not bool(staged_board.call("load_data", _board.to_data(), _catalog)):
+	var staged_board: BoardState = BOARD_STATE_SCRIPT.new()
+	if not staged_board.load_data(_board.to_data(), _catalog):
 		_reserved_slots -= 1
-		return _action_result("invalid", str(staged_board.get("error_message")))
-	var staged_progress: Variant = PROGRESS_STATE_SCRIPT.new()
-	if not bool(staged_progress.call("load_data", _progress.to_data())):
+		return _action_result("invalid", staged_board.error_message)
+	var staged_progress: ProgressState = PROGRESS_STATE_SCRIPT.new()
+	if not staged_progress.load_data(_progress.to_data()):
 		_reserved_slots -= 1
-		return _action_result("invalid", str(staged_progress.get("error_message")))
-	var rules: Variant = BOARD_RULES_SCRIPT.new(_catalog, staged_board)
+		return _action_result("invalid", staged_progress.error_message)
+	var staged_generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
+	if not staged_generator.load_data(_generator.to_data(), _generator_catalog):
+		_reserved_slots -= 1
+		return _action_result("invalid", staged_generator.error_message)
+	var staged_orders: OrderState = ORDER_STATE_SCRIPT.new()
+	if not staged_orders.load_data(_orders.to_data(), _order_catalog):
+		_reserved_slots -= 1
+		return _action_result("invalid", staged_orders.error_message)
+	var staged_economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
+	if not staged_economy.load_data(_economy.to_data()):
+		_reserved_slots -= 1
+		return _action_result("invalid", staged_economy.error_message)
+	var rules: BoardRules = BOARD_RULES_SCRIPT.new(_catalog, staged_board)
 	var action_result: Dictionary
 	match action:
-		"generate":
-			action_result = rules.call("generate_seed")
+		"activate":
+			action_result = staged_generator.activate(
+				_generator_catalog, rules, staged_economy, arguments.get("position", INVALID_CELL)
+			)
 		"drop":
-			action_result = rules.call("drop", arguments["source"], arguments["target"])
+			action_result = rules.drop(arguments["source"], arguments["target"])
 		"discard":
-			action_result = rules.call("discard", arguments["position"])
+			action_result = rules.discard(arguments["position"])
+		"fulfill":
+			action_result = staged_orders.fulfill(
+				str(arguments["order_id"]), _order_catalog, staged_board, staged_economy
+			)
 		_:
 			_reserved_slots -= 1
 			return _action_result("invalid", "Unsupported board action.")
-	if str(action_result.get("status", "")) not in ["generated", "moved", "merged", "discarded"]:
+	if str(action_result.get("status", "")) not in ACCEPTED_STATUSES:
 		_reserved_slots -= 1
 		return action_result
 
@@ -392,8 +506,11 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 	action_result["badge_awarded"] = progression_result["badge_awarded"]
 	var snapshot_result: Dictionary = _snapshot_service.create(
 		_next_generation,
-		staged_board.call("to_data"),
-		staged_progress.call("to_data"),
+		staged_board.to_data(),
+		staged_progress.to_data(),
+		staged_generator.to_data(),
+		staged_orders.to_data(),
+		staged_economy.to_data(),
 		_catalog
 	)
 	if not bool(snapshot_result.get("ok", false)):
@@ -401,6 +518,9 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 		return _action_result("invalid", str(snapshot_result.get("error", "Snapshot creation failed.")))
 	_board = staged_board
 	_progress = staged_progress
+	_generator = staged_generator
+	_orders = staged_orders
+	_economy = staged_economy
 	_pending.append({
 		"snapshot": snapshot_result["snapshot"],
 		"initial": false,
@@ -426,15 +546,24 @@ func _apply_snapshot(snapshot: Variant) -> bool:
 	if not bool(validated.get("ok", false)):
 		return false
 	var normalized: Dictionary = validated["snapshot"]
-	var candidate_board: Variant = BOARD_STATE_SCRIPT.new()
-	var candidate_progress: Variant = PROGRESS_STATE_SCRIPT.new()
+	var candidate_board: BoardState = BOARD_STATE_SCRIPT.new()
+	var candidate_progress: ProgressState = PROGRESS_STATE_SCRIPT.new()
+	var candidate_generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
+	var candidate_orders: OrderState = ORDER_STATE_SCRIPT.new()
+	var candidate_economy: EconomyState = ECONOMY_STATE_SCRIPT.new()
 	if (
-		not bool(candidate_board.call("load_data", normalized["board"], _catalog))
-		or not bool(candidate_progress.call("load_data", normalized["progress"]))
+		not candidate_board.load_data(normalized["board"], _catalog)
+		or not candidate_progress.load_data(normalized["progress"])
+		or not candidate_generator.load_data(normalized["generator"], _generator_catalog)
+		or not candidate_orders.load_data(normalized["orders"], _order_catalog)
+		or not candidate_economy.load_data(normalized["economy"])
 	):
 		return false
 	_board = candidate_board
 	_progress = candidate_progress
+	_generator = candidate_generator
+	_orders = candidate_orders
+	_economy = candidate_economy
 	_observed_max_generation = maxi(
 		_observed_max_generation,
 		int(normalized["generation"])

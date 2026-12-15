@@ -1,0 +1,51 @@
+{
+  "batch_id": "003-moonflower-plants-concept",
+  "status": "approved-for-prototype-integration",
+  "director_decisions": {
+    "2026-12-14": "Requested a larger seed and stronger bloom outlines, then approved all ten cutouts as prototype sprites. Rights review still open."
+  },
+  "revision_2": {
+    "files": ["revision-2/p2-seed-larger.png", "revision-2/p2-bloom-stronger-outline.png", "revision-2/p2-sprout-no-shadow.png"],
+    "comparison": "revision-2/before-after.png",
+    "changes": ["glow rays removed and seed enlarged", "plum band and outer contour added to bloom", "ground shadows removed from seed, sprout and bloom"]
+  },
+  "production_files": [
+    "assets/sprites/items/moonflower_generator.png",
+    "assets/sprites/items/moonflower_seed.png",
+    "assets/sprites/items/moonflower_sprout.png",
+    "assets/sprites/items/moonflower_bloom.png",
+    "assets/sprites/marks/bronze_marks_icon.png",
+    "assets/sprites/marks/silver_marks_icon.png",
+    "assets/sprites/marks/gold_marks_icon.png",
+    "assets/sprites/marks/bronze_marks_large.png",
+    "assets/sprites/marks/silver_marks_large.png",
+    "assets/sprites/marks/gold_marks_large.png"
+  ],
+  "purpose": "Seed, sprout and bloom art matching the approved generator and marks direction",
+  "generation_tool": "Copilot image-generation tool",
+  "generated_on": "2026-12-14",
+  "generation_brief": "Three-tier moonflower chain in matte gouache storybook style, matching the G2-A generator; references: batch 002 G2-A preview and batch 001 concept sheet.",
+  "contact_sheet": "contact-sheet.png",
+  "contact_sheet_dimensions_px": [1680, 930],
+  "scale_check": "cell-scale-check.png",
+  "scale_check_dimensions_px": [1114, 602],
+  "source_sheets": [
+    { "file": "round-1/plants-set.png", "dimensions_px": [1536, 1024] }
+  ],
+  "assets": [
+    { "id": "p1-seed", "tier": 1, "source": "round-1/plants-set.png", "cutout": "cutouts/p1-seed.png", "preview": "previews/seed.png", "dimensions_px": [271, 286], "transparency": true, "production_ready": false },
+    { "id": "p1-sprout", "tier": 2, "source": "round-1/plants-set.png", "cutout": "cutouts/p1-sprout.png", "preview": "previews/sprout.png", "dimensions_px": [356, 536], "transparency": true, "production_ready": false },
+    { "id": "p1-bloom", "tier": 3, "source": "round-1/plants-set.png", "cutout": "cutouts/p1-bloom.png", "preview": "previews/bloom.png", "dimensions_px": [475, 678], "transparency": true, "production_ready": false }
+  ],
+  "companion_previews_from_batch_002": [
+    "previews/g2-a-generator.png",
+    "previews/bronze.png", "previews/silver.png", "previews/gold.png",
+    "previews/bronze-icon.png", "previews/silver-icon.png", "previews/gold-icon.png"
+  ],
+  "cutout_method": "Programmatic background removal with a roughly 1 px feathered alpha edge; not hand-cleaned",
+  "known_limitations": [
+    "Seed is small relative to the pots",
+    "Seed glow rays and cream bloom petals are low-contrast on the cream cell in grayscale",
+    "No in-engine, Android or touch check"
+  ]
+}

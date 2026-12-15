@@ -1,8 +1,8 @@
 # Whimsywild Production Status
 
-**As of:** 2026-12-13
+**As of:** 2026-12-14
 
-**Overall:** The Moonflower board, local-save recovery, and milestone progression are integrated; full target-platform validation remains unfinished.
+**Overall:** The core Moonflower loop (in-board generator, merging, a data-driven request, a soft-currency reward, and save/restore of all of it) is implemented and verified on Windows. Android, human playtesting, and audible-output validation remain unfinished.
 
 ## Completed
 
@@ -38,6 +38,21 @@
 - Added the three ordered goals and persistent Moonflower badge, with action and progress saved together. The headless runner passed 101 tests across 14 suites, including once-only progression, badge survival after discard and reopen, and placeholder goal/celebration text.
 - Added responsive placeholder layout, recovery controls, and mouse/touch event parity tests. Removed clipped cell labels and enlarged recovery choices; production artwork remains excluded.
 - Hardened the test runner to fail on GDScript runtime errors; a child-process regression test confirms an otherwise passing suite with a runtime error exits unsuccessfully.
+- Implemented the core merge gameplay milestone (`specs/003-core-merge-gameplay/`): the generator is now an in-board item (tap to produce a seed, drag to move, never discardable or mergeable); the item catalog is generic (multiple chains plus a `generator` kind); a data-driven chain of three "Visitor" requests paying bronze, silver and gold marks is fulfilled atomically; and the generator, request state, and mark balances are saved with the board and progress in one ordered snapshot (format 2). Format 1 saves migrate deterministically on load and keep matching their commit records. Placeholder items and the test economy values are recorded in `docs/ASSET_REGISTER.md`.
+- Added windowed measurement tools (`tools/measure_response.gd`, `tools/measure_text.gd`) and a cross-process close/reopen check (`tools/cross_process_reopen.gd`).
+
+## Core gameplay validation evidence (2026-12-14)
+
+Windows only; details and commands are in `specs/003-core-merge-gameplay/quickstart.md`. This is development evidence, not release or Android certification.
+
+- **Automated:** the headless runner exits 0 with **240 passed, 0 failed across 21 suites**, with no runtime errors (re-run after the sprite integration). The previous baseline was 178 tests in 17 suites. Changing the first request's reward during a mutation check made 14 assertions fail, then it was reverted.
+- **Cross-process close/reopen:** 10 of 10 scripted two-process trials restored the exact board, generator, request, balances, and progress (re-run after the marks-tier change). Each showed the existing conservative recovery prompt. Scripted sessions only; no power-loss durability is claimed.
+- **Response time:** real 360×640 window, `gl_compatibility`, Radeon RX 9060 XT; generate, move, merge, and reject were each **20/20 within 100 ms** (worst 10.16 ms, re-measured after the sprite integration). Synthetic samples that exclude operating-system input latency.
+- **Rendered text:** ink height per line measured from captured 360×640 frames was 14–20 px for the mark counts, status, goal, request text (icon excluded), buttons, and feedback (minimum required 14 px). Item cells now show sprites instead of text, so there is no cell text to measure.
+- **Sprite integration (2026-12-14):** the director approved all ten cutouts as prototype sprites after a larger seed and stronger bloom outline. The board cells, marks bar (icon plus count per tier) and the order-panel reward icon now use `assets/sprites/` through `scripts/ui/item_art.gd`, with a text fallback if a file is missing. Frames captured at 360×640 show the generator, seeds, sprouts, blooms and all marks icons clearly with no overlap.
+- **Visual inspection:** the full board and controls are visible without scrolling at 360×640.
+
+Known defects not caused by this milestone: the badge feedback reads `earned!.`. The earlier clipped cell labels (`Spro`, `Bloo`) no longer appear because cells show sprites.
 
 ## Moonflower validation evidence
 
@@ -79,6 +94,8 @@ Ten separate, isolated cross-process trials each tested an invalid seed-on-sprou
 
 ## Pending creative approvals
 
+0. **Art batches 002 and 003 are approved and integrated as prototype sprites** (2026-12-14). Still open before any release: hand-finishing the cutouts, and a rights review of the generated output.
+0. **Core gameplay milestone decisions** (see `specs/003-core-merge-gameplay/`): the marks economy (bronze, silver and gold marks, "Visitor" requests: Bloom → 4 bronze; Sprout×2 + Bloom → 3 silver; Bloom×3 → 1 gold), and whether the loop needs further requests or tier conversion before the next milestone. All values are placeholders, not approved design or economy.
 1. **Final visual identity:** exact palette values and production design details remain open; current direction is approved only as a working basis.
 2. **Chain details:** Moonflower gameplay tiers have been reviewed for the first slice; production designs remain open. Other approved themes need exact item tiers and gameplay defined before production.
 3. **Characters:** role slots are approved as placeholders; names, personalities, and designs remain undecided.
@@ -93,7 +110,8 @@ Ten separate, isolated cross-process trials each tested an invalid seed-on-sprou
 - **No dedicated image editor or image CLI found:** basic crops work, but fine retouching, alpha cleanup, sprite-sheet authoring, and production export checks are not yet available as a dedicated workflow. The Asset Producer recommends Krita for painted work, with Inkscape and ImageMagick as optional helpers.
 - **Changes awaiting review:** the repository is on `main` and has existing commits; current feature documentation includes uncommitted changes.
 - **Generated-art rights not cleared:** the tool's applicable terms have not been independently assessed; do not integrate the sample.
-- **First slice incomplete:** the 14-pixel rendered-text requirement still needs post-change measurement, audible output still needs human confirmation, five uncoached playtests are unavailable, and Android export/device validation has not run.
+- **First slice incomplete:** the 14-pixel rendered-text requirement now has a measurement for the main HUD text (above) but not for item-cell labels, audible output still needs human confirmation, five uncoached playtests are unavailable, and Android export/device validation has not run.
+- **Core gameplay milestone gates still open:** no Android export preset, templates, or device/emulator run; no unassisted human 10-minute playthrough (SC-001); no physical mouse or touch spot check of the new build; the generator and Moonflower items now use the approved prototype sprites (generated art, rights not reviewed, not hand-finished); the request chain ends with the third request until more are authored.
 
 ## Next milestones
 

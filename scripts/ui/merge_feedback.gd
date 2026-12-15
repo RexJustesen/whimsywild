@@ -34,6 +34,16 @@ func report_board_full(message: String) -> void:
 	_publish("board_full", "BOARD FULL — %s" % message)
 
 
+func report_fulfilled(message: String) -> void:
+	_publish("fulfilled", "REQUEST COMPLETE! %s" % message)
+	if audio_player != null:
+		audio_player.play()
+
+
+func report_request_blocked(message: String) -> void:
+	_publish("rejected", "NOT YET — %s" % message)
+
+
 func report_message(message: String) -> void:
 	_publish("message", message)
 

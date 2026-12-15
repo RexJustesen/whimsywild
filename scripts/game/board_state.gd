@@ -137,10 +137,44 @@ func set_item_at(x: int, y: int, item_id: String, catalog: ItemCatalog) -> bool:
 	return true
 
 
+func remove_item_at(x: int, y: int) -> String:
+	if not _contains_position(x, y):
+		_reject("Cell coordinate (%d, %d) is outside the board." % [x, y])
+		return ""
+	var cell_index: int = _index_for(x, y, _width)
+	var removed_id: String = _cells[cell_index]
+	if removed_id.is_empty():
+		_reject("Cell coordinate (%d, %d) is already empty." % [x, y])
+		return ""
+	_cells[cell_index] = ""
+	error_message = ""
+	return removed_id
+
+
 func get_item_at(x: int, y: int) -> String:
 	if not _contains_position(x, y):
 		return ""
 	return _cells[_index_for(x, y, _width)]
+
+
+# Row-major positions of every cell holding item_id.
+func find_item_positions(item_id: String) -> Array[Vector2i]:
+	var positions: Array[Vector2i] = []
+	if item_id.is_empty():
+		return positions
+	for y: int in range(_height):
+		for x: int in range(_width):
+			if _cells[_index_for(x, y, _width)] == item_id:
+				positions.append(Vector2i(x, y))
+	return positions
+
+
+func first_empty_position() -> Vector2i:
+	for y: int in range(_height):
+		for x: int in range(_width):
+			if _cells[_index_for(x, y, _width)].is_empty():
+				return Vector2i(x, y)
+	return Vector2i(-1, -1)
 
 
 func contains_position(x: int, y: int) -> bool:

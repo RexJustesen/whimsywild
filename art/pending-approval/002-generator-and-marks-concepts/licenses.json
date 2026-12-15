@@ -1,0 +1,20 @@
+{
+  "batch_id": "002-generator-and-marks-concepts",
+  "status": "pending-rights-review",
+  "assets": [
+    {
+      "asset_ids": ["all files in this batch"],
+      "creator_or_source": "Original output from the Copilot image-generation tool",
+      "created_on": "2026-12-11",
+      "external_source_url": null,
+      "third_party_reference_assets_intentionally_provided": false,
+      "license": "Not independently assessed",
+      "commercial_use": "Unverified; not cleared",
+      "redistribution": "Unverified; not cleared",
+      "modification": "Unverified; not cleared",
+      "attribution": "No external creator attribution supplied by the generation tool",
+      "accessed_or_generated_on": "2026-12-11",
+      "restrictions_or_notes": "Concepts only. Preview crops and contact sheets were made programmatically from the generated sheets. This record is not legal advice or a rights grant."
+    }
+  ]
+}

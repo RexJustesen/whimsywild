@@ -1,28 +1,49 @@
 extends RefCounted
 class_name SaveSnapshot
 
-const FORMAT_VERSION: int = 1
+const FORMAT_VERSION: int = 2
+const LEGACY_FORMAT_VERSION: int = 1
 const BOARD_STATE_SCRIPT = preload("res://scripts/game/board_state.gd")
 const PROGRESS_STATE_SCRIPT = preload("res://scripts/game/progress_state.gd")
+const GENERATOR_STATE_SCRIPT = preload("res://scripts/game/generator_state.gd")
+const ORDER_STATE_SCRIPT = preload("res://scripts/game/order_state.gd")
+const ECONOMY_STATE_SCRIPT = preload("res://scripts/game/economy_state.gd")
+const GENERATOR_CATALOG_SCRIPT = preload("res://scripts/game/generator_catalog.gd")
+const ORDER_CATALOG_SCRIPT = preload("res://scripts/game/order_catalog.gd")
+
+var _generator_catalog: GeneratorCatalog = null
+var _order_catalog: OrderCatalog = null
+var _content_item_catalog: ItemCatalog = null
+var _content_error: String = ""
+var _content_injected: bool = false
+
+
+# Shares already-validated definitions instead of loading the default data files.
+func set_content(generator_catalog: GeneratorCatalog, order_catalog: OrderCatalog) -> void:
+	_generator_catalog = generator_catalog
+	_order_catalog = order_catalog
+	_content_injected = generator_catalog != null and order_catalog != null
+	_content_item_catalog = null
+	_content_error = ""
 
 
 func create(
 	generation: int,
 	board_data: Dictionary,
 	progress_data: Dictionary,
+	generator_data: Dictionary,
+	order_data: Dictionary,
+	economy_data: Dictionary,
 	catalog: ItemCatalog
 ) -> Dictionary:
 	if generation < 0:
 		return _failure("Snapshot generation must be a nonnegative integer.")
-	var validated_state: Dictionary = _validate_state(board_data, progress_data, catalog)
+	var validated_state: Dictionary = _validate_state(
+		board_data, progress_data, generator_data, order_data, economy_data, catalog
+	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
-	var payload: Dictionary = {
-		"format_version": FORMAT_VERSION,
-		"generation": generation,
-		"board": validated_state["board"],
-		"progress": validated_state["progress"]
-	}
+	var payload: Dictionary = _payload(generation, validated_state)
 	var digest: String = _digest(payload)
 	if digest.length() != 64:
 		return _failure("Could not calculate the snapshot integrity digest.")
@@ -34,53 +55,56 @@ func create(
 	return {"ok": true, "snapshot": snapshot, "error": ""}
 
 
+# Validates a stored snapshot. A format 1 snapshot is migrated in memory; the result's
+# source_digest is always the digest recorded in the stored file, which is what commit
+# records refer to.
 func validate(snapshot_data: Variant, catalog: ItemCatalog) -> Dictionary:
 	if typeof(snapshot_data) != TYPE_DICTIONARY:
 		return _failure("Save snapshot must be an object.")
 	var source: Dictionary = snapshot_data
+	if not source.has("format_version") or not _is_integer_value(source["format_version"]):
+		return _failure("Save snapshot has missing or unexpected fields.")
+	var version: int = int(source["format_version"])
+	if version == LEGACY_FORMAT_VERSION:
+		return _validate_legacy(source, catalog)
+	if version != FORMAT_VERSION:
+		return _failure("Unsupported save snapshot format version.")
 	if not _has_exact_keys(
 		source,
-		["format_version", "generation", "board", "progress", "integrity"]
+		["format_version", "generation", "board", "progress", "generator", "orders", "economy", "integrity"]
 	):
 		return _failure("Save snapshot has missing or unexpected fields.")
-	if not _is_integer_value(source["format_version"]) or int(source["format_version"]) != FORMAT_VERSION:
-		return _failure("Unsupported save snapshot format version.")
 	if not _is_integer_value(source["generation"]) or int(source["generation"]) < 0:
 		return _failure("Snapshot generation must be a nonnegative integer.")
 
 	var validated_state: Dictionary = _validate_state(
-		source["board"], source["progress"], catalog
+		source["board"], source["progress"], source["generator"],
+		source["orders"], source["economy"], catalog
 	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
-	var integrity_value: Variant = source["integrity"]
-	if typeof(integrity_value) != TYPE_DICTIONARY:
-		return _failure("Snapshot integrity metadata must be an object.")
-	var integrity: Dictionary = integrity_value
-	if not _has_exact_keys(integrity, ["algorithm", "digest"]):
-		return _failure("Snapshot integrity metadata is incomplete or unexpected.")
-	if integrity.get("algorithm") != "sha256":
-		return _failure("Unsupported snapshot integrity algorithm.")
-	if typeof(integrity.get("digest")) != TYPE_STRING:
-		return _failure("Snapshot integrity digest must be a string.")
+	var integrity_check: Dictionary = _check_integrity(source["integrity"])
+	if not bool(integrity_check.get("ok", false)):
+		return integrity_check
 
-	var payload: Dictionary = {
-		"format_version": FORMAT_VERSION,
-		"generation": int(source["generation"]),
-		"board": validated_state["board"],
-		"progress": validated_state["progress"]
-	}
+	var payload: Dictionary = _payload(int(source["generation"]), validated_state)
 	var expected_digest: String = _digest(payload)
 	if expected_digest.length() != 64:
 		return _failure("Could not calculate the snapshot integrity digest.")
-	if str(integrity["digest"]) != expected_digest:
+	if str(source["integrity"]["digest"]) != expected_digest:
 		return _failure("Snapshot integrity check failed.")
 	var result: Dictionary = payload.duplicate(true)
 	result["integrity"] = {
 		"algorithm": "sha256",
 		"digest": expected_digest
 	}
-	return {"ok": true, "snapshot": result, "error": ""}
+	return {
+		"ok": true,
+		"snapshot": result,
+		"source_digest": expected_digest,
+		"migrated": false,
+		"error": ""
+	}
 
 
 func from_json(json_text: String, catalog: ItemCatalog) -> Dictionary:
@@ -102,25 +126,165 @@ func snapshot_digest(snapshot_data: Dictionary) -> String:
 	return str(integrity.get("digest", ""))
 
 
+func _validate_legacy(source: Dictionary, catalog: ItemCatalog) -> Dictionary:
+	if not _has_exact_keys(source, ["format_version", "generation", "board", "progress", "integrity"]):
+		return _failure("Save snapshot has missing or unexpected fields.")
+	if not _is_integer_value(source["generation"]) or int(source["generation"]) < 0:
+		return _failure("Snapshot generation must be a nonnegative integer.")
+	if catalog == null:
+		return _failure("A validated item catalog is required for save snapshots.")
+	var board: Variant = BOARD_STATE_SCRIPT.new()
+	if not bool(board.call("load_data", source["board"], catalog)):
+		return _failure("Invalid saved board: %s" % str(board.get("error_message")))
+	var progress: Variant = PROGRESS_STATE_SCRIPT.new()
+	if not bool(progress.call("load_data", source["progress"])):
+		return _failure("Invalid saved progress: %s" % str(progress.get("error_message")))
+	var integrity_check: Dictionary = _check_integrity(source["integrity"])
+	if not bool(integrity_check.get("ok", false)):
+		return integrity_check
+
+	var legacy_payload: Dictionary = {
+		"format_version": LEGACY_FORMAT_VERSION,
+		"generation": int(source["generation"]),
+		"board": board.call("to_data"),
+		"progress": progress.call("to_data")
+	}
+	var legacy_digest: String = _digest(legacy_payload)
+	if legacy_digest.length() != 64:
+		return _failure("Could not calculate the snapshot integrity digest.")
+	if str(source["integrity"]["digest"]) != legacy_digest:
+		return _failure("Snapshot integrity check failed.")
+
+	var content_error: String = _ensure_content(catalog)
+	if not content_error.is_empty():
+		return _failure(content_error)
+	var generator: Variant = GENERATOR_STATE_SCRIPT.new()
+	if not bool(generator.call("initialize", _generator_catalog)):
+		return _failure("Could not migrate saved game: %s" % str(generator.get("error_message")))
+	var placement: Dictionary = generator.call("place_on_board", board, catalog, _generator_catalog)
+	if not bool(placement.get("ok", false)):
+		return _failure("Could not migrate saved game: %s" % str(placement.get("error", "")))
+	var orders: Variant = ORDER_STATE_SCRIPT.new()
+	if not bool(orders.call("initialize", _order_catalog)):
+		return _failure("Could not migrate saved game: %s" % str(orders.get("error_message")))
+	var economy: Variant = ECONOMY_STATE_SCRIPT.new()
+
+	var validated_state: Dictionary = _validate_state(
+		board.call("to_data"),
+		progress.call("to_data"),
+		generator.call("to_data"),
+		orders.call("to_data"),
+		economy.call("to_data"),
+		catalog
+	)
+	if not bool(validated_state.get("ok", false)):
+		return validated_state
+	var payload: Dictionary = _payload(int(source["generation"]), validated_state)
+	var digest: String = _digest(payload)
+	if digest.length() != 64:
+		return _failure("Could not calculate the snapshot integrity digest.")
+	var migrated: Dictionary = payload.duplicate(true)
+	migrated["integrity"] = {
+		"algorithm": "sha256",
+		"digest": digest
+	}
+	return {
+		"ok": true,
+		"snapshot": migrated,
+		"source_digest": legacy_digest,
+		"migrated": true,
+		"error": ""
+	}
+
+
+func _check_integrity(integrity_value: Variant) -> Dictionary:
+	if typeof(integrity_value) != TYPE_DICTIONARY:
+		return _failure("Snapshot integrity metadata must be an object.")
+	var integrity: Dictionary = integrity_value
+	if not _has_exact_keys(integrity, ["algorithm", "digest"]):
+		return _failure("Snapshot integrity metadata is incomplete or unexpected.")
+	if integrity.get("algorithm") != "sha256":
+		return _failure("Unsupported snapshot integrity algorithm.")
+	if typeof(integrity.get("digest")) != TYPE_STRING:
+		return _failure("Snapshot integrity digest must be a string.")
+	return {"ok": true, "snapshot": {}, "error": ""}
+
+
+func _payload(generation: int, validated_state: Dictionary) -> Dictionary:
+	return {
+		"format_version": FORMAT_VERSION,
+		"generation": generation,
+		"board": validated_state["board"],
+		"progress": validated_state["progress"],
+		"generator": validated_state["generator"],
+		"orders": validated_state["orders"],
+		"economy": validated_state["economy"]
+	}
+
+
 func _validate_state(
 	board_data: Variant,
 	progress_data: Variant,
+	generator_data: Variant,
+	order_data: Variant,
+	economy_data: Variant,
 	catalog: ItemCatalog
 ) -> Dictionary:
 	if catalog == null:
 		return _failure("A validated item catalog is required for save snapshots.")
+	var content_error: String = _ensure_content(catalog)
+	if not content_error.is_empty():
+		return _failure(content_error)
 	var board: Variant = BOARD_STATE_SCRIPT.new()
 	if not bool(board.call("load_data", board_data, catalog)):
 		return _failure("Invalid saved board: %s" % str(board.get("error_message")))
 	var progress: Variant = PROGRESS_STATE_SCRIPT.new()
 	if not bool(progress.call("load_data", progress_data)):
 		return _failure("Invalid saved progress: %s" % str(progress.get("error_message")))
+	var generator: Variant = GENERATOR_STATE_SCRIPT.new()
+	if not bool(generator.call("load_data", generator_data, _generator_catalog)):
+		return _failure("Invalid saved generator: %s" % str(generator.get("error_message")))
+	var orders: Variant = ORDER_STATE_SCRIPT.new()
+	if not bool(orders.call("load_data", order_data, _order_catalog)):
+		return _failure("Invalid saved orders: %s" % str(orders.get("error_message")))
+	var economy: Variant = ECONOMY_STATE_SCRIPT.new()
+	if not bool(economy.call("load_data", economy_data)):
+		return _failure("Invalid saved economy: %s" % str(economy.get("error_message")))
+	var board_error: String = str(generator.call("check_board", board, catalog, _generator_catalog))
+	if not board_error.is_empty():
+		return _failure("Invalid saved generator: %s" % board_error)
 	return {
 		"ok": true,
 		"board": board.call("to_data"),
 		"progress": progress.call("to_data"),
+		"generator": generator.call("to_data"),
+		"orders": orders.call("to_data"),
+		"economy": economy.call("to_data"),
 		"error": ""
 	}
+
+
+# Loads the default generator/order definitions against catalog unless shared ones were set.
+func _ensure_content(catalog: ItemCatalog) -> String:
+	if _content_injected:
+		return ""
+	if _content_item_catalog == catalog and _generator_catalog != null:
+		return _content_error
+	_content_item_catalog = catalog
+	_content_error = ""
+	var generators: GeneratorCatalog = GENERATOR_CATALOG_SCRIPT.new()
+	if not generators.load_from_file(catalog):
+		_generator_catalog = null
+		_content_error = "Generator definitions are unavailable: %s" % generators.error_message
+		return _content_error
+	var orders: OrderCatalog = ORDER_CATALOG_SCRIPT.new()
+	if not orders.load_from_file(catalog):
+		_generator_catalog = null
+		_content_error = "Order definitions are unavailable: %s" % orders.error_message
+		return _content_error
+	_generator_catalog = generators
+	_order_catalog = orders
+	return ""
 
 
 func _digest(payload: Dictionary) -> String:

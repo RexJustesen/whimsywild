@@ -11,20 +11,28 @@ const SaveStoreScript = preload("res://scripts/persistence/save_store.gd")
 const RecoveryDialogsScript = preload("res://scripts/ui/recovery_dialogs.gd")
 const MilestonesScript = preload("res://scripts/ui/milestones.gd")
 const BoardLayoutScript = preload("res://scripts/ui/board_layout.gd")
+const GeneratorCatalogScript = preload("res://scripts/game/generator_catalog.gd")
+const OrderCatalogScript = preload("res://scripts/game/order_catalog.gd")
+const ItemArtScript = preload("res://scripts/ui/item_art.gd")
 
 const TILE_GAP: float = BoardLayoutScript.TILE_GAP
 const MAX_TILE_SIZE: float = BoardLayoutScript.MAX_TILE_SIZE
 
 var catalog: ItemCatalog
+var generator_catalog: GeneratorCatalog
+var order_catalog: OrderCatalog
 var board: BoardState
 var rules: BoardRules
 var board_input: BoardInput
 var feedback: MergeFeedback
-var generator_button: Button
+var fulfill_button: Button
 var discard_button: Button
-var title_label: Label
+var marks_panel: Panel
+var mark_labels: Dictionary = {}
+var order_icon: TextureRect
 var not_saved_label: Label
 var goal_label: Label
+var order_label: Label
 var feedback_label: Label
 var grid_container: GridContainer
 var confirmation_dialog: ConfirmationDialog
@@ -36,11 +44,20 @@ var save_storage: Object
 var initial_board_width: int = BoardState.DEFAULT_WIDTH
 var initial_board_height: int = BoardState.DEFAULT_HEIGHT
 var catalog_path: String = ItemCatalogScript.DEFAULT_DATA_PATH
+var generator_catalog_path: String = GeneratorCatalogScript.DEFAULT_DATA_PATH
+var order_catalog_path: String = OrderCatalogScript.DEFAULT_DATA_PATH
 var _cell_buttons: Array[Button] = []
 var _grid_rect: Rect2 = Rect2()
 var _tile_size: float = MAX_TILE_SIZE
 var _setup_error: String = ""
 var _save_failure_shown: bool = false
+var _panel_state: String = ""
+var _panel_pending: bool = false
+var _panel_balance: int = -1
+var _panel_order: String = ""
+var _bar_bronze: int = -1
+var _bar_silver: int = -1
+var _bar_gold: int = -1
 
 
 func _ready() -> void:
@@ -54,16 +71,17 @@ func _ready() -> void:
 	add_child(recovery_dialogs)
 	get_tree().auto_accept_quit = false
 	if not _setup_error.is_empty():
-		generator_button.disabled = true
+		fulfill_button.disabled = true
 		feedback.report_rejection(_setup_error)
 	else:
 		_open_session()
 	call_deferred("_layout_controls")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if session == null:
 		return
+	session.advance_time(delta)
 	var previous_state: String = session.state
 	if session.save_pending and session.state != "save_failed":
 		var result: Dictionary = session.process_next_save()
@@ -132,10 +150,19 @@ func _setup_game() -> void:
 	board_input = BoardInputScript.new(rules)
 	board_input.drop_action = _session_drop
 	board_input.discard_action = _session_discard
+	board_input.activate_action = _session_activate
+	generator_catalog = GeneratorCatalogScript.new()
+	if not generator_catalog.load_from_file(catalog, generator_catalog_path):
+		_setup_error = "Generator definitions could not be loaded: %s" % generator_catalog.error_message
+		return
+	order_catalog = OrderCatalogScript.new()
+	if not order_catalog.load_from_file(catalog, order_catalog_path):
+		_setup_error = "Order definitions could not be loaded: %s" % order_catalog.error_message
+		return
 	var store: SaveStore = SaveStoreScript.new()
 	store.configure(save_storage, catalog)
 	session = SessionScript.new()
-	session.configure(catalog, store)
+	session.configure(catalog, store, generator_catalog, order_catalog)
 
 
 func configure_board_dimensions(columns: int, rows: int) -> bool:
@@ -204,6 +231,10 @@ func _session_discard(position: Vector2i) -> Dictionary:
 	return _session_action(session.discard(position, true))
 
 
+func _session_activate(position: Vector2i) -> Dictionary:
+	return _session_action(session.activate_generator(position))
+
+
 func _session_action(result: Dictionary) -> Dictionary:
 	if result.get("status") == "saving":
 		if not _sync_board():
@@ -218,7 +249,6 @@ func _session_action(result: Dictionary) -> Dictionary:
 func _update_save_status() -> void:
 	if session == null or not_saved_label == null:
 		return
-	generator_button.disabled = session.state != "ready" or not _setup_error.is_empty()
 	if session.state == "save_failed":
 		not_saved_label.text = "SAVE FAILED - RETRY OR QUIT"
 	elif session.save_pending:
@@ -229,7 +259,97 @@ func _update_save_status() -> void:
 		not_saved_label.text = "PROGRESS NOT YET AVAILABLE"
 	if session.state in ["ready", "save_failed", "save_retrying"]:
 		goal_label.text = milestones.describe(session.progress_data())
+	_update_order_panel()
 	_update_discard_button()
+
+
+# Shows the active request and the soft-currency balance. The balance is labelled
+# "saved" only when no snapshot is waiting to be confirmed. This runs every frame, so it
+# rebuilds the text only when one of its inputs actually changed.
+func _update_order_panel() -> void:
+	if order_label == null or fulfill_button == null:
+		return
+	var playable: bool = (
+		session != null and order_catalog != null and _setup_error.is_empty()
+		and session.state in ["ready", "save_failed", "save_retrying"]
+	)
+	if not playable:
+		_panel_state = ""
+		order_label.text = "Request unavailable"
+		order_icon.visible = false
+		fulfill_button.disabled = true
+		return
+	_update_marks_bar()
+	var pending: bool = session.state != "ready" or session.save_pending
+	var balance: int = session.balance()
+	var order_id: String = session.active_order_id()
+	if (
+		session.state == _panel_state and pending == _panel_pending
+		and balance == _panel_balance and order_id == _panel_order
+	):
+		return
+	_panel_state = session.state
+	_panel_pending = pending
+	_panel_balance = balance
+	_panel_order = order_id
+	var saved_text: String = "Marks pending" if pending else "Marks saved"
+	if order_id.is_empty():
+		order_label.text = "All requests complete\n%s" % saved_text
+		order_icon.visible = false
+		fulfill_button.disabled = true
+		return
+	var definition: Dictionary = order_catalog.get_definition(order_id)
+	var reward_currency: String = str(definition.get("reward_currency_id", EconomyState.DEFAULT_CURRENCY))
+	order_icon.texture = ItemArtScript.mark_large(reward_currency)
+	order_icon.tooltip_text = EconomyState.display_name(reward_currency)
+	order_icon.visible = order_icon.texture != null
+	order_label.text = "%s: %s\nReward %d %s | %s" % [
+		str(definition.get("requester_role", "Visitor")),
+		_describe_required_items(definition.get("required_items", {})),
+		int(definition.get("reward_amount", 0)),
+		EconomyState.short_name(reward_currency),
+		saved_text
+	]
+	fulfill_button.disabled = session.state != "ready"
+
+
+# Balances are cheap integer reads; the text is rebuilt only when one of them changes.
+func _update_marks_bar() -> void:
+	if mark_labels.is_empty() or session == null:
+		return
+	var bronze: int = session.balance("bronze_marks")
+	var silver: int = session.balance("silver_marks")
+	var gold: int = session.balance("gold_marks")
+	if bronze == _bar_bronze and silver == _bar_silver and gold == _bar_gold:
+		return
+	_bar_bronze = bronze
+	_bar_silver = silver
+	_bar_gold = gold
+	_set_mark_label("bronze_marks", bronze)
+	_set_mark_label("silver_marks", silver)
+	_set_mark_label("gold_marks", gold)
+
+
+# Test and tooling hook: the three tier counts in bar order, e.g. "4 0 0".
+func marks_text() -> String:
+	var parts: Array[String] = []
+	for currency_id: String in EconomyState.KNOWN_CURRENCIES:
+		parts.append((mark_labels[currency_id] as Label).text)
+	return " ".join(parts)
+
+
+# Without the icon file the tier name is shown instead, so a tier is never colour-only.
+func _set_mark_label(currency_id: String, amount: int) -> void:
+	var label: Label = mark_labels[currency_id]
+	var prefix: String = "" if ItemArtScript.mark_icon(currency_id) != null else EconomyState.short_name(currency_id) + " "
+	label.text = "%s%s" % [prefix, EconomyState.compact(amount)]
+
+
+func _describe_required_items(required_items: Dictionary) -> String:
+	var parts: Array[String] = []
+	for item_id: String in required_items:
+		parts.append("%s x%d" % [_cell_text(item_id), int(required_items[item_id])])
+	return ", ".join(parts)
 
 
 func _show_save_failure(details: String) -> void:
@@ -292,8 +412,38 @@ func _build_background() -> void:
 
 
 func _build_controls() -> void:
-	title_label = _new_label("Moonflower Merge", 52, Color("#183c42"), HORIZONTAL_ALIGNMENT_CENTER)
-	add_child(title_label)
+	marks_panel = Panel.new()
+	marks_panel.name = "MarksBar"
+	marks_panel.add_theme_stylebox_override("panel", _panel_style(Color("#fff3dd"), Color("#e9ba5c"), 3))
+	var marks_row: HBoxContainer = HBoxContainer.new()
+	marks_row.name = "MarksRow"
+	marks_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	marks_row.add_theme_constant_override("separation", 36)
+	marks_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marks_panel.add_child(marks_row)
+	marks_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for currency_id: String in EconomyState.KNOWN_CURRENCIES:
+		var slot: HBoxContainer = HBoxContainer.new()
+		slot.add_theme_constant_override("separation", 10)
+		slot.alignment = BoxContainer.ALIGNMENT_CENTER
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var icon: TextureRect = TextureRect.new()
+		icon.texture = ItemArtScript.mark_icon(currency_id)
+		icon.custom_minimum_size = Vector2(54, 54)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.tooltip_text = EconomyState.display_name(currency_id)
+		icon.visible = icon.texture != null
+		slot.add_child(icon)
+		var count: Label = _new_label("0", 40, Color("#183c42"))
+		count.autowrap_mode = TextServer.AUTOWRAP_OFF
+		slot.add_child(count)
+		marks_row.add_child(slot)
+		mark_labels[currency_id] = count
+	add_child(marks_panel)
+	for currency_id: String in EconomyState.KNOWN_CURRENCIES:
+		_set_mark_label(currency_id, 0)
 
 	not_saved_label = _new_label(
 		"TEMPORARY SESSION — PROGRESS IS NOT SAVED",
@@ -321,16 +471,45 @@ func _build_controls() -> void:
 	goal_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	add_child(goal_label)
 
-	generator_button = _new_button("GENERATE SEED", 42)
-	generator_button.pressed.connect(_on_generate_pressed)
-	add_child(generator_button)
+	order_label = _new_label("Request unavailable", 40, Color("#183c42"))
+	order_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var order_panel: Panel = Panel.new()
+	order_panel.name = "OrderPanel"
+	order_panel.add_theme_stylebox_override("panel", _panel_style(Color("#fff3dd"), Color("#c97858"), 3))
+	order_panel.add_child(order_label)
+	order_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	order_label.offset_left = 14.0
+	order_label.offset_right = -6.0
+	order_icon = TextureRect.new()
+	order_icon.name = "RewardIcon"
+	order_icon.custom_minimum_size = Vector2(56, 56)
+	order_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	order_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	order_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	order_icon.visible = false
+	order_panel.add_child(order_icon)
+	order_icon.anchor_left = 1.0
+	order_icon.anchor_right = 1.0
+	order_icon.anchor_top = 0.0
+	order_icon.anchor_bottom = 0.0
+	order_icon.offset_left = -68.0
+	order_icon.offset_right = -12.0
+	order_icon.offset_top = 4.0
+	order_icon.offset_bottom = 60.0
+	add_child(order_panel)
+	order_label = order_panel.get_child(0) as Label
 
-	discard_button = _new_button("DISCARD SELECTED", 42)
+	fulfill_button = _new_button("FULFILL", 42)
+	fulfill_button.disabled = true
+	fulfill_button.pressed.connect(_on_fulfill_pressed)
+	add_child(fulfill_button)
+
+	discard_button = _new_button("DISCARD", 42)
 	discard_button.disabled = true
 	discard_button.pressed.connect(_on_discard_pressed)
 	add_child(discard_button)
 
-	feedback_label = _new_label("Select an item or generate a seed to begin.", 40, Color("#183c42"))
+	feedback_label = _new_label("Tap the generator to grow seeds.", 40, Color("#183c42"))
 	feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	feedback_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var feedback_panel: Panel = Panel.new()
@@ -376,20 +555,23 @@ func _add_cell_button() -> void:
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.focus_mode = Control.FOCUS_NONE
 	cell.clip_text = true
+	cell.expand_icon = true
+	cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cell.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	grid_container.add_child(cell)
 	_cell_buttons.append(cell)
 
 
 func _layout_controls() -> void:
-	if title_label == null or grid_container == null:
+	if marks_panel == null or grid_container == null:
 		return
 	var rows: int = board.height if board != null else 6
 	var columns: int = board.width if board != null else 5
 	var geometry: Dictionary = board_layout.calculate(size, columns, rows)
-	_set_control_rect(title_label, geometry["title"])
+	_set_control_rect(marks_panel, geometry["marks"])
 	_set_control_rect(not_saved_label.get_parent() as Control, geometry["status"])
 	_set_control_rect(goal_label, geometry["goal"])
-	_set_control_rect(generator_button, geometry["generator"])
+	_set_control_rect(order_label.get_parent() as Control, geometry["order"])
 	_grid_rect = geometry["grid"]
 	_tile_size = float(geometry["cell_size"])
 	_set_control_rect(grid_container, _grid_rect)
@@ -400,6 +582,7 @@ func _layout_controls() -> void:
 	for cell: Button in _cell_buttons:
 		cell.custom_minimum_size = Vector2(_tile_size, _tile_size)
 	_set_control_rect(discard_button, geometry["discard"])
+	_set_control_rect(fulfill_button, geometry["fulfill"])
 	_set_control_rect(feedback_label.get_parent() as Control, geometry["feedback"])
 
 
@@ -418,10 +601,16 @@ func _refresh_grid() -> void:
 				continue
 			var item_id: String = board.get_item_at(x, y)
 			var cell: Button = _cell_buttons[index]
-			cell.text = _cell_text(item_id)
-			var background: Color = _cell_color(item_id)
+			var texture: Texture2D = ItemArtScript.item_texture(item_id) if not item_id.is_empty() else null
+			cell.icon = texture
+			cell.text = "" if texture != null else _cell_text(item_id)
+			cell.tooltip_text = _cell_text(item_id)
+			var background: Color = _cell_color(item_id) if texture == null else Color("#fffaf0")
 			var border_color: Color = Color("#315e54")
 			var border_width: int = 2
+			if catalog != null and catalog.is_generator(item_id):
+				border_color = Color("#1f5f6b")
+				border_width = 5
 			if board_input != null and board_input.selected_position == Vector2i(x, y):
 				border_color = Color("#34224d")
 				border_width = 6
@@ -448,6 +637,8 @@ func _cell_text(item_id: String) -> String:
 			return "Sprout"
 		"moonflower_bloom":
 			return "Bloom"
+		"moonflower_generator":
+			return "Gen"
 		_:
 			return ""
 
@@ -460,6 +651,8 @@ func _cell_color(item_id: String) -> Color:
 			return Color("#b8e3c2")
 		"moonflower_bloom":
 			return Color("#e6c6ef")
+		"moonflower_generator":
+			return Color("#a8dce6")
 		_:
 			return Color("#fffaf0")
 
@@ -475,6 +668,10 @@ func _update_discard_button() -> void:
 			board_input.selected_position.x,
 			board_input.selected_position.y
 		).is_empty()
+		or catalog.is_generator(board.get_item_at(
+			board_input.selected_position.x,
+			board_input.selected_position.y
+		))
 	)
 
 
@@ -499,18 +696,50 @@ func _handle_action_result(result: Dictionary) -> void:
 			feedback.report_board_full(message)
 		"moved", "generated", "discarded":
 			feedback.report_message(message)
+		"fulfilled":
+			feedback.report_fulfilled(message)
+		"missing_items":
+			feedback.report_request_blocked(_describe_missing(result.get("missing", {})))
+		"already_completed":
+			feedback.report_message(message)
 		"cancelled":
 			feedback.report_message("Drag cancelled — item remains in its source cell.")
 		"discard_cancelled":
 			feedback.report_message("Discard cancelled — item remains on the board.")
 	_refresh_grid()
+	_update_order_panel()
 
 
-func _on_generate_pressed() -> void:
-	if rules == null:
+func _describe_missing(missing: Dictionary) -> String:
+	var parts: Array[String] = []
+	for item_id: String in missing:
+		parts.append("%d more %s" % [int(missing[item_id]), _cell_text(item_id)])
+	return "Request needs %s." % ", ".join(parts) if not parts.is_empty() else "Request not ready."
+
+
+# Taps the board's generator, exactly as a pointer tap on its cell does.
+func activate_generator() -> Dictionary:
+	if session == null or rules == null:
 		feedback.report_rejection("The Moonflower catalog is unavailable.")
+		return {"status": "rejected", "message": "The Moonflower catalog is unavailable."}
+	var result: Dictionary = _session_action(session.activate_generator())
+	_handle_action_result(result)
+	return result
+
+
+func is_generator_enabled() -> bool:
+	return session != null and session.state == "ready" and _setup_error.is_empty()
+
+
+func _on_fulfill_pressed() -> void:
+	if session == null:
+		feedback.report_rejection("The request is unavailable.")
 		return
-	_handle_action_result(_session_action(session.generate_seed()))
+	var active_order_id: String = session.active_order_id()
+	if active_order_id.is_empty():
+		feedback.report_message("All requests are complete.")
+		return
+	_handle_action_result(_session_action(session.fulfill_order(active_order_id, true)))
 
 
 func _on_discard_pressed() -> void:
@@ -535,7 +764,7 @@ func _on_feedback_changed(kind: String, message: String, _revision: int) -> void
 		return
 	feedback_label.text = message
 	match kind:
-		"merge":
+		"merge", "fulfilled":
 			feedback_label.add_theme_color_override("font_color", Color("#4b235d"))
 			_pulse_feedback()
 		"rejected", "board_full":

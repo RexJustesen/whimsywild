@@ -2,19 +2,17 @@ extends RefCounted
 class_name ItemCatalog
 
 const DEFAULT_DATA_PATH: String = "res://data/moonflower_items.json"
-const EXPECTED_IDS: Array[String] = [
-	"moonflower_seed",
-	"moonflower_sprout",
-	"moonflower_bloom"
-]
+const KIND_ITEM: String = "item"
+const KIND_GENERATOR: String = "generator"
+const MAX_TIER: int = 1000
 
 var error_message: String = ""
 var _definitions_by_id: Dictionary = {}
+var _definition_order: Array[String] = []
 
 
 func load_from_file(path: String = DEFAULT_DATA_PATH) -> bool:
-	_definitions_by_id.clear()
-	error_message = ""
+	_clear()
 	if not FileAccess.file_exists(path):
 		return _reject("Item definition file does not exist: %s" % path)
 
@@ -38,19 +36,15 @@ func load_from_file(path: String = DEFAULT_DATA_PATH) -> bool:
 
 
 func load_definitions(raw_definitions: Variant) -> bool:
-	_definitions_by_id.clear()
-	error_message = ""
+	_clear()
 	if typeof(raw_definitions) != TYPE_ARRAY:
 		return _reject("Item definitions must be a JSON array.")
-	if raw_definitions.size() != EXPECTED_IDS.size():
-		return _reject(
-			"Expected exactly %d Moonflower item definitions; received %d."
-			% [EXPECTED_IDS.size(), raw_definitions.size()]
-		)
+	var raw_list: Array = raw_definitions
+	if raw_list.is_empty():
+		return _reject("At least one item definition is required.")
 
-	var definitions_by_tier: Dictionary = {}
-	for index: int in range(raw_definitions.size()):
-		var raw_definition: Variant = raw_definitions[index]
+	for index: int in range(raw_list.size()):
+		var raw_definition: Variant = raw_list[index]
 		if typeof(raw_definition) != TYPE_DICTIONARY:
 			return _reject("Item definition %d must be an object." % index)
 		var definition: Dictionary = raw_definition
@@ -62,8 +56,6 @@ func load_definitions(raw_definitions: Variant) -> bool:
 		if typeof(id_value) != TYPE_STRING or str(id_value).strip_edges().is_empty():
 			return _reject("Item definition %d must have a non-empty string ID." % index)
 		var item_id: String = str(id_value)
-		if not EXPECTED_IDS.has(item_id):
-			return _reject("Item definition uses unknown stable ID '%s'." % item_id)
 		if _definitions_by_id.has(item_id):
 			return _reject("Duplicate item ID '%s'." % item_id)
 
@@ -77,65 +69,38 @@ func load_definitions(raw_definitions: Variant) -> bool:
 		var tier_number: float = float(tier_value)
 		if not is_finite(tier_number) or tier_number != floor(tier_number) or tier_number < 1.0:
 			return _reject("Item '%s' must have a positive integer tier." % item_id)
-		if tier_number > float(EXPECTED_IDS.size()):
+		if tier_number > float(MAX_TIER):
 			return _reject("Item '%s' has an unexpected tier %s." % [item_id, str(tier_value)])
-		var tier: int = int(tier_value)
-		if definitions_by_tier.has(tier):
-			return _reject("Duplicate item tier %d." % tier)
 
 		var next_id_value: Variant = definition["next_id"]
 		if next_id_value != null and (
 			typeof(next_id_value) != TYPE_STRING or str(next_id_value).strip_edges().is_empty()
 		):
 			return _reject("Item '%s' next_id must be a stable ID or null." % item_id)
+		if next_id_value != null and str(next_id_value) == item_id:
+			return _reject("Item '%s' cannot be its own next item." % item_id)
 
-		var clean_definition: Dictionary = {
+		var kind: String = KIND_ITEM
+		if definition.has("kind"):
+			var kind_value: Variant = definition["kind"]
+			if typeof(kind_value) != TYPE_STRING or not [KIND_ITEM, KIND_GENERATOR].has(str(kind_value)):
+				return _reject("Item '%s' has an unsupported kind." % item_id)
+			kind = str(kind_value)
+		if kind == KIND_GENERATOR and next_id_value != null:
+			return _reject("Generator item '%s' cannot have a next_id." % item_id)
+
+		_definitions_by_id[item_id] = {
 			"id": item_id,
 			"display_name": str(display_name_value),
-			"tier": tier,
-			"next_id": next_id_value
+			"tier": int(tier_number),
+			"next_id": next_id_value,
+			"kind": kind
 		}
-		_definitions_by_id[item_id] = clean_definition
-		definitions_by_tier[tier] = item_id
+		_definition_order.append(item_id)
 
-	for expected_id: String in EXPECTED_IDS:
-		if not _definitions_by_id.has(expected_id):
-			return _reject("Missing required Moonflower tier '%s'." % expected_id)
-
-	for item_id: String in EXPECTED_IDS:
-		var definition: Dictionary = _definitions_by_id[item_id]
-		var next_id_value: Variant = definition["next_id"]
-		if next_id_value != null and not _definitions_by_id.has(str(next_id_value)):
-			return _reject("Item '%s' references unknown next_id '%s'." % [item_id, str(next_id_value)])
-
-	var visited_ids: Dictionary = {}
-	var current_id: String = EXPECTED_IDS[0]
-	while not current_id.is_empty():
-		if visited_ids.has(current_id):
-			return _reject("Moonflower chain contains a cycle at '%s'." % current_id)
-		visited_ids[current_id] = true
-		var current_definition: Dictionary = _definitions_by_id[current_id]
-		var following_id: Variant = current_definition["next_id"]
-		if following_id == null:
-			break
-		current_id = str(following_id)
-
-	if visited_ids.size() != EXPECTED_IDS.size() or current_id != EXPECTED_IDS[EXPECTED_IDS.size() - 1]:
-		return _reject("Moonflower definitions must form one complete seed-to-bloom chain.")
-
-	for tier_index: int in range(EXPECTED_IDS.size()):
-		var expected_id: String = EXPECTED_IDS[tier_index]
-		var definition: Dictionary = _definitions_by_id[expected_id]
-		var expected_next_id: Variant = null
-		if tier_index < EXPECTED_IDS.size() - 1:
-			expected_next_id = EXPECTED_IDS[tier_index + 1]
-		if int(definition["tier"]) != tier_index + 1:
-			return _reject("Item '%s' must have tier %d." % [expected_id, tier_index + 1])
-		if definition["next_id"] != expected_next_id:
-			return _reject("Item '%s' has an invalid next_id for the Moonflower chain." % expected_id)
-		if definitions_by_tier.get(tier_index + 1, "") != expected_id:
-			return _reject("Moonflower tier %d must be '%s'." % [tier_index + 1, expected_id])
-
+	var chain_error: String = _validate_chains()
+	if not chain_error.is_empty():
+		return _reject(chain_error)
 	error_message = ""
 	return true
 
@@ -152,13 +117,71 @@ func get_definition(item_id: String) -> Dictionary:
 
 func get_all_definitions() -> Array[Dictionary]:
 	var definitions: Array[Dictionary] = []
-	for item_id: String in EXPECTED_IDS:
-		if _definitions_by_id.has(item_id):
-			definitions.append(_definitions_by_id[item_id].duplicate(true))
+	for item_id: String in _definition_order:
+		definitions.append(_definitions_by_id[item_id].duplicate(true))
 	return definitions
 
 
-func _reject(message: String) -> bool:
+func is_generator(item_id: String) -> bool:
+	return _definitions_by_id.has(item_id) and _definitions_by_id[item_id]["kind"] == KIND_GENERATOR
+
+
+func next_item_id(item_id: String) -> String:
+	if not _definitions_by_id.has(item_id):
+		return ""
+	var next_value: Variant = _definitions_by_id[item_id]["next_id"]
+	return "" if next_value == null else str(next_value)
+
+
+func can_merge(item_id: String) -> bool:
+	return not is_generator(item_id) and not next_item_id(item_id).is_empty()
+
+
+func _validate_chains() -> String:
+	var predecessors: Dictionary = {}
+	for item_id: String in _definition_order:
+		var next_value: Variant = _definitions_by_id[item_id]["next_id"]
+		if next_value == null:
+			continue
+		var next_id: String = str(next_value)
+		if not _definitions_by_id.has(next_id):
+			return "Item '%s' references unknown next_id '%s'." % [item_id, next_id]
+		if is_generator(next_id):
+			return "Item '%s' cannot advance into generator '%s'." % [item_id, next_id]
+		if predecessors.has(next_id):
+			return "Items '%s' and '%s' both advance into '%s'." % [predecessors[next_id], item_id, next_id]
+		predecessors[next_id] = item_id
+
+	var visited: Dictionary = {}
+	for item_id: String in _definition_order:
+		if is_generator(item_id) or predecessors.has(item_id):
+			continue
+		var expected_tier: int = 1
+		var current_id: String = item_id
+		while not current_id.is_empty():
+			if visited.has(current_id):
+				return "Item chain contains a cycle at '%s'." % current_id
+			visited[current_id] = true
+			var current: Dictionary = _definitions_by_id[current_id]
+			if int(current["tier"]) != expected_tier:
+				return "Item '%s' must have tier %d in its chain." % [current_id, expected_tier]
+			expected_tier += 1
+			var following: Variant = current["next_id"]
+			current_id = "" if following == null else str(following)
+
+	for item_id: String in _definition_order:
+		if not is_generator(item_id) and not visited.has(item_id):
+			return "Item '%s' is part of a cycle or unreachable chain." % item_id
+	return ""
+
+
+func _clear() -> void:
 	_definitions_by_id.clear()
+	_definition_order.clear()
+	error_message = ""
+
+
+func _reject(message: String) -> bool:
+	_clear()
 	error_message = message
 	return false

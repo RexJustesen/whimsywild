@@ -31,8 +31,215 @@ func run() -> Dictionary:
 	_test_recovery_selection_preserves_before_ready(failures)
 	tests_run += 1
 	_test_fresh_start_is_explicit_and_never_uses_real_storage(failures)
+	tests_run += 1
+	_test_failed_snapshot_construction_leaves_all_state_untouched(failures)
+	tests_run += 1
+	_test_rejected_actions_leave_every_state_untouched(failures)
+	tests_run += 1
+	_test_generator_state_survives_failed_write_retry_and_reopen(failures)
+	tests_run += 1
+	_test_format_one_save_migrates_and_plays_on(failures)
 	FIXTURES_SCRIPT.cleanup_created_storages()
 	return {"tests_run": tests_run, "failures": failures}
+
+
+class FailingCreate extends SaveSnapshot:
+	func create(
+		_generation: int,
+		_board_data: Dictionary,
+		_progress_data: Dictionary,
+		_generator_data: Dictionary,
+		_order_data: Dictionary,
+		_economy_data: Dictionary,
+		_catalog: ItemCatalog
+	) -> Dictionary:
+		return {"ok": false, "snapshot": {}, "error": "Injected snapshot construction failure."}
+
+
+class LegacyWriter extends SaveSnapshot:
+	func legacy_snapshot(generation: int, board: Dictionary, progress: Dictionary) -> Dictionary:
+		var payload: Dictionary = {
+			"format_version": 1,
+			"generation": generation,
+			"board": board,
+			"progress": progress
+		}
+		var snapshot: Dictionary = payload.duplicate(true)
+		snapshot["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
+		return snapshot
+
+
+func _state_of(session: Variant) -> Dictionary:
+	return {
+		"board": session.call("board_data"),
+		"progress": session.call("progress_data"),
+		"generator": session.call("generator_data"),
+		"orders": session.call("order_data"),
+		"economy": session.call("economy_data")
+	}
+
+
+func _test_failed_snapshot_construction_leaves_all_state_untouched(failures: Array[String]) -> void:
+	var context: Dictionary = _ready_context("snapshot_failure", failures)
+	if context.is_empty():
+		return
+	var session: Variant = context["session"]
+	session.call("generate_seed")
+	_process_and_wait(session)
+	var before: Dictionary = _state_of(session)
+	var good_service: Variant = session.get("_snapshot_service")
+	session.set("_snapshot_service", FailingCreate.new())
+	var result: Dictionary = session.call("generate_seed")
+	var moved: Dictionary = session.call("drop", Vector2i(1, 0), Vector2i(2, 0))
+	session.set("_snapshot_service", good_service)
+	if result.get("status") != "invalid" or moved.get("status") != "invalid":
+		failures.append("session staging: a snapshot construction failure must reject the action.")
+	if _state_of(session) != before or session.get("pending_count") != 0:
+		failures.append("session staging: live state must not change before its snapshot exists.")
+	if session.get("_reserved_slots") != 0:
+		failures.append("session staging: a failed action must release its reserved queue slot.")
+	var recovered: Dictionary = session.call("generate_seed")
+	if recovered.get("status") != "saving" or session.get("pending_count") != 1:
+		failures.append("session staging: play must continue normally after a construction failure.")
+
+
+func _test_rejected_actions_leave_every_state_untouched(failures: Array[String]) -> void:
+	var context: Dictionary = _ready_context("rejected_actions", failures, 3, 3)
+	if context.is_empty():
+		return
+	var session: Variant = context["session"]
+	for _index: int in range(8):
+		if session.call("generate_seed").get("status") != "saving":
+			failures.append("rejected actions: could not fill the small board.")
+			return
+	var before: Dictionary = _state_of(session)
+	var pending: int = int(session.get("pending_count"))
+	var rejected: Array[Dictionary] = [
+		session.call("generate_seed"),
+		session.call("activate_generator", Vector2i(2, 2)),
+		session.call("drop", Vector2i(0, 0), Vector2i(1, 0)),
+		session.call("drop", Vector2i(1, 0), Vector2i(1, 0)),
+		session.call("drop", Vector2i(1, 0), Vector2i(9, 9)),
+		session.call("discard", Vector2i(0, 0), true),
+		session.call("discard", Vector2i(1, 0), false),
+		session.call("fulfill_order", "moonflower_first_request", true),
+		session.call("fulfill_order", "no_such_order", true)
+	]
+	var expected: Array[String] = [
+		"board_full", "rejected", "rejected", "cancelled", "rejected",
+		"rejected", "cancelled", "missing_items", "rejected"
+	]
+	for index: int in range(rejected.size()):
+		if rejected[index].get("status") != expected[index]:
+			failures.append("rejected actions: case %d returned '%s', expected '%s'." % [index, rejected[index].get("status"), expected[index]])
+	if _state_of(session) != before or session.get("pending_count") != pending or session.get("_reserved_slots") != 0:
+		failures.append("rejected actions: rejected actions must not change state or queue snapshots.")
+
+
+func _latest_candidate_id(session: Variant) -> String:
+	var best_id: String = ""
+	var best_generation: int = -1
+	for candidate: Dictionary in session.get("candidates"):
+		var generation: int = int(candidate["snapshot"]["generation"])
+		if generation > best_generation:
+			best_generation = generation
+			best_id = str(candidate["id"])
+	return best_id
+
+
+func _test_generator_state_survives_failed_write_retry_and_reopen(failures: Array[String]) -> void:
+	var context: Dictionary = _ready_context("generator_reopen", failures)
+	if context.is_empty():
+		return
+	var session: Variant = context["session"]
+	session.call("generate_seed")
+	_process_and_wait(session)
+	var moved: Dictionary = session.call("drop", Vector2i(0, 0), Vector2i(0, 1))
+	if moved.get("status") != "saving":
+		failures.append("generator reopen: the generator could not be moved.")
+		return
+	context["storage"].call("fail_next", "write")
+	var failed: Dictionary = _process_and_wait(session)
+	if bool(failed.get("ok", true)) or session.get("state") != "save_failed":
+		failures.append("generator reopen: the injected write failure was not reported.")
+		return
+	if not bool(session.call("retry_save")):
+		failures.append("generator reopen: the failed generator snapshot could not be retried.")
+		return
+	for _attempt: int in range(200):
+		var step: Dictionary = _process_and_wait(session)
+		if session.get("pending_count") == 0 or not bool(step.get("ok", false)):
+			break
+	var expected: Dictionary = _state_of(session)
+	session.call("finish_writer")
+	var reopened: Variant = (load(SESSION_PATH) as Script).new()
+	reopened.call("configure", context["catalog"], context["store"])
+	var loaded: Dictionary = reopened.call("load_game")
+	if loaded.get("status") == "recovery_choice":
+		reopened.call("choose_candidate", _latest_candidate_id(reopened))
+	if reopened.get("state") != "ready" or _state_of(reopened) != expected:
+		failures.append("generator reopen: the generator, its cell, and the seeds must restore exactly.")
+		return
+	if reopened.call("board_data")["cells"].filter(func(cell: Dictionary) -> bool: return cell["item_id"] == "moonflower_generator")[0]["y"] != 1:
+		failures.append("generator reopen: the generator must reopen in the cell it was moved to.")
+	var activated: Dictionary = reopened.call("generate_seed")
+	if activated.get("status") != "saving":
+		failures.append("generator reopen: the restored generator must still work.")
+	reopened.call("finish_writer")
+
+
+func _test_format_one_save_migrates_and_plays_on(failures: Array[String]) -> void:
+	var context: Dictionary = _context("session_format_one", failures)
+	if context.is_empty():
+		return
+	var writer: LegacyWriter = LegacyWriter.new()
+	var board: Dictionary = {"width": 5, "height": 6, "cells": [
+		{"x": 0, "y": 0, "item_id": "moonflower_sprout"},
+		{"x": 1, "y": 0, "item_id": "moonflower_seed"}
+	]}
+	var progress: Dictionary = {"milestone_completion": [true, true, false], "badge_awarded": false}
+	var legacy: Dictionary = writer.legacy_snapshot(6, board, progress)
+	var slot_write: Dictionary = context["storage"].call(
+		"write_bytes", "slot_a.json", writer.to_json(legacy).to_utf8_buffer(), "write"
+	)
+	var commit: Dictionary = context["store"].call("_create_commit", 6, "slot_a.json", legacy["integrity"]["digest"])
+	var commit_write: Dictionary = context["storage"].call(
+		"write_bytes", "commit_a.json", JSON.stringify(commit, "", true).to_utf8_buffer(), "commit"
+	)
+	if not bool(slot_write.get("ok", false)) or not bool(commit_write.get("ok", false)):
+		failures.append("session format 1: could not seed the stored format 1 files.")
+		return
+	var session: Variant = context["session"]
+	var loaded: Dictionary = session.call("load_game")
+	if loaded.get("status") != "ready" or session.get("state") != "ready":
+		failures.append("session format 1: a committed format 1 save must load without a prompt: %s" % str(loaded))
+		return
+	var restored: Dictionary = _state_of(session)
+	if (
+		restored["progress"] != progress
+		or restored["economy"] != FIXTURES_SCRIPT.initial_economy()
+		or restored["orders"] != FIXTURES_SCRIPT.initial_orders()
+		or restored["generator"] != FIXTURES_SCRIPT.active_generator()
+		or restored["board"]["cells"].size() != 3
+		or session.call("board_data")["cells"].filter(func(cell: Dictionary) -> bool: return cell["item_id"] == "moonflower_generator")[0]["x"] != 2
+	):
+		failures.append("session format 1: items and progress must be kept and only the documented defaults added: %s" % str(restored))
+	var played: Dictionary = session.call("generate_seed")
+	if played.get("status") != "saving" or int(played.get("generation", -1)) != 7:
+		failures.append("session format 1: play must continue and save as the next generation: %s" % str(played))
+		return
+	if not bool(_process_and_wait(session).get("ok", false)):
+		failures.append("session format 1: the first format 2 save failed.")
+		return
+	session.call("finish_writer")
+	var reopened: Variant = (load(SESSION_PATH) as Script).new()
+	reopened.call("configure", context["catalog"], context["store"])
+	var reloaded: Dictionary = reopened.call("load_game")
+	if reloaded.get("status") == "recovery_choice":
+		reopened.call("choose_candidate", _latest_candidate_id(reopened))
+	if reopened.get("state") != "ready" or reopened.call("board_data")["cells"].size() != 4:
+		failures.append("session format 1: the upgraded save must reopen with its new seed.")
+	reopened.call("finish_writer")
 
 
 func _test_failed_initial_save_blocks_play_until_retry(failures: Array[String]) -> void:

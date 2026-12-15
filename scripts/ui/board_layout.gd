@@ -16,12 +16,13 @@ func calculate(viewport_size: Vector2, columns: int, rows: int) -> Dictionary:
 	var grid_height: float = float(rows) * cell_size + float(rows - 1) * TILE_GAP * scale
 	var grid_top: float = 328.0 * scale + (720.0 * scale - grid_height) * 0.5
 	return {
-		"title": Rect2(left + 32.0 * scale, 16.0 * scale, 656.0 * scale, 64.0 * scale),
-		"status": Rect2(left + 28.0 * scale, 86.0 * scale, 664.0 * scale, 62.0 * scale),
-		"goal": Rect2(left + 28.0 * scale, 156.0 * scale, 664.0 * scale, 54.0 * scale),
-		"generator": Rect2(left + 56.0 * scale, 220.0 * scale, 608.0 * scale, 96.0 * scale),
+		"marks": Rect2(left + 14.0 * scale, 6.0 * scale, 692.0 * scale, 66.0 * scale),
+		"status": Rect2(left + 28.0 * scale, 78.0 * scale, 664.0 * scale, 60.0 * scale),
+		"goal": Rect2(left + 28.0 * scale, 140.0 * scale, 664.0 * scale, 62.0 * scale),
+		"order": Rect2(left + 28.0 * scale, 206.0 * scale, 664.0 * scale, 120.0 * scale),
 		"grid": Rect2((viewport_size.x - grid_width) * 0.5, grid_top, grid_width, grid_height),
-		"discard": Rect2(left + 56.0 * scale, 1050.0 * scale, 608.0 * scale, 96.0 * scale),
+		"discard": Rect2(left + 28.0 * scale, 1050.0 * scale, 324.0 * scale, 96.0 * scale),
+		"fulfill": Rect2(left + 368.0 * scale, 1050.0 * scale, 324.0 * scale, 96.0 * scale),
 		"feedback": Rect2(left + 32.0 * scale, 1154.0 * scale, 656.0 * scale, 122.0 * scale),
 		"cell_size": cell_size,
 		"cell_gap": TILE_GAP * scale

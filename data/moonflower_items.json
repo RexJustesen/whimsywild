@@ -16,5 +16,12 @@
     "display_name": "Moonflower Bloom",
     "tier": 3,
     "next_id": null
+  },
+  {
+    "id": "moonflower_generator",
+    "display_name": "Moonflower Generator",
+    "tier": 1,
+    "next_id": null,
+    "kind": "generator"
   }
 ]

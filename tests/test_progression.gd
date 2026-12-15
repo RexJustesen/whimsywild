@@ -28,18 +28,18 @@ func run() -> Dictionary:
 		var repeated_seed: Dictionary = session.generate_seed()
 		if not repeated_seed.get("action", {}).get("milestones_completed", []).is_empty():
 			failures.append("progression: generating another seed repeated the first milestone.")
-		session.drop(Vector2i(0, 0), Vector2i(1, 0))
+		session.drop(Vector2i(1, 0), Vector2i(2, 0))
 		_expect_progress(session, [true, true, false], false, failures)
 		session.generate_seed()
 		session.generate_seed()
-		var repeated_merge: Dictionary = session.drop(Vector2i(0, 0), Vector2i(2, 0))
+		var repeated_merge: Dictionary = session.drop(Vector2i(1, 0), Vector2i(3, 0))
 		if not repeated_merge.get("action", {}).get("milestones_completed", []).is_empty():
 			failures.append("progression: another seed merge repeated its milestone.")
-		var bloom: Dictionary = session.drop(Vector2i(1, 0), Vector2i(2, 0))
+		var bloom: Dictionary = session.drop(Vector2i(2, 0), Vector2i(3, 0))
 		if not bool(bloom.get("action", {}).get("badge_awarded", false)):
 			failures.append("progression: final merge did not signal the badge award.")
 		_expect_progress(session, [true, true, true], true, failures)
-		session.discard(Vector2i(2, 0), true)
+		session.discard(Vector2i(3, 0), true)
 		_expect_progress(session, [true, true, true], true, failures)
 		if not _drain(session):
 			failures.append("progression: action snapshots did not save.")
@@ -49,7 +49,8 @@ func run() -> Dictionary:
 			var loaded: Dictionary = reopened.load_game()
 			if loaded.get("status") == "recovery_choice":
 				for candidate: Dictionary in reopened.candidates:
-					if candidate["snapshot"]["progress"]["badge_awarded"] and candidate["snapshot"]["board"]["cells"].is_empty():
+					var cells: Array = candidate["snapshot"]["board"]["cells"]
+					if candidate["snapshot"]["progress"]["badge_awarded"] and cells.size() == 1:
 						reopened.choose_candidate(str(candidate["id"]))
 						break
 			if reopened.state != "ready" or reopened.progress_data().get("badge_awarded") != true:

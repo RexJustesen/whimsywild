@@ -3,7 +3,6 @@ class_name BoardRules
 
 const BoardStateScript = preload("res://scripts/game/board_state.gd")
 const ItemCatalogScript = preload("res://scripts/game/item_catalog.gd")
-const SEED_ID: String = "moonflower_seed"
 
 var catalog: ItemCatalog
 var board: BoardState
@@ -14,21 +13,28 @@ func _init(item_catalog: ItemCatalog, board_state: BoardState = null) -> void:
 	board = board_state if board_state != null else BoardStateScript.new()
 
 
-func generate_seed() -> Dictionary:
+func has_empty_cell() -> bool:
+	return board != null and board.first_empty_position() != Vector2i(-1, -1)
+
+
+# Places one item in the first empty cell in row-major order.
+func produce_item(item_id: String) -> Dictionary:
 	if catalog == null or board == null:
 		return _result("rejected", "The board is not ready.")
-	for y: int in range(board.height):
-		for x: int in range(board.width):
-			if board.get_item_at(x, y).is_empty():
-				if not board.set_item_at(x, y, SEED_ID, catalog):
-					return _result("rejected", board.error_message)
-				return _result(
-					"generated",
-					"Moonflower seed generated at row %d, column %d." % [y + 1, x + 1],
-					Vector2i(x, y),
-					SEED_ID
-				)
-	return _result("board_full", "Merge or discard an item.")
+	if not catalog.has_item(item_id) or catalog.is_generator(item_id):
+		return _result("rejected", "Unknown or non-producible item '%s'." % item_id)
+	var target: Vector2i = board.first_empty_position()
+	if target == Vector2i(-1, -1):
+		return _result("board_full", "Merge or discard an item.")
+	if not board.set_item_at(target.x, target.y, item_id, catalog):
+		return _result("rejected", board.error_message)
+	var display_name: String = str(catalog.get_definition(item_id).get("display_name", item_id))
+	return _result(
+		"generated",
+		"%s generated at row %d, column %d." % [display_name, target.y + 1, target.x + 1],
+		target,
+		item_id
+	)
 
 
 func drop(source: Vector2i, target: Vector2i) -> Dictionary:
@@ -52,11 +58,9 @@ func drop(source: Vector2i, target: Vector2i) -> Dictionary:
 
 	if source_id != target_id:
 		return _result("rejected", "Items do not match.")
-	var definition: Dictionary = catalog.get_definition(source_id)
-	var next_id_value: Variant = definition.get("next_id")
-	if next_id_value == null:
-		return _result("rejected", "Final-tier blooms cannot merge.")
-	var merged_id: String = str(next_id_value)
+	if not catalog.can_merge(source_id):
+		return _result("rejected", "This item is at its final tier and cannot merge.")
+	var merged_id: String = catalog.next_item_id(source_id)
 	if not _apply_cells(source, target, merged_id):
 		return _result("rejected", board.error_message)
 	var merged_definition: Dictionary = catalog.get_definition(merged_id)
@@ -77,6 +81,8 @@ func discard(position: Vector2i) -> Dictionary:
 	var item_id: String = board.get_item_at(position.x, position.y)
 	if item_id.is_empty():
 		return _result("rejected", "Select an occupied cell before discarding.")
+	if catalog.is_generator(item_id):
+		return _result("rejected", "The generator cannot be discarded.")
 	if not _apply_cells(position, position, ""):
 		return _result("rejected", board.error_message)
 	return _result("discarded", "Item discarded.", position, item_id)

@@ -38,11 +38,47 @@ func run() -> Dictionary:
 	_test_physical_mouse_after_touch_is_not_suppressed(input_script, rules_script, board_script, catalog_script, failures)
 	tests_run += 1
 	_test_emulated_touch_does_not_duplicate_mouse(input_script, rules_script, board_script, catalog_script, failures)
+	tests_run += 1
+	_test_tapping_a_generator_activates_it_only_when_wired(input_script, rules_script, board_script, catalog_script, failures)
 
 	return {
 		"tests_run": tests_run,
 		"failures": failures
 	}
+
+
+func _test_tapping_a_generator_activates_it_only_when_wired(
+	input_script: Script, rules_script: Script, board_script: Script, catalog_script: Script, failures: Array[String]
+) -> void:
+	var input: Variant = _new_input(input_script, rules_script, board_script, catalog_script, failures, "generator tap")
+	if input == null:
+		return
+	var board: Variant = input.get("rules").get("board")
+	var catalog: Variant = (load(CATALOG_PATH) as Script).new()
+	catalog.call("load_from_file")
+	board.call("set_item_at", 0, 0, "moonflower_generator", catalog)
+	board.call("set_item_at", 3, 0, "moonflower_seed", catalog)
+	input.call("begin_drag", Vector2i(0, 0))
+	var unwired: Dictionary = input.call("release_drag", Vector2i(0, 0))
+	if unwired.get("status") != "cancelled":
+		failures.append("generator tap: without an activation handler a tap must simply cancel.")
+	var activations: Array[Vector2i] = []
+	input.set("activate_action", func(position: Vector2i) -> Dictionary:
+		activations.append(position)
+		return {"status": "generated", "position": position, "item_id": "moonflower_seed", "message": ""}
+	)
+	input.call("begin_drag", Vector2i(0, 0))
+	var tapped: Dictionary = input.call("release_drag", Vector2i(0, 0))
+	if tapped.get("status") != "generated" or activations != [Vector2i(0, 0)]:
+		failures.append("generator tap: tapping the generator must call the activation handler once with its cell.")
+	input.call("begin_drag", Vector2i(3, 0))
+	var seed_tap: Dictionary = input.call("release_drag", Vector2i(3, 0))
+	if seed_tap.get("status") != "cancelled" or activations.size() != 1:
+		failures.append("generator tap: tapping an ordinary item must never activate anything.")
+	input.call("begin_drag", Vector2i(0, 0))
+	var dragged: Dictionary = input.call("release_drag", Vector2i(1, 0))
+	if dragged.get("status") != "moved" or activations.size() != 1 or board.call("get_item_at", 1, 0) != "moonflower_generator":
+		failures.append("generator tap: dragging the generator must move it without activating it.")
 
 
 func _test_selection_requires_an_occupied_cell(

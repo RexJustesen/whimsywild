@@ -43,6 +43,54 @@ static func initial_progress() -> Dictionary:
 	}
 
 
+# A generator that has not been placed, so boards in persistence tests may be empty.
+static func inactive_generator() -> Dictionary:
+	return {
+		"generator_id": "moonflower_generator",
+		"level": 1,
+		"remaining_cooldown_seconds": 0,
+		"active": false
+	}
+
+
+static func active_generator() -> Dictionary:
+	var generator: Dictionary = inactive_generator()
+	generator["active"] = true
+	return generator
+
+
+static func initial_orders() -> Dictionary:
+	return {"active_order_id": "moonflower_first_request", "completed_order_ids": []}
+
+
+static func initial_economy() -> Dictionary:
+	return {"balances": {"bronze_marks": 0, "silver_marks": 0, "gold_marks": 0}}
+
+
+# Builds a validated format 2 snapshot; omitted state defaults to the initial values.
+static func create_snapshot(
+	service: Variant,
+	catalog: Variant,
+	generation: int,
+	board: Dictionary,
+	progress: Variant = null,
+	generator: Variant = null,
+	orders: Variant = null,
+	economy: Variant = null
+) -> Dictionary:
+	var result: Dictionary = service.call(
+		"create",
+		generation,
+		board,
+		initial_progress() if progress == null else progress,
+		inactive_generator() if generator == null else generator,
+		initial_orders() if orders == null else orders,
+		initial_economy() if economy == null else economy,
+		catalog
+	)
+	return result.get("snapshot", {})
+
+
 static func create_isolated_storage(label: String) -> IsolatedStorage:
 	var storage: IsolatedStorage = IsolatedStorage.new()
 	_created_storages.append(storage)

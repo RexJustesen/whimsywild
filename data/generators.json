@@ -1,0 +1,11 @@
+[
+  {
+    "id": "moonflower_generator",
+    "display_name": "Moonflower Generator",
+    "level": 1,
+    "board_item_id": "moonflower_generator",
+    "output_item_id": "moonflower_seed",
+    "activation_cost": 0,
+    "cooldown_seconds": 0
+  }
+]
