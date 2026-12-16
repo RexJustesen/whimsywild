@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whimsywild Hub",
+  "type": "object",
+  "required": ["id", "display_name", "kind", "backdrop_asset_id", "board_owner_id", "design_size", "board_icon_rect", "areas", "residents"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "display_name": {"type": "string", "minLength": 1, "maxLength": 60},
+    "kind": {"enum": ["home", "dimension"]},
+    "backdrop_asset_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "board_owner_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "design_size": {"const": [720, 1280]},
+    "board_icon_rect": {"$ref": "#/$defs/rect"},
+    "areas": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"$ref": "#/$defs/area"}},
+    "residents": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/resident"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "rect": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 4, "maxItems": 4},
+    "area": {
+      "type": "object",
+      "required": ["id", "display_name", "anchor_rect", "pieces", "feature_id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "display_name": {"type": "string", "minLength": 1, "maxLength": 60},
+        "anchor_rect": {"$ref": "#/$defs/rect"},
+        "pieces": {
+          "type": "object",
+          "required": ["neglected"],
+          "propertyNames": {"enum": ["neglected", "restored", "upgraded"]},
+          "additionalProperties": {"$ref": "#/$defs/id"}
+        },
+        "feature_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    },
+    "resident": {
+      "type": "object",
+      "required": ["character_id", "area_id", "anchor", "visible_when", "scene_id"],
+      "properties": {
+        "character_id": {"$ref": "#/$defs/id"},
+        "area_id": {"$ref": "#/$defs/id"},
+        "anchor": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2},
+        "visible_when": {"type": "array", "items": {"$ref": "../../004-worldbuilding-bible/contracts/prerequisite.schema.json"}},
+        "scene_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

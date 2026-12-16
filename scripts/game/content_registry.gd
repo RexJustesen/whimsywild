@@ -15,6 +15,7 @@ const SINGLE_PATH_FIELDS: Array[String] = [
 	"dimensions", "characters", "stories", "botanical_families", "items", "generators", "orders",
 	"quests", "collectibles", "nursery_upgrades", "locations", "assets"
 ]
+const OPTIONAL_PATH_FIELDS: Array[String] = ["hubs", "goals", "introductions"]
 const SPECIES_FIELD: String = "botanical_species"
 const VERSION_FIELD: String = "manifest_version"
 
@@ -32,6 +33,9 @@ var dialogue: DialogueCatalog = DialogueCatalog.new()
 var quests: QuestCatalog = QuestCatalog.new()
 var collectibles: CollectibleCatalog = CollectibleCatalog.new()
 var nursery: NurseryCatalog = NurseryCatalog.new()
+var hubs: HubCatalog = HubCatalog.new()
+var goals: GoalCatalog = GoalCatalog.new()
+var introductions: IntroductionCatalog = IntroductionCatalog.new()
 var exclusivity: DimensionExclusivity = DimensionExclusivity.new()
 var _raw_orders: Array = []
 
@@ -169,6 +173,12 @@ func load_from_file(manifest_path: String = DEFAULT_MANIFEST_PATH) -> bool:
 		if not bool(file_result["ok"]):
 			return _reject(str(file_result["error"]))
 		raw_content[field] = file_result["data"]
+	for field: String in OPTIONAL_PATH_FIELDS:
+		if manifest.has(field):
+			var file_result: Dictionary = read_json_file(str(manifest[field]), "Content catalog '%s'" % field)
+			if not bool(file_result["ok"]):
+				return _reject(str(file_result["error"]))
+			raw_content[field] = file_result["data"]
 	var species_lists: Array = []
 	for species_path: Variant in manifest[SPECIES_FIELD]:
 		var species_result: Dictionary = read_json_file(str(species_path), "Botanical species")
@@ -189,7 +199,7 @@ func validate_manifest(raw_manifest: Variant, check_files: bool = false) -> Stri
 		return "Content manifest must be a JSON object."
 	var manifest: Dictionary = raw_manifest
 	for key: Variant in manifest:
-		if str(key) != VERSION_FIELD and str(key) != SPECIES_FIELD and not SINGLE_PATH_FIELDS.has(str(key)):
+		if str(key) != VERSION_FIELD and str(key) != SPECIES_FIELD and not SINGLE_PATH_FIELDS.has(str(key)) and not OPTIONAL_PATH_FIELDS.has(str(key)):
 			return "Content manifest has unsupported field '%s'." % str(key)
 	for field: String in [VERSION_FIELD, SPECIES_FIELD] + SINGLE_PATH_FIELDS:
 		if not manifest.has(field):
@@ -202,6 +212,11 @@ func validate_manifest(raw_manifest: Variant, check_files: bool = false) -> Stri
 		var problem: String = _register_path(field, manifest[field], DATA_PREFIX, listed_paths, check_files)
 		if not problem.is_empty():
 			return problem
+	for field: String in OPTIONAL_PATH_FIELDS:
+		if manifest.has(field):
+			var problem: String = _register_path(field, manifest[field], DATA_PREFIX, listed_paths, check_files)
+			if not problem.is_empty():
+				return problem
 	if typeof(manifest[SPECIES_FIELD]) != TYPE_ARRAY or (manifest[SPECIES_FIELD] as Array).is_empty():
 		return "Content manifest botanical_species must be a non-empty array of paths."
 	for species_path: Variant in manifest[SPECIES_FIELD]:
@@ -289,6 +304,12 @@ func _load_new_catalogs(raw_content: Dictionary) -> String:
 		return collectibles.error_message
 	if not nursery.load_definitions(raw_content["nursery_upgrades"]):
 		return nursery.error_message
+	if raw_content.has("hubs"):
+		if not hubs.load_definitions(raw_content["hubs"]): return hubs.error_message
+	if raw_content.has("goals"):
+		if not goals.load_definitions(raw_content["goals"]): return goals.error_message
+	if raw_content.has("introductions"):
+		if not introductions.load_definitions(raw_content["introductions"]): return introductions.error_message
 	return ""
 
 
@@ -321,6 +342,11 @@ func _validate_references() -> String:
 		problem = _first_problem(problem, _check_collectible(collectible))
 	for upgrade: Dictionary in nursery.get_all_definitions():
 		problem = _first_problem(problem, _check_upgrade(upgrade))
+	for hub: Dictionary in hubs.get_all_definitions():
+		problem = _first_problem(problem, _check_hub(hub))
+	for goal: Dictionary in goals.get_all_definitions():
+		problem = _first_problem(problem, _check_goal(goal))
+	problem = _first_problem(problem, _check_order_gating())
 	return problem
 
 
@@ -333,7 +359,14 @@ func _first_problem(current: String, candidate: String) -> String:
 # Quest rewards are Marks only, which QuestCatalog already enforces. A nursery_tray order may
 # require items from any dimension (the tray holds items sent through outbound crates).
 func _validate_exclusivity() -> String:
-	exclusivity = DimensionExclusivity.build(botanicals, items, generators)
+	var nursery_has_board_content: bool = hubs.has_hub(WorldState.DEFAULT_HUB_ID)
+	if not nursery_has_board_content:
+		for order: Dictionary in _raw_orders:
+			if str(order.get("dimension_id", "")) == WorldState.DEFAULT_HUB_ID:
+				nursery_has_board_content = true
+				break
+	var home_hub_id: String = WorldState.DEFAULT_HUB_ID if nursery_has_board_content else ""
+	exclusivity = DimensionExclusivity.build(botanicals, items, generators, home_hub_id)
 	var problem: String = _check_generator_exclusivity()
 	return problem if not problem.is_empty() else _check_order_exclusivity()
 
@@ -395,11 +428,16 @@ func placeholder_dimension_ids() -> Array[String]:
 func _check_orders() -> String:
 	for raw_order: Variant in _raw_orders:
 		var order: Dictionary = raw_order
+		var references: Dictionary = order.duplicate(true)
+		references.erase("dimension_id")
 		var problem: String = _check_references(
-			"Order '%s'" % order["id"], order, {"dimension_id": "dimension", "requester_character_id": "character"}
+			"Order '%s'" % order["id"], references, {"requester_character_id": "character"}
 		)
 		if not problem.is_empty():
 			return problem
+		var dimension_id: Variant = order.get("dimension_id")
+		if dimension_id != null and str(dimension_id) != WorldState.DEFAULT_HUB_ID and not dimensions.has_dimension(str(dimension_id)):
+			return "Order '%s' references unknown dimension or hub '%s'." % [str(order["id"]), str(dimension_id)]
 	return ""
 
 
@@ -460,7 +498,150 @@ func _check_collectible(collectible: Dictionary) -> String:
 func _check_upgrade(upgrade: Dictionary) -> String:
 	var owner: String = "Nursery upgrade '%s'" % upgrade["id"]
 	var problem: String = _check_references(owner, upgrade, {"visual_asset_state_id": "asset", "narrative_scene_id": "scene"})
-	return problem if not problem.is_empty() else _check_prerequisites(owner, upgrade["prerequisites"])
+	if not problem.is_empty():
+		return problem
+	problem = _check_prerequisites(owner, upgrade["prerequisites"])
+	if not problem.is_empty() or not upgrade.has("hub_id"):
+		return problem
+	var hub: Dictionary = hubs.get_definition(str(upgrade["hub_id"]))
+	if hub.is_empty():
+		return "%s references unknown authored hub '%s'." % [owner, str(upgrade["hub_id"])]
+	var area: Dictionary = _hub_area(hub, str(upgrade["area_id"]))
+	if area.is_empty():
+		return "%s references unknown area '%s'." % [owner, str(upgrade["area_id"])]
+	if str(area.get("feature_id", "")) != str(upgrade["feature_id"]):
+		return "%s feature_id does not match hub area '%s'." % [owner, str(upgrade["area_id"])]
+	for effect: Dictionary in upgrade.get("effects", []):
+		problem = _check_upgrade_effect(owner, effect)
+		if not problem.is_empty():
+			return problem
+	return ""
+
+
+func _check_upgrade_effect(owner: String, effect: Dictionary) -> String:
+	match str(effect.get("type", "")):
+		"generator_extra_output":
+			return _check_reference(owner, "effect generator_id", "generator", effect.get("generator_id"))
+		"unlock_orders":
+			return _check_reference(owner, "effect chain_id", "order", effect.get("chain_id"))
+		"unlock_gateway":
+			return _check_reference(owner, "effect target_id", "dimension", effect.get("target_id"))
+		"reveal_character":
+			return _check_reference(owner, "effect target_id", "character", effect.get("target_id"))
+	return ""
+
+
+func _check_hub(hub: Dictionary) -> String:
+	var owner: String = "Hub '%s'" % hub["id"]
+	if str(hub["id"]) != NURSERY_OWNER_ID and not dimensions.has_dimension(str(hub["id"])):
+		return "%s id must be nursery or an existing dimension." % owner
+	var backdrop: Dictionary = assets.get_entry(str(hub["backdrop_asset_id"]))
+	if backdrop.is_empty():
+		return "%s references unknown backdrop asset '%s'." % [owner, str(hub["backdrop_asset_id"])]
+	if str(backdrop.get("category", "")) != "environment":
+		return "%s backdrop_asset_id must reference an environment asset." % owner
+	for area: Dictionary in hub["areas"]:
+		var area_id: String = str(area["id"])
+		for state_id: Variant in area["pieces"]:
+			var asset_id: String = str(area["pieces"][state_id])
+			var piece: Dictionary = assets.get_entry(asset_id)
+			if piece.is_empty():
+				return "%s area '%s' references unknown piece asset '%s'." % [owner, area_id, asset_id]
+			if str(piece.get("category", "")) != "hub_piece":
+				return "%s area '%s' piece '%s' must use the hub_piece category." % [owner, area_id, asset_id]
+			if str(piece.get("entity_id", "")) != "%s_%s" % [hub["id"], area_id]:
+				return "%s area '%s' piece '%s' has the wrong entity_id." % [owner, area_id, asset_id]
+		if area.get("feature_id") != null and not _has_hub_feature(
+			str(hub["id"]), str(area["id"]), str(area["feature_id"])
+		):
+			return "%s area '%s' references an unknown feature." % [owner, area_id]
+	for resident: Dictionary in hub["residents"]:
+		var character_id: String = str(resident["character_id"])
+		var character: Dictionary = characters.get_definition(character_id)
+		if character.is_empty():
+			return "%s resident references unknown character '%s'." % [owner, character_id]
+		if str(character.get("portrait_asset_id", "")).is_empty() \
+				and str(character.get("sprite_asset_id", "")).is_empty():
+			return "%s resident character '%s' has no portrait or sprite asset." % [owner, character_id]
+		if resident.get("scene_id") != null and not dialogue.has_scene(str(resident["scene_id"])):
+			return "%s resident references unknown scene '%s'." % [owner, str(resident["scene_id"])]
+		var problem: String = _check_prerequisites(owner, resident["visible_when"])
+		if not problem.is_empty():
+			return problem
+	return ""
+
+
+func _check_goal(goal: Dictionary) -> String:
+	var owner: String = "Goal '%s'" % goal["id"]
+	var hub: Dictionary = hubs.get_definition(str(goal["hub_id"]))
+	if hub.is_empty():
+		return "%s references unknown authored hub '%s'." % [owner, str(goal["hub_id"])]
+	var area_id: Variant = goal.get("highlight_area_id")
+	if area_id != null and _hub_area(hub, str(area_id)).is_empty():
+		return "%s references unknown highlight area '%s'." % [owner, str(area_id)]
+	var scene_id: Variant = goal.get("offer_scene_id")
+	if scene_id != null and not dialogue.has_scene(str(scene_id)):
+		return "%s references unknown offer scene '%s'." % [owner, str(scene_id)]
+	var problem: String = _check_prerequisites(owner, goal["reveal_when"])
+	return problem if not problem.is_empty() else _check_prerequisites(owner, [goal["completed_when"]])
+
+
+func _check_order_gating() -> String:
+	for order_id: String in orders.order_ids():
+		var order: Dictionary = orders.get_definition(order_id)
+		var upgrade_id: String = str(order.get("requires_upgrade_id", ""))
+		if upgrade_id.is_empty():
+			continue
+		if not nursery.has_upgrade(upgrade_id):
+			return "Order '%s' requires unknown upgrade '%s'." % [order_id, upgrade_id]
+		var chain: Array[String] = _order_chain(str(order.get("dimension_id", "")))
+		var gated_index: int = chain.find(order_id)
+		var gated_chain: Array[String] = chain.slice(gated_index) if gated_index >= 0 else [order_id]
+		if _upgrade_chain_needs_order(upgrade_id, gated_chain, {}):
+			return "Order '%s' waits on an upgrade that requires an order in the same chain." % order_id
+	return ""
+
+
+func _upgrade_chain_needs_order(upgrade_id: String, chain: Array[String], seen: Dictionary) -> bool:
+	if seen.has(upgrade_id):
+		return false
+	seen[upgrade_id] = true
+	var upgrade: Dictionary = nursery.get_definition(upgrade_id)
+	for prerequisite: Dictionary in upgrade.get("prerequisites", []):
+		if prerequisite.get("type") == Prerequisite.TYPE_COMPLETED_ORDER \
+				and chain.has(str(prerequisite.get("target_id", ""))):
+			return true
+		if prerequisite.get("type") == Prerequisite.TYPE_INSTALLED_UPGRADE \
+				and _upgrade_chain_needs_order(str(prerequisite.get("target_id", "")), chain, seen):
+			return true
+	return false
+
+
+func _order_chain(dimension_id: String) -> Array[String]:
+	var result: Array[String] = []
+	var current: String = orders.initial_order_id(dimension_id)
+	var seen: Dictionary = {}
+	while not current.is_empty() and not seen.has(current):
+		seen[current] = true
+		result.append(current)
+		var replacement: Variant = orders.get_definition(current).get("replacement_order_id")
+		current = "" if replacement == null else str(replacement)
+	return result
+
+
+func _hub_area(hub: Dictionary, area_id: String) -> Dictionary:
+	for area: Dictionary in hub.get("areas", []):
+		if str(area.get("id", "")) == area_id:
+			return area
+	return {}
+
+
+func _has_hub_feature(hub_id: String, area_id: String, feature_id: String) -> bool:
+	for upgrade: Dictionary in nursery.get_all_definitions():
+		if upgrade.get("hub_id") == hub_id and upgrade.get("area_id") == area_id \
+				and upgrade.get("feature_id") == feature_id:
+			return true
+	return false
 
 
 func _check_prerequisites(owner: String, records: Array) -> String:
@@ -481,6 +662,8 @@ func _prerequisite_kind(prerequisite_type: String) -> String:
 			return "quest"
 		Prerequisite.TYPE_COMPLETED_SCENE:
 			return "scene"
+		Prerequisite.TYPE_COMPLETED_ORDER:
+			return "order"
 		Prerequisite.TYPE_INSTALLED_UPGRADE:
 			return "upgrade"
 	return "dimension"
@@ -508,6 +691,8 @@ func _check_reference(owner: String, field: String, kind: String, target: Varian
 
 func _exists(kind: String, target_id: String) -> bool:
 	match kind:
+		"hub":
+			return hubs.has_hub(target_id)
 		"dimension":
 			return dimensions.has_dimension(target_id)
 		"character":
@@ -563,6 +748,8 @@ func _graph_edges(records: Array) -> Array:
 			continue
 		var target_id: String = str(target["id"])
 		match str(target["type"]):
+			Prerequisite.TYPE_COMPLETED_ORDER:
+				continue
 			Prerequisite.TYPE_COMPLETED_SCENE:
 				edges.append("chapter:%s" % str(dialogue.get_scene(target_id).get("chapter_id", target_id)))
 			Prerequisite.TYPE_COMPLETED_QUEST:
@@ -587,6 +774,9 @@ func _clear() -> void:
 	quests = QuestCatalog.new()
 	collectibles = CollectibleCatalog.new()
 	nursery = NurseryCatalog.new()
+	hubs = HubCatalog.new()
+	goals = GoalCatalog.new()
+	introductions = IntroductionCatalog.new()
 	exclusivity = DimensionExclusivity.new()
 	_raw_orders = []
 	manifest_version = 0

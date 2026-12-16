@@ -26,6 +26,32 @@ func configure(
 # A new board, generator, and order chain for a dimension that has not been entered. The
 # generator and (when the item catalog has one) the outbound crate are placed on the board.
 func fresh_slice(dimension_id: String) -> Dictionary:
+	if dimension_id == WorldState.DEFAULT_HUB_ID:
+		var nursery_board: BoardState = BoardState.new()
+		if not nursery_board.configure(6, 7): return _slice_failure(nursery_board.error_message)
+		var nursery_generator: GeneratorState = GeneratorState.new()
+		if not nursery_generator.load_data({
+			"generator_id": "moonflower_generator", "level": 1,
+			"remaining_cooldown_seconds": 0, "active": false
+		}, _generators):
+			return _slice_failure(nursery_generator.error_message)
+		var nursery_placement: Dictionary = nursery_generator.place_on_board(nursery_board, _items, _generators)
+		if not bool(nursery_placement.get("ok", false)):
+			return _slice_failure(str(nursery_placement.get("error", "")))
+		var nursery_crate_id: String = _items.crate_item_id()
+		if not nursery_crate_id.is_empty():
+			var crate_position: Vector2i = nursery_board.first_empty_position()
+			if crate_position == INVALID_CELL or not nursery_board.set_item_at(crate_position.x, crate_position.y, nursery_crate_id, _items):
+				return _slice_failure("The outbound crate could not be placed on the Nursery board.")
+		var nursery_order_id: String = _orders.initial_order_id(WorldState.DEFAULT_HUB_ID)
+		if nursery_order_id.is_empty():
+			return _slice_failure("The Nursery has no initial order.")
+		var nursery_orders: OrderState = OrderState.new()
+		if not nursery_orders.load_data({
+			"active_order_id": nursery_order_id, "completed_order_ids": []
+		}, _orders):
+			return _slice_failure(nursery_orders.error_message)
+		return {"ok": true, "board": nursery_board, "generator": nursery_generator, "orders": nursery_orders, "error": ""}
 	var definition: Dictionary = _content.dimensions.get_definition(dimension_id)
 	if definition.is_empty():
 		return _slice_failure("Dimension '%s' is not defined." % dimension_id)
@@ -64,6 +90,24 @@ func fresh_slice(dimension_id: String) -> Dictionary:
 # Travel to an unlocked dimension. A first visit creates the slice; later visits only change which
 # slice is active, so the saved board comes back exactly as it was left.
 func switch_dimension(world: WorldState, dimension_id: String) -> Dictionary:
+	if dimension_id == WorldState.DEFAULT_HUB_ID:
+		if dimension_id == world.active_dimension_id:
+			return _result("cancelled", "You are already in the Nursery.")
+		if not world.is_unlocked(dimension_id):
+			return _result("locked", "The Nursery is still locked.")
+		var nursery_first_visit: bool = not world.has_dimension(dimension_id)
+		if nursery_first_visit:
+			var slice: Dictionary = fresh_slice(dimension_id)
+			if not bool(slice["ok"]):
+				return _result("invalid", str(slice["error"]))
+			if not world.enter_dimension(dimension_id, slice["board"], slice["generator"], slice["orders"]):
+				return _result("invalid", world.error_message)
+		elif not world.activate_dimension(dimension_id):
+			return _result("invalid", world.error_message)
+		var nursery_result: Dictionary = _result("switched", "Returned to the Nursery.")
+		nursery_result["dimension_id"] = dimension_id
+		nursery_result["first_visit"] = nursery_first_visit
+		return nursery_result
 	if not _content.dimensions.has_dimension(dimension_id):
 		return _result("rejected", "That dimension does not exist: '%s'." % dimension_id)
 	var name: String = str(_content.dimensions.get_definition(dimension_id)["display_name"])
@@ -137,7 +181,7 @@ func install_upgrade(upgrade_id: String, state: Dictionary, nursery: NurseryStat
 	var data: Dictionary = nursery.to_data()
 	(data["installed_upgrade_ids"] as Array).append(upgrade_id)
 	(data["completed_upgrade_ids"] as Array).append(upgrade_id)
-	for effect: Dictionary in definition["unlock_effects"]:
+	for effect: Dictionary in definition["effects"]:
 		if effect.get("type") == "advance_stage":
 			data["nursery_stage"] = clampi(maxi(int(data["nursery_stage"]), int(effect.get("stage", 0))), 0, NurseryState.MAX_STAGE)
 	if not nursery.load_data(data):

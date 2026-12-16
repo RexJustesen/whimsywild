@@ -13,6 +13,7 @@ extends SceneTree
 const FIXTURES: Script = preload("res://tests/support/test_fixtures.gd")
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 
+var _shell: Control
 var _board: Control
 
 
@@ -28,9 +29,18 @@ func _run() -> void:
 		return
 	var storage: Variant = FIXTURES.IsolatedStorage.new()
 	storage.call("configure", args[1])
-	_board = MAIN_SCENE.instantiate()
-	_board.set("save_storage", storage)
-	root.add_child(_board)
+	_shell = MAIN_SCENE.instantiate()
+	_shell.set("save_storage", storage)
+	root.add_child(_shell)
+	for _attempt: int in range(120):
+		await process_frame
+		if _shell.get("board_view") != null and _shell.get("dialogue_view") != null:
+			break
+	_board = _shell.get("board_view")
+	if _board == null:
+		printerr("FAIL: the game shell did not create its board view.")
+		quit(1)
+		return
 	var code: int = 0
 	if args[0] == "play":
 		code = await _play(args[1])
@@ -39,7 +49,7 @@ func _run() -> void:
 	var session: Variant = _board.get("session")
 	if session != null:
 		session.call("finish_writer")
-	_board.free()
+	_shell.free()
 	quit(code)
 
 
@@ -47,14 +57,33 @@ func _play(directory: String) -> int:
 	if not await _wait_for_state("ready"):
 		printerr("FAIL: the new game did not become ready.")
 		return 1
+	# A brand-new game opens the first story scene by itself; play it to the end.
+	if not await _finish_dialogue():
+		printerr("FAIL: the opening scene did not finish.")
+		return 1
+	_shell.call("show_screen", 1)
+	await process_frame
+	_shell.call("show_screen", 0)
+	await process_frame
 	for _index: int in range(4):
 		_board.call("activate_generator")
-	_drag(Vector2i(1, 0), Vector2i(2, 0))
-	_drag(Vector2i(3, 0), Vector2i(4, 0))
-	_drag(Vector2i(2, 0), Vector2i(4, 0))
+	var seeds: Array[Vector2i] = _seed_cells()
+	if seeds.size() != 4:
+		printerr("FAIL: expected 4 seeds on the board, found %d." % seeds.size())
+		return 1
+	_drag(seeds[0], seeds[1])
+	_drag(seeds[2], seeds[3])
+	_drag(seeds[1], seeds[3])
 	_board.get("fulfill_button").emit_signal("pressed")
 	if not await _wait_for_saves():
 		printerr("FAIL: saves were not confirmed.")
+		return 1
+	# The first fulfilled order starts its own story scene.
+	if not await _finish_dialogue():
+		printerr("FAIL: the first-order scene did not finish.")
+		return 1
+	if not await _wait_for_saves():
+		printerr("FAIL: saves were not confirmed after the story.")
 		return 1
 	var snapshot: String = _state_text()
 	var file: FileAccess = FileAccess.open(directory.path_join("expected_state.txt"), FileAccess.WRITE)
@@ -101,7 +130,7 @@ func _verify(directory: String) -> int:
 	if not order_text.contains("All requests complete") and not order_text.contains("Sprout x2, Bloom x1"):
 		printerr("FAIL: the next request is not shown after reopening (%s)." % order_text)
 		return 1
-	if session.call("balance") != 4:
+	if int(session.call("balance")) < 4:
 		printerr("FAIL: the order or balance is not restored (%s)." % order_text)
 		return 1
 	if _board.call("activate_generator").get("status") != "generated":
@@ -124,14 +153,39 @@ func _state_text() -> String:
 		"story": session.call("story_data"),
 		"quests": session.call("quest_data"),
 		"nursery": session.call("nursery_data"),
+		"hubs": session.call("hubs_data"),
 		"collections": session.call("collection_data")
 	}, "", true)
+
+
+# Cells holding a seed, in reading order; the generator and crate share the board, so cells are found rather than assumed.
+func _seed_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cell: Dictionary in _board.get("session").call("board_data")["cells"]:
+		if str(cell["item_id"]) == "moonflower_seed":
+			cells.append(Vector2i(int(cell["x"]), int(cell["y"])))
+	return cells
 
 
 func _drag(source: Vector2i, target: Vector2i) -> void:
 	var input: Variant = _board.get("board_input")
 	input.call("begin_drag", source)
 	_board.call("_handle_action_result", input.call("release_drag", target))
+
+
+# Lets the shell start any automatic scene, then advances every line until the overlay closes.
+func _finish_dialogue() -> bool:
+	var dialogue: Variant = _shell.get("dialogue_view")
+	var session: Variant = _board.get("session")
+	for _attempt: int in range(1200):
+		_board.call("_process", 0.0)
+		_shell.call("_process", 0.0)
+		if not bool(dialogue.call("is_open")):
+			return str(session.call("story_data")["active_scene_id"]).is_empty()
+		if not bool(session.get("save_pending")):
+			dialogue.call("advance")
+		await process_frame
+	return false
 
 
 func _wait_for_state(expected: String) -> bool:

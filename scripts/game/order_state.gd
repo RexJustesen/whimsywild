@@ -58,6 +58,10 @@ func load_data(raw_state: Variant, order_catalog: OrderCatalog = null) -> bool:
 				return _reject("Completed order '%s' is not defined." % order_id)
 		if not candidate_active.is_empty() and not order_catalog.has_order(candidate_active):
 			return _reject("Active order '%s' is not defined." % candidate_active)
+		if candidate_active.is_empty():
+			var next_order_id: String = order_catalog.next_order_id(candidate_completed)
+			if not next_order_id.is_empty() and order_catalog.waiting_order_id(candidate_completed).is_empty():
+				return _reject("A non-gated replacement order must be active.")
 
 	_active_order_id = candidate_active
 	_completed_order_ids = candidate_completed
@@ -90,7 +94,8 @@ func fulfill(
 	order_id: String,
 	order_catalog: OrderCatalog,
 	board: BoardState,
-	economy: EconomyState
+	economy: EconomyState,
+	installed_upgrade_ids: Array = []
 ) -> Dictionary:
 	if order_catalog == null or not order_catalog.has_order(order_id):
 		return _outcome("rejected", "That request does not exist.")
@@ -119,7 +124,12 @@ func fulfill(
 
 	_completed_order_ids.append(order_id)
 	var replacement: Variant = definition["replacement_order_id"]
-	_active_order_id = "" if replacement == null else str(replacement)
+	_active_order_id = ""
+	if replacement != null:
+		var next_definition: Dictionary = order_catalog.get_definition(str(replacement))
+		var required_upgrade_id: String = str(next_definition.get("requires_upgrade_id", ""))
+		if required_upgrade_id.is_empty() or installed_upgrade_ids.has(required_upgrade_id):
+			_active_order_id = str(replacement)
 	var result: Dictionary = _outcome(
 		"fulfilled",
 		"Earned %d %s." % [reward_amount, EconomyState.display_name(reward_currency)]
@@ -129,6 +139,22 @@ func fulfill(
 	result["reward_amount"] = reward_amount
 	result["removed_positions"] = removed
 	return result
+
+
+func release_waiting(order_catalog: OrderCatalog, installed_upgrade_ids: Array) -> bool:
+	if not _active_order_id.is_empty() or order_catalog == null:
+		return false
+	var waiting_id: String = order_catalog.waiting_order_id(_completed_order_ids)
+	if waiting_id.is_empty():
+		return false
+	var required_upgrade_id: String = str(
+		order_catalog.get_definition(waiting_id).get("requires_upgrade_id", "")
+	)
+	if required_upgrade_id.is_empty() or not installed_upgrade_ids.has(required_upgrade_id):
+		return false
+	_active_order_id = waiting_id
+	error_message = ""
+	return true
 
 
 func to_data() -> Dictionary:

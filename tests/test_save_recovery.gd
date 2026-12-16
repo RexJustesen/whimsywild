@@ -24,6 +24,13 @@ class LegacyWriter extends SaveSnapshot:
 		snapshot["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
 		return snapshot
 
+	func reseal(snapshot: Dictionary) -> Dictionary:
+		var payload: Dictionary = snapshot.duplicate(true)
+		payload.erase("integrity")
+		var sealed: Dictionary = payload.duplicate(true)
+		sealed["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
+		return sealed
+
 
 func run() -> Dictionary:
 	var failures: Array[String] = []
@@ -86,6 +93,13 @@ class PreviousWriter extends SaveSnapshot:
 		snapshot["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
 		return snapshot
 
+	func reseal(snapshot: Dictionary) -> Dictionary:
+		var payload: Dictionary = snapshot.duplicate(true)
+		payload.erase("integrity")
+		var sealed: Dictionary = payload.duplicate(true)
+		sealed["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
+		return sealed
+
 
 # T016: the commit record of a stored format 2 file refers to that file's own digest.
 func _test_committed_format_two_save_loads_and_upgrades_on_next_save(failures: Array[String]) -> void:
@@ -117,24 +131,24 @@ func _test_committed_format_two_save_loads_and_upgrades_on_next_save(failures: A
 		return
 	var candidate: Dictionary = inspected["candidate"]["snapshot"]
 	if (
-		candidate.get("format_version") != 3
-		or SaveSnapshot.active_slice(candidate).get("board") != board
-		or inspected["candidate"]["summary"] != "5x6, 2 items, 0/3 goals, no badge"
+		candidate.get("format_version") != 4
+		or candidate["world"]["dimensions"]["verdant_hollow"]["board"] != board
+		or SaveSnapshot.active_slice(candidate)["board"]["width"] != 6
+		or inspected["candidate"]["summary"] != "6x7, 2 items, 0/3 goals, no badge"
 	):
-		failures.append("format 2 upgrade: the loaded candidate lost its board or was not presented from the active dimension.")
+		failures.append("format 2 upgrade: the loaded candidate lost its board or omitted the new Nursery hub.")
 		return
-	var next: Dictionary = FIXTURES_SCRIPT.create_snapshot(
-		context["snapshot_service"], context["catalog"], 7, board,
-		candidate["progress"], SaveSnapshot.active_slice(candidate)["generator"],
-		SaveSnapshot.active_slice(candidate)["orders"], candidate["economy"]
-	)
+	var next_payload: Dictionary = candidate.duplicate(true)
+	next_payload["generation"] = 7
+	next_payload.erase("integrity")
+	var next: Dictionary = writer.reseal(next_payload)
 	var saved: Dictionary = context["store"].call("save", next)
 	if not bool(saved.get("ok", false)):
-		failures.append("format 2 upgrade: the first format 3 save failed: %s" % str(saved.get("error", "")))
+		failures.append("format 2 upgrade: the first format 4 save failed: %s" % str(saved.get("error", "")))
 		return
 	var reinspected: Dictionary = context["store"].call("inspect")
 	if not reinspected.get("errors", []).is_empty() or reinspected.get("status") not in ["ready", "recovery_choice"]:
-		failures.append("format 2 upgrade: format 2 and format 3 saves must both validate against their own commits: %s" % str(reinspected))
+		failures.append("format 2 upgrade: format 2 and format 4 saves must both validate against their own commits: %s" % str(reinspected))
 
 
 func _test_committed_format_one_save_loads_and_upgrades_on_next_save(failures: Array[String]) -> void:
@@ -162,22 +176,24 @@ func _test_committed_format_one_save_loads_and_upgrades_on_next_save(failures: A
 	var candidate: Dictionary = inspected["candidate"]["snapshot"]
 	var slice: Dictionary = SaveSnapshot.active_slice(candidate)
 	if (
-		candidate.get("format_version") != 3
+		candidate.get("format_version") != 4
 		or candidate.get("progress") != progress
 		or slice["generator"].get("active") != true
 		or slice["board"]["cells"].size() != 2
+		or candidate["world"]["dimensions"]["verdant_hollow"]["board"]["cells"].size() != 2
 	):
-		failures.append("format 1 upgrade: the loaded candidate lost progress or lacks the generator.")
+		failures.append("format 1 upgrade: the loaded candidate lost progress or the migrated boards.")
 		return
-	var next_board: Dictionary = slice["board"].duplicate(true)
-	next_board["cells"].append({"x": 2, "y": 0, "item_id": "moonflower_seed"})
-	var next: Dictionary = FIXTURES_SCRIPT.create_snapshot(
-		context["snapshot_service"], context["catalog"], 4, next_board,
-		candidate["progress"], slice["generator"], slice["orders"], candidate["economy"]
+	var next_payload: Dictionary = candidate.duplicate(true)
+	next_payload["generation"] = 4
+	next_payload["world"]["dimensions"]["nursery"]["board"]["cells"].append(
+		{"x": 2, "y": 0, "item_id": "moonflower_seed"}
 	)
+	next_payload.erase("integrity")
+	var next: Dictionary = writer.reseal(next_payload)
 	var saved: Dictionary = context["store"].call("save", next)
 	if not bool(saved.get("ok", false)):
-		failures.append("format 1 upgrade: the first format 3 save failed: %s" % str(saved.get("error", "")))
+		failures.append("format 1 upgrade: the first format 4 save failed: %s" % str(saved.get("error", "")))
 		return
 	var reinspected: Dictionary = context["store"].call("inspect")
 	if (
@@ -185,7 +201,7 @@ func _test_committed_format_one_save_loads_and_upgrades_on_next_save(failures: A
 		or reinspected.get("candidates", []).size() != 2
 		or not reinspected.get("errors", []).is_empty()
 	):
-		failures.append("format 1 upgrade: format 1 and format 3 saves must both validate against their own commits: %s" % str(reinspected))
+		failures.append("format 1 upgrade: format 1 and format 4 saves must both validate against their own commits: %s" % str(reinspected))
 
 
 func _test_unknown_item_and_damaged_format_two_are_not_silently_reset(failures: Array[String]) -> void:

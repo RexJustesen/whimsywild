@@ -1,0 +1,32 @@
+[
+  {
+    "id": "nursery",
+    "display_name": "The Nursery",
+    "kind": "home",
+    "backdrop_asset_id": "environment_nursery_neglected",
+    "board_owner_id": "nursery",
+    "design_size": [720, 1280],
+    "board_icon_rect": [600, 1168, 96, 96],
+    "areas": [
+      {"id": "courtyard", "display_name": "Courtyard", "anchor_rect": [40, 250, 220, 220],
+       "pieces": {"neglected": "hub_nursery_courtyard_neglected", "restored": "hub_nursery_courtyard_restored", "upgraded": "hub_nursery_courtyard_upgraded"},
+       "feature_id": "courtyard_feature"},
+      {"id": "greenhouse", "display_name": "Greenhouse", "anchor_rect": [440, 220, 220, 220],
+       "pieces": {"neglected": "hub_nursery_greenhouse_neglected", "restored": "hub_nursery_greenhouse_restored", "upgraded": "hub_nursery_greenhouse_upgraded"},
+       "feature_id": "greenhouse_feature"},
+      {"id": "reception", "display_name": "Reception", "anchor_rect": [40, 520, 220, 220],
+       "pieces": {"neglected": "hub_nursery_reception_neglected", "restored": "hub_nursery_reception_restored", "upgraded": "hub_nursery_reception_upgraded"},
+       "feature_id": null},
+      {"id": "gateway_room", "display_name": "Gateway Room", "anchor_rect": [440, 520, 220, 220],
+       "pieces": {"neglected": "hub_nursery_gateway_room_neglected", "restored": "hub_nursery_gateway_room_restored", "upgraded": "hub_nursery_gateway_room_upgraded"},
+       "feature_id": "gateway_feature"},
+      {"id": "seed_storage", "display_name": "Seed Storage", "anchor_rect": [40, 790, 220, 220],
+       "pieces": {"neglected": "hub_nursery_seed_storage_neglected", "restored": "hub_nursery_seed_storage_restored", "upgraded": "hub_nursery_seed_storage_upgraded"},
+       "feature_id": null},
+      {"id": "research_loft", "display_name": "Research Loft", "anchor_rect": [440, 790, 220, 220],
+       "pieces": {"neglected": "hub_nursery_research_loft_neglected", "restored": "hub_nursery_research_loft_restored", "upgraded": "hub_nursery_research_loft_upgraded"},
+       "feature_id": "research_loft_feature"}
+    ],
+    "residents": []
+  }
+]

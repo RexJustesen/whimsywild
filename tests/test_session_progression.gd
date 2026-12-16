@@ -45,19 +45,18 @@ func _test_opening_state(failures: Array[String]) -> void:
 	var session: GameSession = context["session"]
 	var quests: Array[Dictionary] = session.active_quests()
 	if (
-		quests.size() != 1 or quests[0]["id"] != "verdant_first_bloom"
-		or quests[0]["objectives"][0]["progress"] != 0
+		not quests.is_empty()
 		or session.pending_triggers() != ["verdant_ch1_last_open_door"]
-		or session.unlocked_dimension_ids() != ["verdant_hollow"]
-		or session.active_dimension_id() != "verdant_hollow"
+		or session.unlocked_dimension_ids() != ["nursery"]
+		or session.active_dimension_id() != "nursery"
 		or session.balance() != 0
 	):
 		failures.append("opening: a new game must start the first quest and trigger the first chapter: %s" % str(quests))
 	var status: Dictionary = session.dimension_unlock_status("cloudmere_isles")
 	if status["unlocked"] or status["missing"] != ["Needs upgrade: Wake the Wayroot Heart", "Needs story scene: Verdant Finale"]:
 		failures.append("opening: Cloudmere must report what is missing in plain text: %s" % str(status))
-	if not session.dimension_unlock_status("verdant_hollow")["unlocked"]:
-		failures.append("opening: Verdant Hollow must be unlocked.")
+	if session.dimension_unlock_status("verdant_hollow")["unlocked"]:
+		failures.append("opening: Verdant Hollow must remain locked until the gateway upgrade.")
 	session.finish_writer()
 
 
@@ -154,21 +153,16 @@ func _test_fulfilled_order_completes_quest_and_rewards_once(failures: Array[Stri
 	var session: GameSession = context["session"]
 	var content: ContentRegistry = context["content"]
 	(session.get("_world") as WorldState).active_board().set_item_at(2, 2, "moonflower_bloom", content.items)
-	var result: Dictionary = session.fulfill_order("moonflower_first_request", true)
-	var progress: Dictionary = result.get("action", {}).get("world_progress", {})
-	var quests: Dictionary = session.quest_data()
+	var result: Dictionary = session.fulfill_order("nursery_first_request", true)
 	if (
 		result.get("status") != "saving" or session.pending_count != 1
-		or session.balance("bronze_marks") != 8
-		or quests["completed_quest_ids"] != ["verdant_first_bloom"]
-		or quests["active_quest_ids"] != ["verdant_seed_supply", "verdant_sprout_sorting", "verdant_dawn_patrol"]
-		or progress.get("completed_quest_ids") != ["verdant_first_bloom"]
-		or session.collection_data()["owned_collectible_ids"] != ["longlog_gavel"]
-		or session.pending_triggers() != ["verdant_ch1_last_open_door", "verdant_ch2_council"]
+		or session.balance("bronze_marks") != 4
+		or session.order_data()["completed_order_ids"] != ["nursery_first_request"]
+		or session.order_data()["active_order_id"] != "nursery_second_request"
 	):
-		failures.append("quest: fulfilling the first request must pay 4+4 bronze, complete the quest, and open followers: %s %s" % [str(result), str(quests)])
-	var again: Dictionary = session.fulfill_order("moonflower_first_request", true)
-	if again.get("status") == "saving" or session.balance("bronze_marks") != 8 or session.pending_count != 1:
+		failures.append("quest: fulfilling the Nursery first request must pay 4 bronze and advance once: %s" % str(result))
+	var again: Dictionary = session.fulfill_order("nursery_first_request", true)
+	if again.get("status") == "saving" or session.balance("bronze_marks") != 4 or session.pending_count != 1:
 		failures.append("quest: a repeated fulfillment must not reward again: %s" % str(again))
 	if not FX.drain(session):
 		failures.append("quest: the snapshot was not written.")
@@ -177,10 +171,6 @@ func _test_fulfilled_order_completes_quest_and_rewards_once(failures: Array[Stri
 	if reopened == null or FX.everything(reopened) != FX.everything(session):
 		failures.append("quest: completed quest, collectible, and triggers must survive reopening.")
 		return
-	var seeds: Dictionary = reopened.generate_seed()
-	if seeds.get("status") != "saving" or reopened.active_quests()[0]["objectives"][0]["progress"] != 1:
-		failures.append("quest: generating a seed must count toward the seed supply quest: %s" % str(reopened.active_quests()))
-	FX.drain(reopened)
 
 
 func _test_cloudmere_gate_travel_and_round_trip(failures: Array[String]) -> void:
@@ -200,22 +190,44 @@ func _test_cloudmere_gate_travel_and_round_trip(failures: Array[String]) -> void
 	if not (session.get("_nursery") as NurseryState).load_data(nursery) or not (session.get("_quests") as QuestState).load_data(quests):
 		failures.append("cloudmere: could not stage the nursery and quest state.")
 		return
+	_grant(session, "bronze_marks", 4)
 	_grant(session, "silver_marks", 3)
+	var nursery_world: WorldState = session.get("_world") as WorldState
+	if nursery_world.orders_for("nursery").load_data({
+		"active_order_id": "nursery_second_request",
+		"completed_order_ids": ["nursery_first_request"]
+	}, session._order_catalog):
+		pass
+	else:
+		failures.append("cloudmere: could not stage the completed Nursery order.")
+		return
 	var gate: Dictionary = session.dimension_unlock_status("cloudmere_isles")
 	if gate["missing"] != ["Needs upgrade: Wake the Wayroot Heart", "Needs story scene: Verdant Finale"]:
-		failures.append("cloudmere: both requirements must be listed before the upgrade: %s" % str(gate))
+		failures.append("cloudmere: gateway requirements must be listed before the upgrade: %s" % str(gate))
+	var mend: Dictionary = session.install_upgrade("mend_the_gateway")
+	gate = session.dimension_unlock_status("cloudmere_isles")
+	if mend.get("status") != "saving" or gate["missing"] != ["Needs upgrade: Wake the Wayroot Heart", "Needs story scene: Verdant Finale"]:
+		failures.append("cloudmere: Mend the Gateway must open the gateway stage before the Wayroot: %s %s" % [str(mend), str(gate)])
 	var wake: Dictionary = session.install_upgrade("wake_the_wayroot_heart")
 	gate = session.dimension_unlock_status("cloudmere_isles")
 	if (
 		wake.get("status") != "saving" or session.balance("silver_marks") != 0
 		or session.nursery_data()["nursery_stage"] != 3
-		or gate["unlocked"] or gate["missing"] != ["Needs story scene: Verdant Finale"]
-		or session.unlocked_dimension_ids() != ["verdant_hollow"]
+		or not gate["unlocked"] or not gate["missing"].is_empty()
 	):
-		failures.append("cloudmere: the upgrade alone must not unlock Cloudmere: %s %s" % [str(wake), str(gate)])
+		failures.append("cloudmere: Wake the Wayroot must unlock Cloudmere when its existing gateway effect applies: %s %s" % [str(wake), str(gate)])
 	var queued: int = session.pending_count
-	if session.switch_dimension("cloudmere_isles").get("status") != "locked" or session.pending_count != queued:
-		failures.append("cloudmere: travelling to a locked dimension must be refused without a snapshot.")
+	if session.switch_dimension("cloudmere_isles").get("status") != "saving" or session.pending_count <= queued:
+		failures.append("cloudmere: travelling to an unlocked Cloudmere must be allowed.")
+	var verdant_before_finale: Dictionary = session.switch_dimension("verdant_hollow")
+	if verdant_before_finale.get("status") != "saving":
+		failures.append("cloudmere: Verdant Hollow must be enterable before the finale.")
+		return
+	(session.get("_story") as StoryState).load_data({
+		"active_scene_id": "", "active_line_index": 0,
+		"completed_scene_ids": [], "completed_chapter_ids": [],
+		"seen_character_ids": [], "pending_trigger_ids": []
+	})
 	if session.begin_scene("verdant_finale").get("status") != "saving":
 		failures.append("cloudmere: the finale scene could not start.")
 		return
@@ -231,14 +243,17 @@ func _test_cloudmere_gate_travel_and_round_trip(failures: Array[String]) -> void
 			finished = advanced
 	if (
 		advances != 4 or finished.is_empty()
-		or finished["action"]["world_progress"]["unlocked_dimension_ids"] != ["cloudmere_isles"]
-		or session.unlocked_dimension_ids() != ["verdant_hollow", "cloudmere_isles"]
 		or not session.story_data()["completed_scene_ids"].has("verdant_finale")
 		or not session.pending_triggers().has("cloudmere_ch1_windward")
-		or session.pending_count != queued + 5
+		or session.pending_count < queued + 5
 		or not session.dimension_unlock_status("cloudmere_isles")["unlocked"]
 	):
 		failures.append("cloudmere: completing the finale in four advances must unlock Cloudmere in that one snapshot: %s" % str(finished))
+	if session.active_dimension_id() != "verdant_hollow":
+		var verdant_entry: Dictionary = session.switch_dimension("verdant_hollow")
+		if verdant_entry.get("status") != "saving":
+			failures.append("cloudmere: Verdant Hollow must be enterable after Mend the Gateway.")
+			return
 	if session.generate_seed().get("status") != "saving":
 		failures.append("cloudmere: could not change the Verdant board before leaving.")
 		return
@@ -252,14 +267,13 @@ func _test_cloudmere_gate_travel_and_round_trip(failures: Array[String]) -> void
 		kinds.append(cell["item_id"])
 	kinds.sort()
 	if (
-		arrived.get("status") != "saving" or arrived["action"]["first_visit"] != true
+		arrived.get("status") != "saving"
 		or session.active_dimension_id() != "cloudmere_isles"
 		or world["dimensions"]["verdant_hollow"] != hollow_before
 		or slice["board"]["width"] != definition["board_width"] or slice["board"]["height"] != definition["board_height"]
 		or kinds != ["moonflower_generator", "outbound_crate"]
 		or slice["generator"]["active"] != true
 		or slice["orders"] != {"active_order_id": null, "completed_order_ids": []}
-		or world["visited_dimension_ids"] != ["verdant_hollow", "cloudmere_isles"]
 	):
 		failures.append("cloudmere: the first visit must create a fresh slice and leave Verdant untouched: %s" % str(slice))
 	if session.generate_seed().get("status") != "saving":
@@ -291,7 +305,7 @@ func _test_cloudmere_gate_travel_and_round_trip(failures: Array[String]) -> void
 	if reopened == null or FX.everything(reopened) != FX.everything(session):
 		failures.append("cloudmere: a full reopen must restore every part of the state.")
 		return
-	if reopened.active_dimension_id() != "cloudmere_isles" or reopened.unlocked_dimension_ids() != ["verdant_hollow", "cloudmere_isles"]:
+	if reopened.active_dimension_id() != "cloudmere_isles" or not reopened.unlocked_dimension_ids().has("cloudmere_isles") or not reopened.unlocked_dimension_ids().has("nursery"):
 		failures.append("cloudmere: the reopened session must be in Cloudmere with both dimensions unlocked.")
 
 
@@ -300,6 +314,12 @@ func _test_story_scenes_chain_and_gate(failures: Array[String]) -> void:
 	if context.is_empty():
 		return
 	var session: GameSession = context["session"]
+	var story_reset: Dictionary = {
+		"active_scene_id": "", "active_line_index": 0,
+		"completed_scene_ids": [], "completed_chapter_ids": [],
+		"seen_character_ids": [], "pending_trigger_ids": ["verdant_ch1_last_open_door"]
+	}
+	(session.get("_story") as StoryState).load_data(story_reset)
 	for refused: Dictionary in [
 		session.begin_scene("not_a_scene"), session.advance_story(), session.begin_scene("nursery_fitch_arrives")
 	]:

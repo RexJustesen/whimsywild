@@ -8,6 +8,7 @@ class_name WorldProgress
 # The state Dictionary uses these keys (each value is the matching state class's to_data()):
 #   unlocked_dimension_ids: Array of dimension IDs
 #   story, quests, nursery, collections: Dictionary
+#   orders_by_hub: Dictionary of hub ID -> OrderState data
 #   balances: Dictionary of currency ID -> int
 #   milestone_completion: Array of bool
 #
@@ -45,11 +46,27 @@ static func prerequisite_state(state: Dictionary) -> Dictionary:
 	return {
 		"completed_quest_ids": _list(state.get("quests", {}), "completed_quest_ids"),
 		"completed_scene_ids": _list(state.get("story", {}), "completed_scene_ids"),
+		"completed_order_ids": _completed_order_ids(state),
 		"installed_upgrade_ids": _list(state.get("nursery", {}), "installed_upgrade_ids"),
 		"unlocked_dimension_ids": _list(state, "unlocked_dimension_ids"),
 		"balances": (state.get("balances", {}) as Dictionary).duplicate(),
 		"milestone_completion": _list(state, "milestone_completion")
 	}
+
+
+static func _completed_order_ids(state: Dictionary) -> Array:
+	var completed: Array = []
+	var orders_by_hub: Variant = state.get("orders_by_hub", {})
+	if typeof(orders_by_hub) == TYPE_DICTIONARY:
+		for slice: Variant in (orders_by_hub as Dictionary).values():
+			if typeof(slice) != TYPE_DICTIONARY:
+				continue
+			for order_id: Variant in _list(slice as Dictionary, "completed_order_ids"):
+				if not completed.has(order_id):
+					completed.append(order_id)
+	if not state.has("orders_by_hub"):
+		completed = _list(state.get("orders", {}), "completed_order_ids").duplicate()
+	return completed
 
 
 # The action result as objective events; only accepted gameplay results count.
@@ -93,7 +110,13 @@ static func quests_to_activate(content: ContentRegistry, state: Dictionary) -> A
 	for quest_id: String in content.quests.quest_ids():
 		if active.has(quest_id) or completed.has(quest_id):
 			continue
-		if Prerequisite.evaluate_all(content.quests.get_definition(quest_id)["prerequisites"], snapshot):
+		var quest_definition: Dictionary = content.quests.get_definition(quest_id)
+		var quest_dimension_id: String = str(quest_definition.get("dimension_id", ""))
+		if not quest_dimension_id.is_empty():
+			var unlocked_ids: Array = _list(state, "unlocked_dimension_ids")
+			if not unlocked_ids.has(quest_dimension_id):
+				continue
+		if Prerequisite.evaluate_all(quest_definition["prerequisites"], snapshot):
 			result.append(quest_id)
 	return result
 
@@ -250,6 +273,8 @@ static func describe_prerequisite(content: ContentRegistry, record: Dictionary) 
 			return "Needs quest: %s" % str(content.quests.get_definition(target_id).get("title", target_id))
 		Prerequisite.TYPE_COMPLETED_SCENE:
 			return "Needs story scene: %s" % target_id.capitalize()
+		Prerequisite.TYPE_COMPLETED_ORDER:
+			return "Needs completed order: %s" % target_id.replace("_", " ")
 		Prerequisite.TYPE_INSTALLED_UPGRADE:
 			return "Needs upgrade: %s" % str(content.nursery.get_definition(target_id).get("display_name", target_id))
 		Prerequisite.TYPE_UNLOCKED_DIMENSION:

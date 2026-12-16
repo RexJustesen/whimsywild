@@ -31,5 +31,38 @@
     "reward_currency_id": "gold_marks",
     "reward_amount": 1,
     "replacement_order_id": null
+  },
+  {
+    "id": "nursery_first_request",
+    "requester_role": "Visitor",
+    "requester_character_id": "hortense_mossop",
+    "dimension_id": "nursery",
+    "delivery_location": "dimension_board",
+    "required_items": {"moonflower_bloom": 1},
+    "reward_currency_id": "bronze_marks",
+    "reward_amount": 4,
+    "replacement_order_id": "nursery_second_request"
+  },
+  {
+    "id": "nursery_second_request",
+    "requester_role": "Visitor",
+    "requester_character_id": "hortense_mossop",
+    "dimension_id": "nursery",
+    "delivery_location": "dimension_board",
+    "required_items": {"moonflower_sprout": 2, "moonflower_bloom": 1},
+    "reward_currency_id": "silver_marks",
+    "reward_amount": 3,
+    "replacement_order_id": "nursery_third_request"
+  },
+  {
+    "id": "nursery_third_request",
+    "requester_role": "Visitor",
+    "requester_character_id": "hortense_mossop",
+    "dimension_id": "nursery",
+    "delivery_location": "dimension_board",
+    "required_items": {"moonflower_bloom": 3},
+    "reward_currency_id": "gold_marks",
+    "reward_amount": 1,
+    "replacement_order_id": null
   }
 ]

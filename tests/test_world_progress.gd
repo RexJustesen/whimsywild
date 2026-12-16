@@ -61,6 +61,10 @@ func _quests(active: Array, completed: Array, progress: Dictionary = {}) -> Dict
 func _test_prerequisite_state(content: ContentRegistry, failures: Array[String]) -> void:
 	var state: Dictionary = _state({
 		"quests": _quests([], ["verdant_first_bloom"]),
+		"orders_by_hub": {
+			"verdant_hollow": {"completed_order_ids": ["moonflower_first_request"]},
+			"nursery": {"completed_order_ids": ["nursery_first_request"]}
+		},
 		"nursery": {"installed_upgrade_ids": ["clear_the_courtyard"], "nursery_stage": 1, "completed_upgrade_ids": ["clear_the_courtyard"], "decor_slot_states": {}},
 		"story": {"active_scene_id": "", "active_line_index": 0, "completed_scene_ids": ["nursery_order_06"], "completed_chapter_ids": [], "seen_character_ids": [], "pending_trigger_ids": []},
 		"balances": {"bronze_marks": 2, "silver_marks": 0, "gold_marks": 0},
@@ -70,16 +74,18 @@ func _test_prerequisite_state(content: ContentRegistry, failures: Array[String])
 	if (
 		snapshot["completed_quest_ids"] != ["verdant_first_bloom"]
 		or snapshot["completed_scene_ids"] != ["nursery_order_06"]
+		or snapshot["completed_order_ids"] != ["moonflower_first_request", "nursery_first_request"]
 		or snapshot["installed_upgrade_ids"] != ["clear_the_courtyard"]
 		or snapshot["unlocked_dimension_ids"] != ["verdant_hollow"]
 		or snapshot["balances"]["bronze_marks"] != 2
 		or snapshot["milestone_completion"] != [true, false, false]
-		or snapshot.size() != 6
+		or snapshot.size() != 7
 	):
 		failures.append("prerequisite state: the snapshot must expose exactly the six Prerequisite keys: %s" % str(snapshot))
 	var records: Array = [
 		{"type": "completed_quest", "target_id": "verdant_first_bloom"},
 		{"type": "completed_scene", "target_id": "nursery_order_06"},
+		{"type": "completed_order", "target_id": "nursery_first_request"},
 		{"type": "installed_upgrade", "target_id": "clear_the_courtyard"},
 		{"type": "unlocked_dimension", "target_id": "verdant_hollow"},
 		{"type": "balance_at_least", "currency_id": "bronze_marks", "amount": 2},
@@ -87,6 +93,13 @@ func _test_prerequisite_state(content: ContentRegistry, failures: Array[String])
 	]
 	if not Prerequisite.evaluate_all(records, snapshot):
 		failures.append("prerequisite state: every prerequisite type must hold against the snapshot.")
+	if Prerequisite.evaluate({"type": "completed_order", "target_id": "missing_order"}, snapshot):
+		failures.append("prerequisite state: an unknown order must not satisfy completed_order.")
+	var unfinished: Dictionary = WorldProgress.prerequisite_state(_state({
+		"orders_by_hub": {"nursery": {"completed_order_ids": []}}
+	}))
+	if Prerequisite.evaluate({"type": "completed_order", "target_id": "nursery_first_request"}, unfinished):
+		failures.append("prerequisite state: an incomplete order must not satisfy completed_order.")
 	var untouched: Dictionary = _state()
 	WorldProgress.evaluate(content, untouched, [])
 	if untouched != _state():

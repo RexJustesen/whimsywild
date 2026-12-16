@@ -227,21 +227,26 @@ func _test_format_one_save_migrates_and_plays_on(failures: Array[String]) -> voi
 		failures.append("session format 1: a committed format 1 save must load without a prompt: %s" % str(loaded))
 		return
 	var restored: Dictionary = _state_of(session)
+	var world_data: Dictionary = session.call("world_data")
 	if (
 		restored["progress"] != progress
 		or restored["economy"] != FIXTURES_SCRIPT.initial_economy()
-		or restored["orders"] != FIXTURES_SCRIPT.initial_orders()
+		or restored["orders"] != {"active_order_id": "nursery_first_request", "completed_order_ids": []}
 		or restored["generator"] != FIXTURES_SCRIPT.active_generator()
-		or restored["board"]["cells"].size() != 3
-		or session.call("board_data")["cells"].filter(func(cell: Dictionary) -> bool: return cell["item_id"] == "moonflower_generator")[0]["x"] != 2
+		or restored["board"]["cells"].size() != 2
+		or world_data["active_dimension_id"] != "nursery"
+		or world_data["dimensions"]["verdant_hollow"]["board"]["cells"].size() != 3
+		or world_data["dimensions"]["verdant_hollow"]["board"]["cells"].filter(
+			func(cell: Dictionary) -> bool: return cell["item_id"] == "moonflower_generator"
+		)[0]["x"] != 2
 	):
-		failures.append("session format 1: items and progress must be kept and only the documented defaults added: %s" % str(restored))
+		failures.append("session format 1: legacy progress and board must survive alongside the new Nursery hub: %s" % str(world_data))
 	var played: Dictionary = session.call("generate_seed")
 	if played.get("status") != "saving" or int(played.get("generation", -1)) != 7:
 		failures.append("session format 1: play must continue and save as the next generation: %s" % str(played))
 		return
 	if not bool(_process_and_wait(session).get("ok", false)):
-		failures.append("session format 1: the first format 2 save failed.")
+		failures.append("session format 1: the first format 4 save failed.")
 		return
 	session.call("finish_writer")
 	var reopened: Variant = (load(SESSION_PATH) as Script).new()
@@ -249,8 +254,13 @@ func _test_format_one_save_migrates_and_plays_on(failures: Array[String]) -> voi
 	var reloaded: Dictionary = reopened.call("load_game")
 	if reloaded.get("status") == "recovery_choice":
 		reopened.call("choose_candidate", _latest_candidate_id(reopened))
-	if reopened.get("state") != "ready" or reopened.call("board_data")["cells"].size() != 4:
-		failures.append("session format 1: the upgraded save must reopen with its new seed.")
+	var reopened_world: Dictionary = reopened.call("world_data")
+	if (
+		reopened.get("state") != "ready"
+		or reopened.call("board_data")["cells"].size() != 3
+		or reopened_world["dimensions"]["verdant_hollow"]["board"]["cells"].size() != 3
+	):
+		failures.append("session format 1: the upgraded save must reopen with its new seed and old dimension board.")
 	reopened.call("finish_writer")
 
 

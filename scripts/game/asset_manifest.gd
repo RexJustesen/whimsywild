@@ -11,7 +11,7 @@ const LIFECYCLE_STATES: Array[String] = [
 ]
 const CATEGORIES: Array[String] = [
 	"character_portrait", "character_sprite", "botanical_sprite", "generator", "environment",
-	"story_illustration", "collectible", "ui", "animation"
+	"story_illustration", "collectible", "ui", "animation", "hub_backdrop", "hub_piece"
 ]
 const LICENSE_STATUSES: Array[String] = ["unreviewed", "approved", "rejected"]
 const REQUIRED_FIELDS: Array[String] = [
@@ -145,6 +145,8 @@ func _validate_entry(asset_id: String, entry: Dictionary) -> String:
 		return "Asset '%s' has unsupported category '%s'." % [asset_id, str(entry["category"])]
 	if not ContentRegistry.is_valid_id(entry["entity_id"]):
 		return "Asset '%s' entity_id must be a stable ID." % asset_id
+	if str(entry["category"]) == "hub_piece" and not str(entry["entity_id"]).contains("_"):
+		return "Asset '%s' hub_piece entity_id must be <hub_id>_<area_id>." % asset_id
 	if ContentRegistry.text_field(entry, "batch_id").is_empty():
 		return "Asset '%s' must name the art/pending-approval batch_id it came from." % asset_id
 	if ContentRegistry.text_field(entry, "provenance").is_empty():

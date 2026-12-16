@@ -24,6 +24,7 @@ func _state() -> Dictionary:
 	return {
 		"completed_quest_ids": ["first_bloom_quest"],
 		"completed_scene_ids": ["verdant_arrival_one"],
+		"completed_order_ids": ["nursery_first_request"],
 		"installed_upgrade_ids": ["greenhouse_bench"],
 		"unlocked_dimension_ids": ["verdant_hollow"],
 		"balances": {"bronze_marks": 5, "silver_marks": 0, "gold_marks": 2},
@@ -36,6 +37,7 @@ func _test_each_type_passes_and_fails() -> void:
 	var passing: Array[Dictionary] = [
 		{"type": "completed_quest", "target_id": "first_bloom_quest"},
 		{"type": "completed_scene", "target_id": "verdant_arrival_one"},
+		{"type": "completed_order", "target_id": "nursery_first_request"},
 		{"type": "installed_upgrade", "target_id": "greenhouse_bench"},
 		{"type": "unlocked_dimension", "target_id": "verdant_hollow"},
 		{"type": "balance_at_least", "currency_id": "bronze_marks", "amount": 5},
@@ -47,6 +49,7 @@ func _test_each_type_passes_and_fails() -> void:
 	var failing: Array[Dictionary] = [
 		{"type": "completed_quest", "target_id": "other_quest"},
 		{"type": "completed_scene", "target_id": "verdant_arrival_two"},
+		{"type": "completed_order", "target_id": "unknown_order"},
 		{"type": "installed_upgrade", "target_id": "other_upgrade"},
 		{"type": "unlocked_dimension", "target_id": "cloudmere_isles"},
 		{"type": "balance_at_least", "currency_id": "bronze_marks", "amount": 6},
@@ -63,6 +66,7 @@ func _test_each_type_passes_and_fails() -> void:
 func _test_validation_matches_the_schema() -> void:
 	var valid: Array[Dictionary] = [
 		{"type": "completed_quest", "target_id": "q"},
+		{"type": "completed_order", "target_id": "order_id"},
 		{"type": "balance_at_least", "currency_id": "gold_marks", "amount": 1},
 		{"type": "milestone_complete", "index": 2}
 	]

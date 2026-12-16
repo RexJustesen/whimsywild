@@ -178,8 +178,8 @@ func _test_real_content_has_no_errors_and_reports_known_gaps() -> void:
 		"bronze Marks cost is satisfiable from authored orders and quests: %s / %s" % [str(report["supply"]), str(report["cost"])]
 	)
 	_expect(
-		_has_line(report["known_unreachable"], "silver_marks") and _has_line(report["known_unreachable"], "gold_marks"),
-		"the known silver and gold shortfalls are reported: %s" % str(report["known_unreachable"])
+		not _has_line(report["known_unreachable"], "silver_marks") and _has_line(report["known_unreachable"], "gold_marks"),
+		"the Nursery order chain resolves the silver shortfall while the gold shortfall remains: %s" % str(report["known_unreachable"])
 	)
 	for upgrade_id: String in registry.nursery.upgrade_ids():
 		var reported: bool = _has_line(report["known_unreachable"], "Nursery upgrade '%s' cannot be reached" % upgrade_id)
@@ -195,16 +195,16 @@ func _test_breaking_real_content_is_caught() -> void:
 	registry.load_from_file()
 
 	var costly: Dictionary = ProgressionReachability.model_from_registry(registry)
-	costly["upgrades"]["clear_the_courtyard"]["marks"] = {"bronze_marks": 999}
+	costly["upgrades"]["wake_the_wayroot_heart"]["marks"] = {"silver_marks": 999}
 	var costly_report: Dictionary = ProgressionReachability.analyze(costly)
 	_expect(
-		_has_line(costly_report["known_unreachable"], "bronze_marks") and _has_line(costly_report["known_unreachable"], "Nursery upgrade 'clear_the_courtyard' cannot be reached")
+		_has_line(costly_report["known_unreachable"], "silver_marks") and _has_line(costly_report["known_unreachable"], "Nursery upgrade 'wake_the_wayroot_heart' cannot be reached")
 		and not costly_report["affordable_dimension_ids"].has("cloudmere_isles"),
 		"a deliberately broken cost makes the first upgrade and every dimension behind it unreachable."
 	)
 
 	var cyclic: Dictionary = ProgressionReachability.model_from_registry(registry)
-	cyclic["upgrades"]["clear_the_courtyard"]["prerequisites"] = [{"type": "installed_upgrade", "target_id": "bloom_the_wayroot"}]
+	cyclic["upgrades"]["mend_the_gateway"]["prerequisites"] = [{"type": "installed_upgrade", "target_id": "wake_the_wayroot_heart"}]
 	_expect(_has_line(ProgressionReachability.analyze(cyclic)["errors"], "cycle:"), "a deliberately introduced prerequisite cycle is an error.")
 
 	var dangling: Dictionary = ProgressionReachability.model_from_registry(registry)

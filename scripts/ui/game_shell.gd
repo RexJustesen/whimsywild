@@ -7,7 +7,7 @@ class_name GameShell
 
 const BoardViewScript = preload("res://scripts/ui/board_view.gd")
 const DialogueViewScript = preload("res://scripts/ui/dialogue_view.gd")
-const NurseryViewScript = preload("res://scripts/ui/nursery_view.gd")
+const HubViewScript = preload("res://scripts/ui/hub_view.gd")
 const DimensionViewScript = preload("res://scripts/ui/dimension_view.gd")
 
 # The scene offered after the player's first completed order.
@@ -23,7 +23,7 @@ var content_path: String = ContentRegistry.DEFAULT_MANIFEST_PATH
 var content: ContentRegistry
 var content_error: String = ""
 var board_view: BoardView
-var nursery_view: NurseryView
+var nursery_view: HubView
 var dimension_view: DimensionView
 var dialogue_view: DialogueView
 var current_screen: Screen = Screen.BOARD
@@ -53,7 +53,7 @@ func _ready() -> void:
 		return
 	board_view.nursery_requested.connect(show_screen.bind(Screen.NURSERY))
 	board_view.gateway_requested.connect(show_screen.bind(Screen.DIMENSIONS))
-	nursery_view = NurseryViewScript.new()
+	nursery_view = HubViewScript.new()
 	nursery_view.gateway_requested.connect(show_screen.bind(Screen.DIMENSIONS))
 	nursery_view.board_requested.connect(show_screen.bind(Screen.BOARD))
 	nursery_view.scene_requested.connect(begin_scene)
@@ -78,6 +78,8 @@ func _process(_delta: float) -> void:
 	if session.state != "ready" or dialogue_view.is_open():
 		return
 	if dialogue_view.open_active_scene():
+		if str(session.story_data()["active_scene_id"]).begins_with("nursery_"):
+			show_screen(Screen.NURSERY)
 		_sync_input()
 		return
 	var scene_id: String = _automatic_scene_id()
@@ -145,7 +147,7 @@ func _automatic_scene_id() -> String:
 
 func _update_story_marks() -> void:
 	var waiting: bool = not offered_scene_id().is_empty()
-	var label: String = "Nursery" + (STORY_MARK if waiting else "")
+	var label: String = "Hub" + (STORY_MARK if waiting else "")
 	if board_view.nursery_button != null and board_view.nursery_button.text != label:
 		board_view.nursery_button.text = label
 

@@ -33,19 +33,19 @@
    "expressions": ["delighted", "determined", "proud"], "actions": ["moonflower_opens", "camera_drifts_up_to_the_manor"],
    "dialogue_lines": [
      {"speaker_id": "thessaly_bramblecote", "expression_id": "delighted", "position": "center", "text": "Hello, dear heir! If you can hear this, the moonflower worked. (Footnote one: moonflowers remember sound. Footnote two: I should have mentioned that sooner.)"},
-     {"speaker_id": "thessaly_bramblecote", "expression_id": "determined", "position": "center", "text": "I have gone to check on one seed. Back by tea. If tea has become inconvenient, the Nursery is yours."},
-     {"speaker_id": "thessaly_bramblecote", "expression_id": "proud", "position": "center", "text": "Wake the Wayroot. Meet Wick. Mind the brambles. (Footnote three: there are a great many brambles.)"}
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "determined", "position": "center", "text": "This Nursery trades plants between worlds through Waygates, doors grown by a great living plant, the Wayroot. It has stopped blooming. I have gone to find one seed to fix it. Back by tea."},
+     {"speaker_id": "thessaly_bramblecote", "expression_id": "proud", "position": "center", "text": "If tea has become inconvenient, the Nursery is yours. Grow plants, help visitors, wake the Wayroot. Meet Wick. Mind the brambles. (Footnote three: there are a great many brambles.)"}
    ], "player_interaction": "Tap to advance each line.", "next_scene_id": "nursery_arrival_02"},
   {"kind": "scene", "id": "nursery_arrival_02", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_courtyard",
    "characters_present": ["wick_candlewhisk"], "objective": "Introduce Wick and the player's role.",
    "visual_composition": "Wick at the iron gate holding the ledger, lanterns unlit behind him, brambles framing the path.",
-   "expressions": ["flustered", "delighted", "neutral", "distracted", "proud"], "actions": ["wick_hops_back", "bow", "lamp_glance"],
+   "expressions": ["flustered", "delighted", "neutral", "worried", "proud"], "actions": ["wick_hops_back", "bow", "lamp_glance"],
    "dialogue_lines": [
      {"speaker_id": "wick_candlewhisk", "expression_id": "flustered", "position": "right", "text": "Oh! Oh my. A person. At the gate. Standing! Forgive me, I have been talking to the fountain."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "Welcome home, dear proprietor. Mind the brambles. And the other brambles. Those are different brambles."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "neutral", "position": "right", "text": "I am Wickham Candlewhisk, but Wick will do. Twelve years I have kept the ledger open. Not one page lost."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "distracted", "position": "right", "text": "Ooh, a lantern. Sorry. Where was I? Ledgers."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "Now. A nursery needs visitors, visitors need plants, and plants need you. Shall we begin with moonflowers?"}
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "Welcome home, dear proprietor. That is you: the Nursery is yours now. Mind the brambles. And the other brambles. Those are different brambles."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "neutral", "position": "right", "text": "I am Wickham Candlewhisk, but Wick will do. I keep the Nursery's ledger, and I will guide you."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "worried", "position": "right", "text": "Twelve years ago the Wayroot stopped blooming, and every Waygate fell asleep. Only one door still opens: the last Waygate, to Verdant Hollow."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "So our work is simple. Visitors ask for plants. You grow them and fill their orders. Orders earn Marks, Marks repair the Nursery, and each repair wakes the Wayroot a little more."}
    ], "player_interaction": "Tap to advance. The player is addressed as 'dear proprietor'.", "next_scene_id": "nursery_first_visitor_03"},
   {"kind": "scene", "id": "nursery_first_visitor_03", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_courtyard",
    "characters_present": ["wick_candlewhisk", "hortense_mossop"], "objective": "Bring the first visitor and give the first order.",
@@ -53,17 +53,17 @@
    "expressions": ["neutral", "flustered", "proud", "delighted"], "actions": ["gate_creaks", "hortense_enters", "wick_flaps"],
    "dialogue_lines": [
      {"speaker_id": "hortense_mossop", "expression_id": "neutral", "position": "left", "text": "The chair recognizes... a very overgrown gate. Is anyone in?"},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "flustered", "position": "right", "text": "Magistrate Mossop! A visitor! Dear proprietor, a visitor!"},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "flustered", "position": "right", "text": "Magistrate Mossop of the Council! A visitor, dear proprietor, and our first in ages!"},
      {"speaker_id": "hortense_mossop", "expression_id": "proud", "position": "left", "text": "I require one moonflower bloom for the Council Hall. A matter of centerpieces. I have a motion, and I shall second it myself."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "Merge two seeds into a sprout, dear proprietor, and two sprouts into a bloom. I shall write it in the ledger."}
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "That is your first order. Tap the generator for seeds, and drag two matching plants together to merge them: seed, sprout, bloom. Then press Fulfill."}
    ], "player_interaction": "Tap to advance. The first order, moonflower_first_request, appears on the board screen.", "next_scene_id": "nursery_first_journey_04"},
   {"kind": "scene", "id": "nursery_first_journey_04", "chapter_id": "verdant_ch1_last_open_door", "location_id": "verdant_waygate",
    "characters_present": ["wick_candlewhisk"], "objective": "Explain the first dimensional journey to Verdant Hollow.",
    "visual_composition": "The last open Waygate, a glowing root-and-flower arch among mossy logs, with fireflies drifting past.",
    "expressions": ["delighted", "distracted"], "actions": ["wick_gestures_at_the_waygate", "fireflies_pass"],
    "dialogue_lines": [
-     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "This is the last open Waygate, dear proprietor. It leads to Verdant Hollow, where the moonflowers grow."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "distracted", "position": "right", "text": "Ooh, fireflies. Sorry. Lovely. Anyway, step through."}
+     {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "This is the last open Waygate, dear proprietor. It leads to Verdant Hollow, where the moonflowers grow and your board waits."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "distracted", "position": "right", "text": "Ooh, fireflies. Sorry. Lovely. Now: generate seeds, merge them into a bloom, and the Magistrate gets her centerpiece."}
    ], "player_interaction": "Tap to advance. The board for Verdant Hollow opens.", "next_scene_id": null},
   {"kind": "scene", "id": "nursery_first_discovery_05", "chapter_id": "verdant_ch1_last_open_door", "location_id": "verdant_waygate",
    "characters_present": ["wick_candlewhisk", "thessaly_bramblecote"], "objective": "Celebrate the first bloom and reveal that moonflowers speak.",
@@ -72,7 +72,7 @@
    "dialogue_lines": [
      {"speaker_id": "wick_candlewhisk", "expression_id": "delighted", "position": "right", "text": "A bloom! Dear proprietor, listen. It is humming something."},
      {"speaker_id": "thessaly_bramblecote", "expression_id": "delighted", "position": "left", "text": "(Footnote four: if you can hear this, you grew one. Well done, dear heir.)"},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "That voice. I would know it anywhere. Hold the bloom, dear proprietor, Hortense will be waiting."}
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "That voice. I would know it anywhere: Dame Thessaly, the Nursery's founder. Hold the bloom, dear proprietor, and press Fulfill. Hortense is waiting."}
    ], "player_interaction": "Tap to advance.", "next_scene_id": null},
   {"kind": "scene", "id": "nursery_order_06", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_reception",
    "characters_present": ["wick_candlewhisk", "hortense_mossop"], "objective": "Pay out the first order and explain Marks.",
@@ -80,8 +80,9 @@
    "expressions": ["delighted", "proud", "neutral"], "actions": ["ledger_stamp", "marks_glow"],
    "dialogue_lines": [
      {"speaker_id": "hortense_mossop", "expression_id": "delighted", "position": "left", "text": "Splendid. The chair thanks you. The centerpiece is exactly what the Hall needed."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "Four bronze Marks, stamped in the ledger! The Wayroot counts them, dear proprietor."},
-     {"speaker_id": "wick_candlewhisk", "expression_id": "neutral", "position": "right", "text": "A tidier courtyard would coax more visitors. Spend your Marks on it, whenever you like."}
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "Four bronze Marks, stamped in the ledger! Marks are the Wayroot's trust, dear proprietor. Orders earn them, and repairs spend them."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "neutral", "position": "right", "text": "The crate on your board sends a finished plant to the Nursery tray, where it is kept safe for the Nursery's own visitors."},
+     {"speaker_id": "wick_candlewhisk", "expression_id": "proud", "position": "right", "text": "Now open the Nursery and choose Clear the Courtyard. A tidier courtyard coaxes more visitors, and every repair wakes the Wayroot a little more."}
    ], "player_interaction": "Tap to advance. The upgrade screen highlights Clear the Courtyard.", "next_scene_id": null},
   {"kind": "scene", "id": "nursery_upgrade_01", "chapter_id": "verdant_ch1_last_open_door", "location_id": "nursery_courtyard",
    "characters_present": ["wick_candlewhisk", "burdock_thistlewhistle"], "objective": "Show the first upgrade and introduce Burdock.",

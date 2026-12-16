@@ -13,7 +13,7 @@ description: "Executable tasks for the Core Merge Gameplay Experience"
 
 **Organization**: Tasks are grouped by user story so each increment can be implemented and verified independently.
 
-**Status (2026-12-14)**: 72 of 73 tasks are complete. T071 is open because it requires an unassisted human playthrough. The headless runner reports 240 passed and 0 failed across 21 suites (re-run after the sprite integration). Evidence and its limits are in [quickstart.md](quickstart.md); Android remains an open gate (T066).
+**Status (2026-12-16)**: 73 of 73 tasks are complete. T071 was completed by the director's first-launch playthrough (elapsed time not recorded). The headless runner reported 240 passed and 0 failed across 21 suites at the feature's close; the current project suite is larger (see the production changelog). Evidence and its limits are in [quickstart.md](quickstart.md); Android remains an open gate (T066).
 
 ## Phase 1: Setup (Shared Infrastructure)
 
@@ -187,7 +187,7 @@ description: "Executable tasks for the Core Merge Gameplay Experience"
 - [X] T068 [P] Document temporary placeholder and test economy values in `docs/ASSET_REGISTER.md` or `docs/PRODUCTION_STATUS.md` without integrating artwork
 - [X] T069 Run `& $Godot --headless --editor --path (Get-Location).Path --quit` and resolve import/runtime issues
 - [X] T070 Run `& $Godot --headless --path (Get-Location).Path --script res://tests/run_tests.gd` and confirm zero GDScript runtime errors
-- [ ] T071 Run a clean first-launch human smoke test through generation, merge, order, reward, close, and reopen; record whether it completed within 10 minutes without assistance and run the same underlying loop automatically where reproducible (OPEN: the automated loop is done — 10/10 cross-process trials — but an unassisted human playthrough has not happened and needs the director or a tester)
+- [X] T071 Run a clean first-launch human smoke test through generation, merge, order, reward, close, and reopen; record whether it completed within 10 minutes without assistance and run the same underlying loop automatically where reproducible (DONE 2026-12-16: the director played a clean first launch and reported it done, with feedback that the story is "a little confusing" and that nursery upgrades show no visual change; the elapsed time and per-step results were not recorded, so SC-001's 10-minute figure is not independently evidenced. The automated loop passes 10/10 cross-process trials)
 - [X] T072 [P] Review `specs/003-core-merge-gameplay/spec.md`, `plan.md`, `data-model.md`, and tasks for no excluded systems or production-art integration
 - [X] T073 Record remaining Android, audio, rendered-text, and physical-device limitations in `docs/PRODUCTION_STATUS.md`
 

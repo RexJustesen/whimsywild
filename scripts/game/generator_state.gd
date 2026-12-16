@@ -148,7 +148,8 @@ func activate(
 	generator_catalog: GeneratorCatalog,
 	rules: BoardRules,
 	economy: EconomyState,
-	position: Vector2i = INVALID_CELL
+	position: Vector2i = INVALID_CELL,
+	extra_output: int = 0
 ) -> Dictionary:
 	var definition: Dictionary = generator_catalog.get_definition(_generator_id) if generator_catalog != null else {}
 	if definition.is_empty():
@@ -171,11 +172,20 @@ func activate(
 	var produced: Dictionary = rules.produce_item(str(definition["output_item_id"]))
 	if produced.get("status") != "generated":
 		return produced
+	var additional_positions: Array[Vector2i] = []
+	for _index: int in range(clampi(extra_output, 0, 2)):
+		if not rules.has_empty_cell():
+			break
+		var additional: Dictionary = rules.produce_item(str(definition["output_item_id"]))
+		if additional.get("status") != "generated":
+			return _outcome("rejected", "The generator could not place its additional output.")
+		additional_positions.append(additional["position"])
 	if cost > 0 and not economy.spend(EconomyState.DEFAULT_CURRENCY, cost):
 		return _outcome("rejected", economy.error_message)
 	_remaining_cooldown_seconds = int(definition["cooldown_seconds"])
 	_elapsed_fraction = 0.0
 	produced["generator_position"] = generator_position
+	produced["additional_positions"] = additional_positions
 	return produced
 
 

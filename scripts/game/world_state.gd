@@ -5,6 +5,8 @@ class_name WorldState
 # dimension bookkeeping and the nursery tray. Gameplay code works on the active slice.
 
 const DEFAULT_DIMENSION_ID: String = "verdant_hollow"
+const DEFAULT_LEGACY_DIMENSION_ID: String = "verdant_hollow"
+const DEFAULT_HUB_ID: String = "nursery"
 const EXPECTED_KEYS: Array[String] = [
 	"active_dimension_id", "unlocked_dimension_ids", "visited_dimension_ids",
 	"current_story_chapter_id", "dimensions", "nursery_tray"
@@ -54,7 +56,8 @@ func load_data(
 	item_catalog: ItemCatalog,
 	generator_catalog: GeneratorCatalog,
 	order_catalog: OrderCatalog,
-	exclusivity: DimensionExclusivity = null
+	exclusivity: DimensionExclusivity = null,
+	tray_capacity: int = NurseryTrayState.TRAY_CAPACITY
 ) -> bool:
 	if typeof(raw_state) != TYPE_DICTIONARY:
 		return _reject("World state must be an object.")
@@ -90,7 +93,7 @@ func load_data(
 	if not candidate_slices.has(candidate_dimension.active_dimension_id):
 		return _reject("The active dimension '%s' has no board state." % candidate_dimension.active_dimension_id)
 	var candidate_tray: NurseryTrayState = NurseryTrayState.new()
-	if not candidate_tray.load_data(state["nursery_tray"]):
+	if not candidate_tray.load_data(state["nursery_tray"], tray_capacity):
 		return _reject(candidate_tray.error_message)
 
 	_dimension = candidate_dimension
@@ -147,6 +150,12 @@ func active_orders() -> OrderState:
 
 func tray() -> NurseryTrayState:
 	return _tray
+
+
+func set_tray_capacity(capacity: int) -> bool:
+	if not _tray.load_data(_tray.to_data(), capacity):
+		return _reject(_tray.error_message)
+	return true
 
 
 func unlock_dimension(dimension_id: String) -> bool:

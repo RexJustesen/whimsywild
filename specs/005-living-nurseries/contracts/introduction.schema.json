@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whimsywild Introduction",
+  "type": "object",
+  "required": ["id", "trigger", "title", "text"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "trigger": {"enum": ["first_launch_hub", "first_marks_earned", "first_order_ready", "first_generator_tap", "first_crate_use", "first_tray_item", "first_upgrade_installed"]},
+    "title": {"type": "string", "minLength": 1, "maxLength": 40},
+    "text": {"type": "string", "minLength": 1, "maxLength": 160}
+  },
+  "additionalProperties": false
+}

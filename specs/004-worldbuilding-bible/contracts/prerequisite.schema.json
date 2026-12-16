@@ -4,14 +4,14 @@
   "type": "object",
   "required": ["type"],
   "properties": {
-    "type": {"enum": ["completed_quest", "completed_scene", "installed_upgrade", "unlocked_dimension", "balance_at_least", "milestone_complete"]},
+    "type": {"enum": ["completed_quest", "completed_scene", "completed_order", "installed_upgrade", "unlocked_dimension", "balance_at_least", "milestone_complete"]},
     "target_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
     "currency_id": {"enum": ["bronze_marks", "silver_marks", "gold_marks"]},
     "amount": {"type": "integer", "minimum": 1},
     "index": {"type": "integer", "minimum": 0, "maximum": 2}
   },
   "allOf": [
-    {"if": {"properties": {"type": {"enum": ["completed_quest", "completed_scene", "installed_upgrade", "unlocked_dimension"]}}}, "then": {"required": ["target_id"]}},
+    {"if": {"properties": {"type": {"enum": ["completed_quest", "completed_scene", "completed_order", "installed_upgrade", "unlocked_dimension"]}}}, "then": {"required": ["target_id"]}},
     {"if": {"properties": {"type": {"const": "balance_at_least"}}}, "then": {"required": ["currency_id", "amount"]}},
     {"if": {"properties": {"type": {"const": "milestone_complete"}}}, "then": {"required": ["index"]}}
   ],

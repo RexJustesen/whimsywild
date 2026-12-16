@@ -90,6 +90,41 @@ static func release_background(asset_id: String = "") -> void:
 		_backgrounds.erase(asset_id)
 
 
+# Hub pieces are approved-only transparent overlays. They return null until a production
+# piece is registered and approved, so the hub uses a labelled placeholder in the meantime.
+static func hub_piece_texture(hub_id: String, area_id: String, state_id: String) -> Texture2D:
+	var entity_id: String = "%s_%s" % [hub_id, area_id]
+	var suffix: String = "_%s" % state_id
+	for entry: Dictionary in _entries():
+		if str(entry.get("category", "")) != "hub_piece":
+			continue
+		if str(entry.get("entity_id", "")) != entity_id:
+			continue
+		if not str(entry.get("canonical_path", "")).get_basename().ends_with(suffix):
+			continue
+		if not _is_approved(entry):
+			continue
+		var path: String = str(entry["canonical_path"])
+		if ResourceLoader.exists(path):
+			return _load(path)
+	return null
+
+
+static func hub_backdrop_texture(hub_id: String) -> Texture2D:
+	var manifest: AssetManifest = _active_manifest()
+	if manifest == null:
+		return null
+	for entry: Dictionary in manifest.get_all_entries():
+		if str(entry.get("category", "")) != "hub_backdrop":
+			continue
+		if str(entry.get("entity_id", "")) != hub_id or not _is_approved(entry):
+			continue
+		var path: String = str(entry["canonical_path"])
+		if ResourceLoader.exists(path):
+			return _load(path)
+	return null
+
+
 static func loaded_backgrounds() -> Array[String]:
 	var ids: Array[String] = []
 	for asset_id: Variant in _backgrounds.keys():

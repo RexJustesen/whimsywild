@@ -31,16 +31,16 @@ func _test_header_chip_buttons_and_backdrop(failures: Array[String]) -> void:
 	ItemArtScript.release_background()
 	var shell: GameShell = SHELL_FX.ready_shell("world_header", failures)
 	var board: BoardView = shell.board_view
-	if board.dimension_chip.text != "Verdant Hollow":
+	if board.dimension_chip.text != "The Nursery":
 		failures.append("world header: the chip must name the dimension (%s)." % board.dimension_chip.text)
-	if board.nursery_button.text != "Nursery" or board.gateway_button.text != "Gateway":
-		failures.append("world header: the buttons must read Nursery and Gateway.")
+	if board.nursery_button.text != "Hub" or board.gateway_button.text != "Gateway":
+		failures.append("world header: the buttons must read Hub and Gateway.")
 	if not board.world_backdrop.visible or board.world_picture.texture == null:
 		failures.append("world header: the board must show the dimension's backdrop.")
 	var veil: ColorRect = board.world_backdrop.get_node("Veil")
 	if veil.color.a < 0.6 or veil.color.a >= 1.0:
 		failures.append("world header: the backdrop must sit behind a mostly opaque cream veil (alpha %.2f)." % veil.color.a)
-	if ",".join(ItemArtScript.loaded_backgrounds()) != VERDANT_ASSET_ID:
+	if ",".join(ItemArtScript.loaded_backgrounds()) != "environment_nursery_neglected":
 		failures.append("world header: only the active dimension's image may be held (%s)." % str(ItemArtScript.loaded_backgrounds()))
 	for control: Control in [board.world_backdrop, board.world_picture, veil]:
 		if control.mouse_filter != Control.MOUSE_FILTER_IGNORE:

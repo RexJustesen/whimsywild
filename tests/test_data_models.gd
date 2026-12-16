@@ -80,6 +80,17 @@ func _test_shipped_data_forms_the_moonflower_content(failures: Array[String]) ->
 				or request.get("requester_role") != "Visitor"
 			):
 				failures.append("shipped data: request '%s' does not match the bronze, silver, gold chain." % expected["id"])
+		var nursery_first: Dictionary = orders.get_definition("nursery_first_request")
+		if (
+			orders.initial_order_id("nursery") != "nursery_first_request"
+			or nursery_first.get("dimension_id") != "nursery"
+			or nursery_first.get("requester_character_id") != "hortense_mossop"
+			or nursery_first.get("required_items") != {"moonflower_bloom": 1}
+			or nursery_first.get("reward_currency_id") != "bronze_marks"
+			or nursery_first.get("reward_amount") != 4
+			or nursery_first.get("replacement_order_id") != "nursery_second_request"
+		):
+			failures.append("shipped data: the Nursery must have its own first Hortense request and order chain.")
 
 
 func _test_item_catalog_supports_additional_chains(failures: Array[String]) -> void:

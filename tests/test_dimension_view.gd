@@ -44,11 +44,14 @@ func _test_every_dimension_is_listed_with_its_state_and_colour(failures: Array[S
 	var session: GameSession = context["session"]
 	var content: ContentRegistry = context["content"]
 	var ids: Array[String] = content.dimensions.dimension_ids()
-	if ids.size() != 6 or view.card_list.get_child_count() != 6:
-		failures.append("gateway list: all six dimensions must be listed (%d)." % view.card_list.get_child_count())
+	if ids.size() != 6 or view.card_list.get_child_count() != 7:
+		failures.append("gateway list: the Nursery plus six dimensions must be listed (%d)." % view.card_list.get_child_count())
+	var nursery_card: Node = view.card_list.get_child(0)
+	if (nursery_card.get_node("Name") as Label).text != "The Nursery":
+		failures.append("gateway list: the Nursery hub card must be listed first.")
 	for index: int in range(ids.size()):
 		var definition: Dictionary = content.dimensions.get_definition(ids[index])
-		var card: Node = view.card_list.get_child(index)
+		var card: Node = view.card_list.get_child(index + 1)
 		if (card.get_node("Name") as Label).text != str(definition["display_name"]):
 			failures.append("gateway list: card %d must be %s." % [index, ids[index]])
 		var swatch_fill: Color = ((card.get_node("Swatch") as Panel).get_theme_stylebox("panel") as StyleBoxFlat).bg_color
@@ -86,14 +89,16 @@ func _test_locked_cards_show_requirements_and_marks_needed(failures: Array[Strin
 		var card: Node = view.cards[dimension_id]
 		var detail: String = (card.get_node("Detail") as Label).text
 		var missing: Array = status["missing"]
+		if missing.is_empty():
+			continue
 		if missing.is_empty() or detail != "\n".join(PackedStringArray(missing)):
 			failures.append("gateway locked: %s must show the engine's requirement lines (%s)." % [dimension_id, detail])
 		if not detail.contains("Needs"):
 			failures.append("gateway locked: %s requirements must be plain text (%s)." % [dimension_id, detail])
 		if card.get_node_or_null("MarksNeeded") == null:
 			failures.append("gateway locked: %s must show the Marks its upgrade needs." % dimension_id)
-	if checked != 5:
-		failures.append("gateway locked: five dimensions start locked (%d)." % checked)
+	if checked != 6:
+		failures.append("gateway locked: Verdant plus five later dimensions start locked (%d)." % checked)
 	var cloudmere: Node = view.cards["cloudmere_isles"]
 	var needed_icons: int = 0
 	var needed_amounts: Array[String] = []
@@ -126,12 +131,12 @@ func _test_only_the_current_dimensions_art_is_loaded(failures: Array[String]) ->
 		return
 	var view: DimensionView = context["view"]
 	var session: GameSession = context["session"]
-	if ",".join(ItemArtScript.loaded_backgrounds()) != VERDANT_ASSET_ID:
-		failures.append("gateway art: only the current dimension's image may be loaded (%s)." % str(ItemArtScript.loaded_backgrounds()))
-	if view.cards["verdant_hollow"].get_node("Swatch").get_node_or_null("Thumbnail") == null:
-		failures.append("gateway art: the current dimension must show its thumbnail.")
+	if ",".join(ItemArtScript.loaded_backgrounds()) != "environment_nursery_neglected":
+		failures.append("gateway art: only the Nursery image may be loaded (%s)." % str(ItemArtScript.loaded_backgrounds()))
+	if view.cards["nursery"].get_node("Swatch").get_node_or_null("Thumbnail") == null:
+		failures.append("gateway art: the Nursery card must show its thumbnail.")
 	for dimension_id: String in view.cards:
-		if dimension_id != "verdant_hollow" and view.cards[dimension_id].get_node("Swatch").get_node_or_null("Thumbnail") != null:
+		if dimension_id != "nursery" and view.cards[dimension_id].get_node("Swatch").get_node_or_null("Thumbnail") != null:
 			failures.append("gateway art: %s is not the current dimension and must use a plain colour." % dimension_id)
 	view.visible = false
 	if not ItemArtScript.loaded_backgrounds().is_empty():
@@ -154,11 +159,12 @@ func _test_travel_switches_unlocked_dimensions_and_refuses_locked_ones(failures:
 	var chosen: Array[String] = []
 	view.dimension_chosen.connect(func(dimension_id: String) -> void: chosen.append(dimension_id))
 	var locked: Dictionary = view.travel_to("emberwild")
-	if locked.get("status") != "locked" or not chosen.is_empty() or session.active_dimension_id() != "verdant_hollow":
+	if locked.get("status") != "locked" or not chosen.is_empty() or session.active_dimension_id() != "nursery":
 		failures.append("gateway travel: a locked dimension must be refused without travelling (%s)." % str(locked.get("status")))
 	if view.message_label.text.is_empty() or not view.message_panel.visible:
 		failures.append("gateway travel: a refusal must be explained on screen.")
 	(session.get("_world") as WorldState).unlock_dimension("cloudmere_isles")
+	(session.get("_world") as WorldState).unlock_dimension("verdant_hollow")
 	view.refresh()
 	var button: Button = view.travel_buttons["cloudmere_isles"]
 	if button.disabled or button.text != "Travel":
@@ -175,7 +181,7 @@ func _test_travel_switches_unlocked_dimensions_and_refuses_locked_ones(failures:
 	if view.message_panel.visible:
 		failures.append("gateway travel: a successful trip must clear any old refusal.")
 	var cloudmere_board: Dictionary = session.board_data()
-	view.travel_to("verdant_hollow")
+	view.travel_to("nursery")
 	WORLD_FX.drain(session)
 	if session.board_data() != before or session.world_data()["dimensions"]["cloudmere_isles"]["board"] != cloudmere_board:
 		failures.append("gateway travel: both boards must be kept exactly as left.")

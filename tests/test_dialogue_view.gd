@@ -26,6 +26,12 @@ func _open_view(label: String, failures: Array[String]) -> Dictionary:
 	var context: Dictionary = WORLD_FX.ready_context(label, failures)
 	if context.is_empty():
 		return {}
+	var story: StoryState = context["session"].get("_story") as StoryState
+	story.load_data({
+		"active_scene_id": "", "active_line_index": 0,
+		"completed_scene_ids": [], "completed_chapter_ids": [],
+		"seen_character_ids": [], "pending_trigger_ids": ["verdant_ch1_last_open_door"]
+	})
 	var view: DialogueView = DialogueView.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(view)
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)

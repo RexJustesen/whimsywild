@@ -14,6 +14,7 @@ const THRESHOLD_MS: float = 100.0
 const REQUIRED_FRACTION: float = 0.95
 
 var _board: Control
+var _shell: Control
 
 
 func _initialize() -> void:
@@ -24,9 +25,17 @@ func _run() -> void:
 	DisplayServer.window_set_size(Vector2i(360, 640))
 	await process_frame
 	await process_frame
-	_board = MAIN_SCENE.instantiate()
-	_board.set("save_storage", FIXTURES.create_isolated_storage("response_timing"))
-	root.add_child(_board)
+	_shell = MAIN_SCENE.instantiate()
+	_shell.set("save_storage", FIXTURES.create_isolated_storage("response_timing"))
+	_shell.size = Vector2(360, 640)
+	_shell.position = Vector2.ZERO
+	root.add_child(_shell)
+	await process_frame
+	_board = _shell.get("board_view")
+	if _board == null:
+		printerr("MEASURE FAILED: game shell did not create BoardView.")
+		quit(1)
+		return
 	await _settle()
 	var results: Dictionary = {
 		"generate": await _measure_generation(),
@@ -49,7 +58,7 @@ func _run() -> void:
 		print("%s: %d/%d within %.0f ms, worst %.2f ms -> %s" % [action, within, ATTEMPTS, THRESHOLD_MS, worst, "PASS" if passed else "FAIL"])
 		print("  samples (ms): %s" % ", ".join(samples.map(func(value: float) -> String: return "%.2f" % value)))
 	FIXTURES.cleanup_created_storages()
-	_board.free()
+	_shell.free()
 	quit(0 if all_passed else 1)
 
 

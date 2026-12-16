@@ -53,3 +53,12 @@ Character appearances and names require approval before production. As a proposa
 ## Approval and production gate
 
 The broad visual direction is approved for further design, not as final brand artwork. Record revisions here and in the asset register. Every production batch still requires explicit approval before integration. Preserve earlier pending concepts.
+
+## Living hub scenes
+
+- Use a 720 x 1280 design stage for hub composition.
+- Use one backdrop with open ground and no baked-in upgradable area.
+- Generate each area state as a separate transparent PNG vignette (`neglected`, `restored`, or `upgraded`) and place it by its hub anchor rectangle.
+- Keep freestanding pieces below 384 px on the long edge when exported for the board hub, and check alpha, transparent borders, grayscale separation and a 360 x 640 mobile preview.
+- Compose a transparent piece over the backdrop for review, but never export the backdrop and piece as one production sprite.
+- Missing or unapproved pieces display a marked placeholder. Never load unapproved hub art.

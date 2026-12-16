@@ -85,7 +85,7 @@ func _init() -> void:
 	message_panel.visible = false
 	stage.add_child(message_panel)
 
-	nursery_button = UiKit.button("Nursery", UiKit.FONT_BUTTON, UiKit.SAGE_LIGHT)
+	nursery_button = UiKit.button("Hub", UiKit.FONT_BUTTON, UiKit.SAGE_LIGHT)
 	nursery_button.name = "NurseryButton"
 	UiKit.place(nursery_button, NURSERY_RECT)
 	nursery_button.pressed.connect(func() -> void: nursery_requested.emit())
@@ -120,6 +120,9 @@ func refresh() -> void:
 	travel_buttons.clear()
 	cards.clear()
 	var active_id: String = session.active_dimension_id()
+	var nursery_card: Control = _build_nursery_card(active_id == "nursery")
+	card_list.add_child(nursery_card)
+	cards["nursery"] = nursery_card
 	for dimension_id: String in content.dimensions.dimension_ids():
 		var card: Control = _build_card(dimension_id, dimension_id == active_id)
 		card_list.add_child(card)
@@ -144,6 +147,42 @@ func travel_to(dimension_id: String) -> Dictionary:
 
 func release_art() -> void:
 	_release_thumbnail()
+
+
+func _build_nursery_card(is_current: bool) -> Control:
+	var card: Panel = UiKit.panel(UiKit.PARCHMENT, UiKit.TEAL if is_current else UiKit.SAGE, 4 if is_current else 3)
+	card.name = "Dimension_nursery"
+	var swatch: Panel = UiKit.panel(UiKit.CREAM, UiKit.PLUM, 3)
+	swatch.name = "Swatch"
+	UiKit.place(swatch, SWATCH_RECT)
+	if is_current and visible:
+		_thumbnail_asset_id = "environment_nursery_neglected"
+		var texture: Texture2D = ItemArtScript.background_texture("environment_nursery_neglected")
+		if texture != null:
+			var thumbnail: TextureRect = UiKit.icon(texture, SWATCH_RECT.size.x)
+			thumbnail.name = "Thumbnail"
+			thumbnail.size = SWATCH_RECT.size
+			thumbnail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			thumbnail.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			swatch.add_child(thumbnail)
+	card.add_child(swatch)
+	var name_label: Label = UiKit.label("The Nursery", UiKit.FONT_BODY)
+	name_label.name = "Name"
+	UiKit.place(name_label, NAME_RECT)
+	card.add_child(name_label)
+	var state_label: Label = UiKit.label("You are here" if is_current else "Unlocked", UiKit.FONT_SMALL)
+	state_label.name = "State"
+	UiKit.place(state_label, STATE_RECT)
+	card.add_child(state_label)
+	var action: Button = UiKit.button("Here" if is_current else "Enter", UiKit.FONT_BUTTON, UiKit.GOLD if is_current else UiKit.SAGE_LIGHT)
+	action.name = "Travel"
+	action.disabled = is_current
+	UiKit.place(action, TRAVEL_RECT)
+	action.pressed.connect(func() -> void: travel_to("nursery"))
+	card.add_child(action)
+	travel_buttons["nursery"] = action
+	card.custom_minimum_size = Vector2(CARD_WIDTH, CARD_MIN_HEIGHT)
+	return card
 
 
 func _build_card(dimension_id: String, is_current: bool) -> Control:

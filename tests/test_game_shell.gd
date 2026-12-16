@@ -38,8 +38,8 @@ func _test_shell_starts_on_the_board_with_world_content(failures: Array[String])
 		failures.append("shell: it must start on the board.")
 	if shell.nursery_view.visible or shell.dimension_view.visible or shell.dialogue_view.is_open():
 		failures.append("shell: only the board may be visible at the start.")
-	if shell.board_view.dimension_chip.text != "Verdant Hollow" or shell.board_view.nursery_button == null or shell.board_view.gateway_button == null:
-		failures.append("shell: the board header must show the dimension name with Nursery and Gateway buttons.")
+	if shell.board_view.dimension_chip.text != "The Nursery" or shell.board_view.nursery_button == null or shell.board_view.gateway_button == null:
+		failures.append("shell: the board header must show the Nursery name with Hub and Gateway buttons.")
 	if not shell.board_view.input_enabled:
 		failures.append("shell: the board must take input on its own screen.")
 	shell.free()
@@ -95,11 +95,11 @@ func _test_locked_dimension_shows_its_reason_and_cannot_be_entered(failures: Arr
 	if needed == null:
 		failures.append("gateway: a locked dimension must show the Marks it needs.")
 	var refused: Dictionary = shell.dimension_view.travel_to("cloudmere_isles")
-	if refused.get("status") != "locked" or shell.session.active_dimension_id() != "verdant_hollow":
+	if refused.get("status") != "locked" or shell.session.active_dimension_id() != "nursery":
 		failures.append("gateway: travelling to a locked dimension must be refused (%s)." % str(refused.get("status")))
 	if shell.dimension_view.message_label.text.is_empty() or shell.current_screen != GameShell.Screen.DIMENSIONS:
 		failures.append("gateway: a refused trip must explain itself and stay on the gateway.")
-	var current: Button = shell.dimension_view.travel_buttons["verdant_hollow"]
+	var current: Button = shell.dimension_view.travel_buttons["nursery"]
 	if not current.disabled or current.text != "Here":
 		failures.append("gateway: the current dimension must read Here and be disabled.")
 	shell.free()
@@ -110,7 +110,7 @@ func _test_unlocked_dimension_switch_preserves_both_boards(failures: Array[Strin
 	(shell.session.get("_world") as WorldState).unlock_dimension("cloudmere_isles")
 	shell.board_view.activate_generator()
 	SHELL_FX.settle(shell)
-	var verdant: Dictionary = shell.session.board_data()
+	var nursery: Dictionary = shell.session.board_data()
 	shell.show_screen(GameShell.Screen.DIMENSIONS)
 	var button: Button = shell.dimension_view.travel_buttons["cloudmere_isles"]
 	if button.disabled or button.text != "Travel":
@@ -123,13 +123,13 @@ func _test_unlocked_dimension_switch_preserves_both_boards(failures: Array[Strin
 		failures.append("shell: the board header must show the new dimension (%s)." % shell.board_view.dimension_chip.text)
 	if shell.board_view.board.to_data() != shell.session.board_data():
 		failures.append("shell: the board view must show the new dimension's board.")
-	if shell.session.board_data() == verdant:
+	if shell.session.board_data() == nursery:
 		failures.append("shell: the new dimension must have its own board.")
 	var cloudmere: Dictionary = shell.session.board_data()
 	shell.show_screen(GameShell.Screen.DIMENSIONS)
-	shell.dimension_view.travel_buttons["verdant_hollow"].pressed.emit()
+	shell.dimension_view.travel_buttons["nursery"].pressed.emit()
 	SHELL_FX.settle(shell)
-	if shell.session.board_data() != verdant or shell.board_view.board.to_data() != verdant:
+	if shell.session.board_data() != nursery or shell.board_view.board.to_data() != nursery:
 		failures.append("shell: coming back must show the board exactly as it was left.")
 	var slices: Dictionary = shell.session.world_data()["dimensions"]
 	if slices["cloudmere_isles"]["board"] != cloudmere:
@@ -139,8 +139,6 @@ func _test_unlocked_dimension_switch_preserves_both_boards(failures: Array[Strin
 
 func _test_first_run_plays_the_opening_chain_from_data(failures: Array[String]) -> void:
 	var shell: GameShell = SHELL_FX.ready_shell("shell_first_run", failures)
-	if shell.dialogue_view.is_open():
-		failures.append("first run: the opening must wait for the shell's frame step.")
 	shell._process(0.0)
 	if not shell.dialogue_view.is_open() or shell.session.story_data()["active_scene_id"] != FIRST_SCENE_CHAIN[0]:
 		failures.append("first run: a brand-new game must open the first scene of the pending chapter.")

@@ -91,12 +91,21 @@ func _test_real_data_is_exclusive() -> void:
 		"moonflower_seed", "moonflower_bloom", "moonflower_generator", "lanternshroom_cap",
 		"lanternshroom_generator", "whistlevine_garland", "whistlevine_generator"
 	]:
-		_expect(native.is_native(item_id, VERDANT) and not native.is_native(item_id, CLOUDMERE), "'%s' is native to verdant_hollow only." % item_id)
+		var is_moonflower: bool = item_id.begins_with("moonflower_")
+		_expect(
+			native.is_native(item_id, VERDANT)
+			and native.is_native(item_id, "nursery") == is_moonflower
+			and not native.is_native(item_id, CLOUDMERE),
+			"'%s' must be native to Verdant Hollow and only Moonflowers also to the Nursery." % item_id
+		)
 	_expect(
 		native.is_native("outbound_crate", VERDANT) and native.is_native("outbound_crate", "starfall_gardens"),
 		"the outbound crate is a utility cell allowed on every board."
 	)
-	_expect(native.is_enforced(VERDANT) and not native.is_enforced(CLOUDMERE), "only dimensions that own native items are enforced.")
+	_expect(
+		native.is_enforced(VERDANT) and not native.is_enforced(CLOUDMERE) and native.is_enforced("nursery"),
+		"only authored dimension and hub boards with native items are enforced."
+	)
 	_expect(registry.placeholder_dimension_ids().size() == 5, "the five dimensions without native content are placeholders.")
 
 

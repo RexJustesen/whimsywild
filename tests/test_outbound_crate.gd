@@ -125,19 +125,19 @@ func _test_finished_item_is_sent_in_one_snapshot(failures: Array[String]) -> voi
 		dropped.get("status") != "saving" or dropped["action"]["status"] != "sent_to_tray"
 		or session.pending_count != 1
 		or board.get_item_at(3, 3) != "" or board.get_item_at(crate.x, crate.y) != CRATE
-		or session.world_data()["nursery_tray"] != {"slots": [{"item_id": "moonflower_bloom", "origin_dimension_id": "verdant_hollow"}]}
+		or session.world_data()["nursery_tray"] != {"slots": [{"item_id": "moonflower_bloom", "origin_dimension_id": "nursery"}]}
 	):
 		failures.append("send: dropping a bloom on the crate must move it to the tray in one snapshot: %s" % str(dropped))
 	var queued: Dictionary = (session.get("_pending") as Array)[0]["snapshot"]
-	if queued["world"]["nursery_tray"]["slots"].size() != 1 or queued["world"]["dimensions"]["verdant_hollow"]["board"] != session.board_data():
+	if queued["world"]["nursery_tray"]["slots"].size() != 1 or queued["world"]["dimensions"]["nursery"]["board"] != session.board_data():
 		failures.append("send: the queued snapshot must hold both the emptied cell and the tray slot.")
-	_put(session, content, "lanternshroom_great_lantern", 2, 2)
+	_put(session, content, "moonflower_bloom", 2, 2)
 	var direct: Dictionary = session.send_to_tray(Vector2i(2, 2))
 	var tray: Array = session.world_data()["nursery_tray"]["slots"]
 	if (
 		direct.get("status") != "saving" or session.pending_count != 2
 		or (session.get("_world") as WorldState).active_board().get_item_at(2, 2) != ""
-		or tray.size() != 2 or tray[1] != {"item_id": "lanternshroom_great_lantern", "origin_dimension_id": "verdant_hollow"}
+		or tray.size() != 2 				or tray[1] != {"item_id": "moonflower_bloom", "origin_dimension_id": "nursery"}
 	):
 		failures.append("send: send_to_tray must append a finished item from any chain in order: %s" % str(tray))
 	if session.send_to_tray(Vector2i(2, 2)).get("status") == "saving" or session.send_to_tray(Vector2i(9, 9)).get("status") == "saving":
@@ -159,7 +159,7 @@ func _test_unfinished_items_and_fixtures_are_rejected(failures: Array[String]) -
 	)
 	_put(session, content, "moonflower_seed", 3, 3)
 	_put(session, content, "moonflower_sprout", 3, 2)
-	_put(session, content, "lanternshroom_cap", 3, 1)
+	_put(session, content, "moonflower_sprout", 3, 1)
 	var before: Dictionary = FX.everything(session)
 	for source: Vector2i in [Vector2i(3, 3), Vector2i(3, 2), Vector2i(3, 1), generator]:
 		var dropped: Dictionary = session.drop(source, crate)
@@ -192,7 +192,7 @@ func _test_full_tray_changes_nothing(failures: Array[String]) -> void:
 		if session.drop(Vector2i(3, 3), crate).get("status") != "saving":
 			failures.append("full tray: send %d was refused." % (slot + 1))
 			return
-	_put(session, content, "whistlevine_garland", 3, 3)
+	_put(session, content, "moonflower_bloom", 3, 3)
 	var before: Dictionary = FX.everything(session)
 	var queued: int = session.pending_count
 	var dropped: Dictionary = session.drop(Vector2i(3, 3), crate)
@@ -200,7 +200,7 @@ func _test_full_tray_changes_nothing(failures: Array[String]) -> void:
 	if (
 		dropped.get("status") != "tray_full" or direct.get("status") != "tray_full"
 		or session.pending_count != queued or FX.everything(session) != before
-		or (session.get("_world") as WorldState).active_board().get_item_at(3, 3) != "whistlevine_garland"
+		or (session.get("_world") as WorldState).active_board().get_item_at(3, 3) != "moonflower_bloom"
 		or session.world_data()["nursery_tray"]["slots"].size() != NurseryTrayState.TRAY_CAPACITY
 	):
 		failures.append("full tray: a fifth item must stay on the board with nothing saved: %s" % str(dropped))
@@ -222,7 +222,7 @@ func _test_tray_persists_and_failed_save_changes_nothing(failures: Array[String]
 	var reopened: GameSession = FX.reopen(context)
 	if (
 		reopened == null or FX.everything(reopened) != FX.everything(session)
-		or reopened.world_data()["nursery_tray"]["slots"] != [{"item_id": "moonflower_bloom", "origin_dimension_id": "verdant_hollow"}]
+		or reopened.world_data()["nursery_tray"]["slots"] != [{"item_id": "moonflower_bloom", "origin_dimension_id": "nursery"}]
 		or reopened.board_data()["cells"].size() != 2
 	):
 		failures.append("persist: the tray, the emptied cell, and the crate must survive reopening.")

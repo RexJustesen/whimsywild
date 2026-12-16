@@ -15,6 +15,7 @@ const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const MINIMUM_INK_HEIGHT: int = 14
 
 var _board: Control
+var _shell: Control
 var _failed: bool = false
 
 
@@ -26,9 +27,17 @@ func _run() -> void:
 	DisplayServer.window_set_size(Vector2i(360, 640))
 	await process_frame
 	await process_frame
-	_board = MAIN_SCENE.instantiate()
-	_board.set("save_storage", FIXTURES.create_isolated_storage("text_measure"))
-	root.add_child(_board)
+	_shell = MAIN_SCENE.instantiate()
+	_shell.set("save_storage", FIXTURES.create_isolated_storage("text_measure"))
+	_shell.size = Vector2(360, 640)
+	_shell.position = Vector2.ZERO
+	root.add_child(_shell)
+	await process_frame
+	_board = _shell.get("board_view")
+	if _board == null:
+		printerr("MEASURE FAILED: game shell did not create BoardView.")
+		quit(1)
+		return
 	await _settle()
 	await _shot("1_initial", true)
 	for _index: int in range(4):
@@ -47,7 +56,7 @@ func _run() -> void:
 	await _settle()
 	await _shot("5_fulfilled_saved", true)
 	FIXTURES.cleanup_created_storages()
-	_board.free()
+	_shell.free()
 	quit(1 if _failed else 0)
 
 

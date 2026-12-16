@@ -68,8 +68,8 @@ func _test_header_stage_art_and_upgrade_list(failures: Array[String]) -> void:
 	if view._backdrop.get_node_or_null("Picture") == null:
 		failures.append("nursery: the approved stage 0 picture must be the backdrop.")
 	var ids: Array[String] = content.nursery.upgrade_ids()
-	if ids.size() != 7 or view.upgrade_list.get_child_count() != 7:
-		failures.append("nursery: all seven upgrades must be listed (%d)." % view.upgrade_list.get_child_count())
+	if ids.size() != 8 or view.upgrade_list.get_child_count() != 8:
+		failures.append("nursery: all authored upgrades must be listed (%d)." % view.upgrade_list.get_child_count())
 	for index: int in range(ids.size()):
 		var row: Node = view.upgrade_list.get_child(index)
 		var definition: Dictionary = content.nursery.get_definition(ids[index])

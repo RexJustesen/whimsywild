@@ -61,7 +61,7 @@ $dir = Join-Path $env:TEMP "ww_reopen"; New-Item -ItemType Directory -Path $dir 
 Remove-Item -Recurse -Force $dir
 ```
 
-**Result:** 10 of 10 trials passed. Board, generator, order, balance, and progress all restored exactly, and the restored generator still worked. Every trial showed the conservative recovery prompt and selected the newest candidate. These are scripted sessions, not a human playthrough, and they do not demonstrate power-loss durability.
+**Result:** 10 of 10 trials passed (re-run 2026-12-16 against the format 3 game shell, after the tool was ported to drive the shell: it plays the auto-started opening scene, generates, merges, fulfills, plays the first-order scene, then reopens in a new process). Board, generator, order, balance, progress, story, quest, nursery and collection state all restored exactly, and the restored generator still worked. Every trial showed the conservative recovery prompt and selected the newest candidate. The balance after the loop is 8, not 4, because the first-order story scene adds Marks. These are scripted sessions, not a human playthrough, and they do not demonstrate power-loss durability.
 
 ## Migration of a real format 1 save
 
@@ -85,7 +85,7 @@ Both tools need a real window (omit `--headless`) and write only to an isolated 
 ## Gates that remain open
 
 - **Android:** no export preset or templates exist, and nothing was built or run on an Android emulator or device. Touch behavior is verified only through touch-event parity tests. This is **not** an Android pass.
-- **Unassisted first-time play within 10 minutes (SC-001):** requires a human tester and has not been done. The underlying loop is covered by the automated and cross-process checks above.
+- **Unassisted first-time play within 10 minutes (SC-001):** requires a human tester and has not been done. The underlying loop is covered by the automated and cross-process checks above. The profile's save was cleared on 2026-12-15 (backup in `%APPDATA%\Godot\app_userdata\Whimsywild\_backup_save_2026-12-15`) so the next launch is a true first run; record the start time, whether each step (generate, merge, fulfill, reward, close, reopen) was completed unaided, and the finish time.
 - **Audible feedback:** the generated tone is started, but audible output has not been confirmed by a person. The request-complete cue reuses the same tone.
 - **Physical mouse/touch spot check** of this build has not been done.
 - **Power-loss and interruption durability** are not established by injected-storage tests.

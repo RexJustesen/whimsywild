@@ -8,6 +8,7 @@ const SLOT_KEYS: Array[String] = ["item_id", "origin_dimension_id"]
 
 var error_message: String = ""
 var _slots: Array[Dictionary] = []
+var _capacity: int = TRAY_CAPACITY
 
 var slots: Array[Dictionary]:
 	get:
@@ -24,10 +25,11 @@ func _init() -> void:
 
 func reset() -> void:
 	_slots = []
+	_capacity = TRAY_CAPACITY
 	error_message = ""
 
 
-func load_data(raw_state: Variant) -> bool:
+func load_data(raw_state: Variant, capacity: int = TRAY_CAPACITY) -> bool:
 	if typeof(raw_state) != TYPE_DICTIONARY:
 		return _reject("Nursery tray must be an object.")
 	var state: Dictionary = raw_state
@@ -36,8 +38,9 @@ func load_data(raw_state: Variant) -> bool:
 	if typeof(state["slots"]) != TYPE_ARRAY:
 		return _reject("Nursery tray slots must be an array.")
 	var raw_slots: Array = state["slots"]
-	if raw_slots.size() > TRAY_CAPACITY:
-		return _reject("Nursery tray holds at most %d items." % TRAY_CAPACITY)
+	_capacity = clampi(capacity, TRAY_CAPACITY, 8)
+	if raw_slots.size() > _capacity:
+		return _reject("Nursery tray holds at most %d items." % _capacity)
 	var candidate: Array[Dictionary] = []
 	for raw_slot: Variant in raw_slots:
 		if typeof(raw_slot) != TYPE_DICTIONARY:
@@ -57,7 +60,7 @@ func load_data(raw_state: Variant) -> bool:
 
 
 func is_full() -> bool:
-	return _slots.size() >= TRAY_CAPACITY
+	return _slots.size() >= _capacity
 
 
 # Appends an item; a full tray or an invalid id changes nothing.

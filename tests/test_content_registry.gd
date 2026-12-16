@@ -15,6 +15,7 @@ func run() -> Dictionary:
 	_test_manifest_validation()
 	_test_manifest_file_checks()
 	_test_unknown_references_are_rejected_by_name()
+	_test_hub_goal_and_order_gating_references()
 	_test_legacy_catalog_ids_must_be_stable()
 	_test_unlock_cycles_across_content_are_rejected()
 	_test_integrated_assets_need_production_files()
@@ -55,7 +56,9 @@ func _test_real_manifest_loads_scaffold_and_existing_catalogs() -> void:
 	_expect(registry.manifest_version == 1, "reads manifest_version from the real manifest.")
 	_expect(
 		registry.items.has_item("moonflower_bloom") and registry.generators.has_generator("moonflower_generator")
-		and registry.orders.has_order("moonflower_third_request"),
+		and registry.orders.has_order("moonflower_third_request")
+		and registry.orders.has_order("nursery_first_request")
+		and registry.orders.initial_order_id("nursery") == "nursery_first_request",
 		"existing item, generator, and order catalogs still load through the registry."
 	)
 	_expect(
@@ -191,6 +194,76 @@ func _test_legacy_catalog_ids_must_be_stable() -> void:
 	var orders: Dictionary = FIXTURES.content()
 	orders["orders"][0]["id"] = "First-Request"
 	_expect_rejected(orders, "First-Request", "rejects an order ID that is not lowercase snake_case")
+
+
+func _test_hub_goal_and_order_gating_references() -> void:
+	var raw: Dictionary = FIXTURES.content()
+	raw["assets"].append(FIXTURES.asset(
+		"verdant_courtyard_neglected", "hub_piece", "verdant_hollow_courtyard"
+	))
+	raw["assets"].append(FIXTURES.asset(
+		"verdant_courtyard_restored", "hub_piece", "verdant_hollow_courtyard"
+	))
+	raw["hubs"] = [{
+		"id": "verdant_hollow", "display_name": "Verdant Hollow", "kind": "dimension",
+		"backdrop_asset_id": "verdant_hollow_environment", "board_owner_id": "verdant_hollow",
+		"design_size": [720, 1280], "board_icon_rect": [600, 1168, 96, 96],
+		"areas": [{
+			"id": "courtyard", "display_name": "Courtyard", "anchor_rect": [40, 300, 300, 280],
+			"pieces": {
+				"neglected": "verdant_courtyard_neglected",
+				"restored": "verdant_courtyard_restored"
+			},
+			"feature_id": null
+		}],
+		"residents": []
+	}]
+	raw["goals"] = [{
+		"id": "answer_wren", "hub_id": "verdant_hollow", "order": 1,
+		"title": "Answer Wren", "description": "Complete Wren's first request.",
+		"completed_when": {"type": "completed_order", "target_id": "moonflower_first_request"},
+		"highlight_area_id": "courtyard", "offer_scene_id": "verdant_arrival_one",
+		"reward_text": "The courtyard is ready."
+	}]
+	_expect(ContentRegistry.new().load_content(raw), "valid hub pieces and goal references load.")
+
+	var missing_piece: Dictionary = FIXTURES.content()
+	missing_piece["assets"].append(FIXTURES.asset(
+		"verdant_courtyard_neglected", "hub_piece", "verdant_hollow_courtyard"
+	))
+	missing_piece["hubs"] = raw["hubs"].duplicate(true)
+	(missing_piece["hubs"][0]["areas"][0]["pieces"] as Dictionary)["neglected"] = "ghost_piece"
+	_expect_rejected(missing_piece, "ghost_piece", "rejects an unknown hub piece asset")
+
+	var unknown_order_prerequisite: Dictionary = raw.duplicate(true)
+	unknown_order_prerequisite["goals"] = (raw["goals"] as Array).duplicate(true)
+	unknown_order_prerequisite["goals"][0]["completed_when"]["target_id"] = "ghost_order"
+	_expect_rejected(unknown_order_prerequisite, "ghost_order", "rejects an unknown completed_order target")
+
+	var unknown_required_upgrade: Dictionary = FIXTURES.content()
+	unknown_required_upgrade["orders"][0]["requires_upgrade_id"] = "ghost_upgrade"
+	_expect_rejected(unknown_required_upgrade, "ghost_upgrade", "rejects an order with an unknown required upgrade")
+
+	var before_gate: Dictionary = _gated_order_content("moonflower_first_request")
+	_expect(ContentRegistry.new().load_content(before_gate), "allows a waiting order whose upgrade needs an already completed earlier request.")
+	var wait_cycle: Dictionary = _gated_order_content("second_request")
+	_expect_rejected(wait_cycle, "same chain", "rejects a waiting-order prerequisite cycle")
+
+
+func _gated_order_content(required_order_id: String) -> Dictionary:
+	var raw: Dictionary = FIXTURES.content()
+	raw["orders"][0]["replacement_order_id"] = "second_request"
+	raw["orders"].append({
+		"id": "second_request", "requester_role": "Visitor",
+		"required_items": {"moonflower_bloom": 1},
+		"reward_currency_id": "bronze_marks", "reward_amount": 1,
+		"replacement_order_id": null, "dimension_id": "verdant_hollow",
+		"requires_upgrade_id": "greenhouse_bench"
+	})
+	raw["nursery_upgrades"][0]["prerequisites"] = [{
+		"type": "completed_order", "target_id": required_order_id
+	}]
+	return raw
 
 
 func _test_unlock_cycles_across_content_are_rejected() -> void:

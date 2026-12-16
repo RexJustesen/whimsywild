@@ -14,12 +14,16 @@ var _owning_dimension_ids: Dictionary = {}
 
 
 static func build(
-	botanicals: BotanicalCatalog, items: ItemCatalog, generators: GeneratorCatalog
+	botanicals: BotanicalCatalog, items: ItemCatalog, generators: GeneratorCatalog,
+	home_hub_id: String = ""
 ) -> DimensionExclusivity:
 	var native_by_item: Dictionary = {}
 	for chain: Dictionary in botanicals.get_all_merge_chains():
 		for item_id: Variant in chain["item_ids"]:
 			_add_native(native_by_item, str(item_id), str(chain["native_dimension_id"]))
+		if home_hub_id == "nursery" and str(chain.get("family_id", "")) == "moonflower":
+			for item_id: Variant in chain["item_ids"]:
+				_add_native(native_by_item, str(item_id), home_hub_id)
 	for species: Dictionary in botanicals.get_all_species():
 		var chain_id: Variant = species.get("merge_chain_id")
 		if chain_id == null or not botanicals.has_merge_chain(str(chain_id)):

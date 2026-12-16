@@ -14,5 +14,8 @@
   "collectibles": "res://data/collectibles.json",
   "nursery_upgrades": "res://data/nursery_upgrades.json",
   "locations": "res://data/locations.json",
+  "hubs": "res://data/hubs.json",
+  "goals": "res://data/goals.json",
+  "introductions": "res://data/introductions.json",
   "assets": "res://data/assets.json"
 }

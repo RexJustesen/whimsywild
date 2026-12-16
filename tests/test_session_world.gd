@@ -1,6 +1,6 @@
 extends RefCounted
 
-# GameSession works on the active dimension's slice of a WorldState and saves format 3.
+# GameSession works on the active hub's slice of a WorldState and saves format 4.
 
 const SESSION_PATH: String = "res://scripts/game/session.gd"
 const STORE_PATH: String = "res://scripts/persistence/save_store.gd"
@@ -72,8 +72,8 @@ func _test_fresh_game_has_one_dimension(failures: Array[String]) -> void:
 		failures.append("fresh world: story, quests, nursery, and collections must start empty.")
 	var stored: Dictionary = context["store"].call("inspect")
 	var snapshot: Dictionary = stored["candidate"]["snapshot"] if stored.get("status") == "ready" else {}
-	if snapshot.get("format_version") != 3 or snapshot.get("world") != world:
-		failures.append("fresh world: the confirmed initial save must be format 3 and hold the same world.")
+	if snapshot.get("format_version") != 4 or snapshot.get("world") != world:
+		failures.append("fresh world: the confirmed initial save must be format 4 and hold the same world.")
 	session.call("finish_writer")
 
 
@@ -89,7 +89,7 @@ func _test_action_saves_one_snapshot_with_world_state(failures: Array[String]) -
 	var queued: Dictionary = (session.get("_pending") as Array)[0]["snapshot"]
 	var expected_keys: Array = [
 		"format_version", "generation", "progress", "economy", "world", "narratives",
-		"nursery", "collections", "integrity"
+		"nursery", "collections", "hubs", "integrity"
 	]
 	var keys: Array = queued.keys()
 	keys.sort()
@@ -100,7 +100,7 @@ func _test_action_saves_one_snapshot_with_world_state(failures: Array[String]) -
 		or queued["world"]["dimensions"]["verdant_hollow"]["board"] != session.call("board_data")
 		or queued["world"]["dimensions"]["verdant_hollow"]["board"]["cells"].size() != 2
 	):
-		failures.append("world action: the queued snapshot must be format 3 and contain the updated world.")
+		failures.append("world action: the queued snapshot must be format 4 and contain the updated world.")
 	var written: Dictionary = _process_and_wait(session)
 	if not bool(written.get("ok", false)) or session.get("pending_count") != 0:
 		failures.append("world action: the queued snapshot was not written.")
@@ -186,7 +186,7 @@ func _test_full_state_round_trips_through_save_and_reopen(failures: Array[String
 	session.call("finish_writer")
 	var reopened: Variant = _reopen(context)
 	if reopened == null or _everything(reopened) != expected:
-		failures.append("world reopen: reopening must restore the complete format 3 state.")
+		failures.append("world reopen: reopening must restore the complete format 4 state.")
 		return
 	if (
 		reopened.call("world_data")["dimensions"].size() != 2
@@ -230,24 +230,27 @@ func _test_format_two_save_loads_and_plays(failures: Array[String]) -> void:
 		failures.append("world format 2: a committed format 2 save must load without a prompt: %s" % str(loaded))
 		return
 	var world: Dictionary = session.call("world_data")
+	var migrated_verdant: Dictionary = world["dimensions"].get("verdant_hollow", {})
 	if (
-		session.call("board_data") != board
-		or session.call("progress_data") != progress
-		or session.call("generator_data") != FIXTURES.active_generator()
-		or session.call("order_data") != FIXTURES.initial_orders()
-		or world["dimensions"].keys() != ["verdant_hollow"]
-		or world["active_dimension_id"] != "verdant_hollow"
-		or world["unlocked_dimension_ids"] != ["verdant_hollow"]
+		migrated_verdant.get("board") != board
+		or migrated_verdant.get("generator") != FIXTURES.active_generator()
+		or migrated_verdant.get("orders") != FIXTURES.initial_orders()
+		or world["dimensions"].size() != 2
+		or not world["dimensions"].has("verdant_hollow")
+		or not world["dimensions"].has("nursery")
+		or world["active_dimension_id"] != "nursery"
+		or world["unlocked_dimension_ids"] != ["verdant_hollow", "nursery"]
+		or session.call("board_data") != world["dimensions"]["nursery"]["board"]
 		or session.call("nursery_data")["nursery_stage"] != 0
 	):
-		failures.append("world format 2: the format 2 state must be loaded into verdant_hollow unchanged: %s" % str(world))
+		failures.append("world format 2: Verdant must remain unchanged while the migrated Nursery becomes active: %s" % str(world))
 		return
 	var played: Dictionary = session.call("generate_seed")
 	if played.get("status") != "saving" or int(played.get("generation", -1)) != 9:
 		failures.append("world format 2: play must continue and save as the next generation: %s" % str(played))
 		return
 	if not bool(_process_and_wait(session).get("ok", false)):
-		failures.append("world format 2: the first format 3 save failed.")
+		failures.append("world format 2: the first format 4 save failed.")
 		return
 	session.call("finish_writer")
 	var reopened: Variant = _reopen(context)
@@ -255,9 +258,14 @@ func _test_format_two_save_loads_and_plays(failures: Array[String]) -> void:
 		reopened == null
 		or reopened.call("board_data")["cells"].size() != 3
 		or reopened.call("progress_data") != progress
-		or reopened.call("world_data")["dimensions"].keys() != ["verdant_hollow"]
+		or reopened.call("world_data")["dimensions"].size() != 2
+		or not reopened.call("world_data")["dimensions"].has("verdant_hollow")
+		or not reopened.call("world_data")["dimensions"].has("nursery")
+		or reopened.call("world_data")["dimensions"]["verdant_hollow"]["board"] != board
 	):
-		failures.append("world format 2: the upgraded save must reopen as format 3 with its new seed.")
+		failures.append("world format 2: upgraded Format-4 state differs after reopen: %s" % (
+			"null" if reopened == null else str(reopened.call("world_data"))
+		))
 	if reopened != null:
 		reopened.call("finish_writer")
 

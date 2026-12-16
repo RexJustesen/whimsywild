@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whimsywild Upgrade Hub Fields and Effects (extends the feature 004 nursery upgrade record)",
+  "description": "Applies to each record in data/nursery_upgrades.json. All fields below are optional so legacy records keep working; when hub_id is present, area_id, feature_id, feature_level, piece_state_id and effect_text are all required.",
+  "type": "object",
+  "properties": {
+    "hub_id": {"$ref": "#/$defs/id"},
+    "area_id": {"$ref": "#/$defs/id"},
+    "feature_id": {"$ref": "#/$defs/id"},
+    "feature_level": {"type": "integer", "minimum": 1, "maximum": 3},
+    "piece_state_id": {"enum": ["restored", "upgraded"]},
+    "effect_text": {"type": "string", "minLength": 1, "maxLength": 120},
+    "effects": {"type": "array", "maxItems": 4, "items": {"$ref": "#/$defs/effect"}}
+  },
+  "dependentRequired": {"hub_id": ["area_id", "feature_id", "feature_level", "piece_state_id", "effect_text"]},
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "effect": {
+      "oneOf": [
+        {"type": "object", "required": ["type", "stage"], "properties": {"type": {"const": "advance_stage"}, "stage": {"type": "integer", "minimum": 0, "maximum": 6}}, "additionalProperties": false},
+        {"type": "object", "required": ["type", "target_id"], "properties": {"type": {"enum": ["unlock_gateway", "reveal_character"]}, "target_id": {"$ref": "#/$defs/id"}}, "additionalProperties": false},
+        {"type": "object", "required": ["type", "generator_id", "extra"], "properties": {"type": {"const": "generator_extra_output"}, "generator_id": {"$ref": "#/$defs/id"}, "extra": {"type": "integer", "minimum": 1, "maximum": 2}}, "additionalProperties": false},
+        {"type": "object", "required": ["type", "slots"], "properties": {"type": {"const": "tray_capacity"}, "slots": {"type": "integer", "minimum": 1, "maximum": 4}}, "additionalProperties": false},
+        {"type": "object", "required": ["type", "chain_id"], "properties": {"type": {"const": "unlock_orders"}, "chain_id": {"$ref": "#/$defs/id"}}, "additionalProperties": false}
+      ]
+    }
+  }
+}

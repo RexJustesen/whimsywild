@@ -15,6 +15,7 @@ func run() -> Dictionary:
 	_test_revision_chains()
 	_test_reference_assets_must_exist()
 	_test_production_file_checks()
+	_test_hub_piece_entity_ids()
 	_test_getters_return_copies()
 	return {"tests_run": _tests_run, "failures": _failures}
 
@@ -196,6 +197,21 @@ func _test_production_file_checks() -> void:
 	manifest.load_definitions([present, absent, _entry("planned_sprite")])
 	_expect(manifest.missing_production_files() == ["absent_sprite"], "reports only integrated assets whose file is missing.")
 	_expect(manifest.is_production_ready("present_sprite") and not manifest.is_production_ready("planned_sprite"), "integrated assets are production-ready.")
+
+
+func _test_hub_piece_entity_ids() -> void:
+	var hub_piece: Dictionary = _entry("nursery_courtyard_neglected")
+	hub_piece["category"] = "hub_piece"
+	hub_piece["entity_id"] = "nursery_courtyard"
+	var manifest: AssetManifest = AssetManifest.new()
+	_expect(manifest.load_definitions([hub_piece]), "accepts a hub_piece entity id composed of hub and area ids.")
+	var backdrop: Dictionary = _entry("nursery_hub_backdrop")
+	backdrop["category"] = "hub_backdrop"
+	backdrop["entity_id"] = "nursery"
+	_expect(AssetManifest.new().load_definitions([backdrop]), "accepts the hub_backdrop category.")
+	hub_piece["entity_id"] = "courtyard"
+	_expect(not manifest.load_definitions([hub_piece]) and manifest.error_message.contains("<hub_id>_<area_id>"),
+		"rejects a hub_piece entity id without both hub and area segments.")
 
 
 func _test_getters_return_copies() -> void:

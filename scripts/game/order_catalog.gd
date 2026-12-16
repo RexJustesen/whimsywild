@@ -108,6 +108,12 @@ func load_definitions(raw_definitions: Variant, item_catalog: ItemCatalog) -> bo
 				return _reject("Order '%s' delivery_location must be dimension_board or nursery_tray." % order_id)
 			delivery_location = str(location_value)
 
+		var requires_upgrade_id: String = ""
+		if definition.has("requires_upgrade_id") and definition["requires_upgrade_id"] != null:
+			if not _is_id(definition["requires_upgrade_id"]):
+				return _reject("Order '%s' requires_upgrade_id must be a snake_case id." % order_id)
+			requires_upgrade_id = str(definition["requires_upgrade_id"])
+
 		_definitions_by_id[order_id] = {
 			"id": order_id,
 			"requester_role": requester_role,
@@ -117,7 +123,8 @@ func load_definitions(raw_definitions: Variant, item_catalog: ItemCatalog) -> bo
 			"required_items": required_items,
 			"reward_currency_id": reward_currency_id,
 			"reward_amount": reward_amount,
-			"replacement_order_id": replacement
+			"replacement_order_id": replacement,
+			"requires_upgrade_id": requires_upgrade_id
 		}
 		_definition_order.append(order_id)
 
@@ -160,6 +167,27 @@ func initial_order_id(dimension_id: String = "") -> String:
 		if _definitions_by_id[order_id]["dimension_id"] == dimension_id:
 			return order_id
 	return ""
+
+
+# Returns the next order after the most recently completed request in this saved chain.
+func next_order_id(completed_order_ids: Array) -> String:
+	var next_id: String = ""
+	for order_id: Variant in completed_order_ids:
+		var definition: Dictionary = get_definition(str(order_id))
+		if definition.is_empty():
+			continue
+		var replacement: Variant = definition.get("replacement_order_id")
+		if replacement != null and not completed_order_ids.has(str(replacement)):
+			next_id = str(replacement)
+	return next_id
+
+
+func waiting_order_id(completed_order_ids: Array) -> String:
+	var next_id: String = next_order_id(completed_order_ids)
+	if next_id.is_empty():
+		return ""
+	var definition: Dictionary = get_definition(next_id)
+	return next_id if not str(definition.get("requires_upgrade_id", "")).is_empty() else ""
 
 
 func _is_id(value: Variant) -> bool:

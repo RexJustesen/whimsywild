@@ -14,7 +14,8 @@ class_name ProgressionReachability
 # (it ignores whether the earning content is itself reachable), so a shortfall is a true shortfall.
 
 const KIND_LABELS: Dictionary = {
-	"dimension": "Dimension", "quest": "Quest", "chapter": "Story chapter", "upgrade": "Nursery upgrade"
+	"dimension": "Dimension", "quest": "Quest", "chapter": "Story chapter", "upgrade": "Nursery upgrade",
+	"goal": "Hub goal"
 }
 
 
@@ -29,8 +30,11 @@ const KIND_LABELS: Dictionary = {
 static func model_from_registry(registry: ContentRegistry) -> Dictionary:
 	var model: Dictionary = {
 		"start_dimension_id": registry.dimensions.starting_dimension_id(),
-		"dimensions": {}, "upgrades": {}, "quests": {}, "chapters": {}, "scenes": {}, "orders": []
+		"dimensions": {}, "upgrades": {}, "quests": {}, "chapters": {}, "scenes": {}, "orders": [],
+		"goals": {}
 	}
+	for goal: Dictionary in registry.goals.get_all_definitions():
+		model["goals"][goal["id"]] = {"prerequisites": [goal["completed_when"]] + goal["reveal_when"]}
 	for dimension: Dictionary in registry.dimensions.get_all_definitions():
 		model["dimensions"][dimension["id"]] = dimension["unlock"]["prerequisites"]
 	for upgrade: Dictionary in registry.nursery.get_all_definitions():
@@ -65,7 +69,7 @@ static func analyze(model: Dictionary) -> Dictionary:
 	var cost: Dictionary = _cost(model)
 
 	var structural: Dictionary = _reach(model, supply, false)
-	for kind: String in ["dimension", "upgrade", "quest"]:
+	for kind: String in ["dimension", "upgrade", "quest", "goal"]:
 		for id: String in _owners(model, kind):
 			if not _is_reached(structural, kind, id):
 				errors.append("%s '%s' can never be reached: no authored path meets %s." % [
@@ -161,14 +165,14 @@ static func _add_mark(marks: Dictionary, currency_id: String, amount: int) -> vo
 # Fixed-point walk of the unlock graph from the starting dimension. With spend_marks, an upgrade
 # is installed (in authored order) only while the authored supply still covers its cost.
 static func _reach(model: Dictionary, supply: Dictionary, spend_marks: bool) -> Dictionary:
-	var reach: Dictionary = {"dimensions": {}, "quests": {}, "chapters": {}, "upgrades": {}, "spent": _zero_marks()}
+	var reach: Dictionary = {"dimensions": {}, "quests": {}, "chapters": {}, "upgrades": {}, "goals": {}, "spent": _zero_marks()}
 	var start_id: String = str(model["start_dimension_id"])
 	if (model["dimensions"] as Dictionary).has(start_id):
 		reach["dimensions"][start_id] = true
 	var changed: bool = true
 	while changed:
 		changed = false
-		for kind: String in ["chapter", "quest", "dimension", "upgrade"]:
+		for kind: String in ["chapter", "quest", "dimension", "upgrade", "goal"]:
 			for id: String in _owners(model, kind):
 				if _is_reached(reach, kind, id) or not _all_satisfied(model, reach, supply, kind, id, spend_marks):
 					continue
@@ -216,6 +220,10 @@ static func _satisfied(model: Dictionary, reach: Dictionary, supply: Dictionary,
 			return (reach["upgrades"] as Dictionary).has(target_id)
 		Prerequisite.TYPE_UNLOCKED_DIMENSION:
 			return (reach["dimensions"] as Dictionary).has(target_id)
+		Prerequisite.TYPE_COMPLETED_ORDER:
+			for order: Dictionary in model["orders"]:
+				if str(order["id"]) == target_id:
+					return true
 		Prerequisite.TYPE_BALANCE_AT_LEAST:
 			return not check_amounts or int(supply.get(str(prerequisite["currency_id"]), 0)) >= int(prerequisite["amount"])
 	return true
@@ -256,7 +264,7 @@ static func _reference_errors(model: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	if not (model["dimensions"] as Dictionary).has(str(model["start_dimension_id"])):
 		errors.append("Starting dimension '%s' is not defined." % str(model["start_dimension_id"]))
-	for kind: String in ["dimension", "quest", "chapter", "upgrade"]:
+	for kind: String in ["dimension", "quest", "chapter", "upgrade", "goal"]:
 		for id: String in _owners(model, kind):
 			for record: Variant in _prerequisites_of(model, kind, id):
 				var problem: String = Prerequisite.validate(record)
@@ -279,6 +287,8 @@ static func _target_kind(prerequisite_type: String) -> String:
 			return "scene"
 		Prerequisite.TYPE_INSTALLED_UPGRADE:
 			return "upgrade"
+		Prerequisite.TYPE_COMPLETED_ORDER:
+			return "order"
 	return "dimension"
 
 
@@ -290,13 +300,18 @@ static func _target_exists(model: Dictionary, prerequisite_type: String, target_
 			return (model["scenes"] as Dictionary).has(target_id)
 		Prerequisite.TYPE_INSTALLED_UPGRADE:
 			return (model["upgrades"] as Dictionary).has(target_id)
+		Prerequisite.TYPE_COMPLETED_ORDER:
+			for order: Dictionary in model["orders"]:
+				if str(order["id"]) == target_id:
+					return true
+			return false
 	return (model["dimensions"] as Dictionary).has(target_id)
 
 
 # Node IDs match ContentRegistry's unlock graph: a scene depends on its chapter.
 static func _graph(model: Dictionary) -> Dictionary:
 	var graph: Dictionary = {}
-	for kind: String in ["dimension", "quest", "chapter", "upgrade"]:
+	for kind: String in ["dimension", "quest", "chapter", "upgrade", "goal"]:
 		for id: String in _owners(model, kind):
 			var edges: Array = []
 			for record: Variant in _prerequisites_of(model, kind, id):
@@ -313,6 +328,8 @@ static func _graph(model: Dictionary) -> Dictionary:
 						edges.append("quest:%s" % target_id)
 					Prerequisite.TYPE_INSTALLED_UPGRADE:
 						edges.append("upgrade:%s" % target_id)
+					Prerequisite.TYPE_COMPLETED_ORDER:
+						edges.append("order:%s" % target_id)
 					_:
 						edges.append("dimension:%s" % target_id)
 			graph["%s:%s" % [kind, id]] = edges
@@ -321,7 +338,10 @@ static func _graph(model: Dictionary) -> Dictionary:
 
 static func _owners(model: Dictionary, kind: String) -> Array[String]:
 	var ids: Array[String] = []
-	for id: Variant in (model[_model_key(kind)] as Dictionary).keys():
+	var key: String = _model_key(kind)
+	if not model.has(key) or typeof(model[key]) != TYPE_DICTIONARY:
+		return ids
+	for id: Variant in (model[key] as Dictionary).keys():
 		ids.append(str(id))
 	return ids
 

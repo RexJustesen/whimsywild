@@ -685,8 +685,8 @@ func _build_world_chrome() -> void:
 	chip.add_child(dimension_chip)
 	dimension_chip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	nav_row.add_child(chip)
-	nursery_button = _new_button("Nursery", WORLD_NAV_FONT_SIZE)
-	nursery_button.name = "NurseryButton"
+	nursery_button = _new_button("Hub", WORLD_NAV_FONT_SIZE)
+	nursery_button.name = "HubButton"
 	nursery_button.pressed.connect(func() -> void: nursery_requested.emit())
 	nav_row.add_child(nursery_button)
 	gateway_button = _new_button("Gateway", WORLD_NAV_FONT_SIZE)
@@ -722,9 +722,14 @@ func _update_world_chrome() -> void:
 	_chrome_dimension_id = dimension_id
 	var definition: Dictionary = world_content.dimensions.get_definition(dimension_id)
 	dimension_chip.text = str(definition.get("display_name", dimension_id))
+	var asset_id: String = str(definition.get("environment_asset_id", ""))
+	if dimension_id == "nursery" and world_content.hubs.has_hub("nursery"):
+		var nursery_hub: Dictionary = world_content.hubs.get_definition("nursery")
+		dimension_chip.text = str(nursery_hub.get("display_name", "The Nursery"))
+		asset_id = str(nursery_hub.get("backdrop_asset_id", ""))
 	if not _backdrop_asset_id.is_empty():
 		ItemArtScript.release_background(_backdrop_asset_id)
-	_backdrop_asset_id = str(definition.get("environment_asset_id", ""))
+	_backdrop_asset_id = asset_id
 	world_picture.texture = ItemArtScript.background_texture(_backdrop_asset_id)
 	world_backdrop.visible = world_picture.texture != null
 

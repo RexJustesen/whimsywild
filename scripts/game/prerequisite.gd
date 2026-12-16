@@ -9,13 +9,14 @@ class_name Prerequisite
 
 const TYPE_COMPLETED_QUEST: String = "completed_quest"
 const TYPE_COMPLETED_SCENE: String = "completed_scene"
+const TYPE_COMPLETED_ORDER: String = "completed_order"
 const TYPE_INSTALLED_UPGRADE: String = "installed_upgrade"
 const TYPE_UNLOCKED_DIMENSION: String = "unlocked_dimension"
 const TYPE_BALANCE_AT_LEAST: String = "balance_at_least"
 const TYPE_MILESTONE_COMPLETE: String = "milestone_complete"
 
 const TYPES: Array[String] = [
-	TYPE_COMPLETED_QUEST, TYPE_COMPLETED_SCENE, TYPE_INSTALLED_UPGRADE,
+	TYPE_COMPLETED_QUEST, TYPE_COMPLETED_SCENE, TYPE_COMPLETED_ORDER, TYPE_INSTALLED_UPGRADE,
 	TYPE_UNLOCKED_DIMENSION, TYPE_BALANCE_AT_LEAST, TYPE_MILESTONE_COMPLETE
 ]
 const ALLOWED_FIELDS: Array[String] = ["type", "target_id", "currency_id", "amount", "index"]
@@ -25,6 +26,7 @@ const MAX_AMOUNT: int = 1000000
 const SNAPSHOT_KEYS: Dictionary = {
 	TYPE_COMPLETED_QUEST: "completed_quest_ids",
 	TYPE_COMPLETED_SCENE: "completed_scene_ids",
+	TYPE_COMPLETED_ORDER: "completed_order_ids",
 	TYPE_INSTALLED_UPGRADE: "installed_upgrade_ids",
 	TYPE_UNLOCKED_DIMENSION: "unlocked_dimension_ids"
 }

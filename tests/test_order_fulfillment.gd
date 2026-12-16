@@ -268,6 +268,7 @@ func _test_order_metadata_and_per_dimension_initial_order(failures: Array[String
 		or first.get("delivery_location") != "dimension_board"
 		or shipped.initial_order_id() != "moonflower_first_request"
 		or shipped.initial_order_id("verdant_hollow") != "moonflower_first_request"
+		or shipped.initial_order_id("nursery") != "nursery_first_request"
 		or shipped.initial_order_id("cloudmere_isles") != ""
 	):
 		failures.append("order metadata: shipped orders must expose their dimension, requester, and delivery: %s" % str(first))

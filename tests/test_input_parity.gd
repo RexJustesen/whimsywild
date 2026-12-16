@@ -110,7 +110,10 @@ func _test_dialogue_pointer_parity(failures: Array[String]) -> void:
 		var view: DialogueView = DialogueView.new()
 		(Engine.get_main_loop() as SceneTree).root.add_child(view)
 		view.setup(context["session"], context["content"])
-		view.begin_scene("nursery_opening_01")
+		if not context["session"].story_data()["active_scene_id"].is_empty():
+			view.open_active_scene()
+		else:
+			view.begin_scene("nursery_opening_01")
 		var visited: Array = []
 		for step: int in range(3):
 			var handled: bool = view.handle_pointer(_event(kind, true))

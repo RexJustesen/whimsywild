@@ -1,8 +1,9 @@
 extends RefCounted
 class_name SaveSnapshot
 
-const FORMAT_VERSION: int = 3
+const FORMAT_VERSION: int = 4
 const PREVIOUS_FORMAT_VERSION: int = 2
+const FORMAT_VERSION_3: int = 3
 const LEGACY_FORMAT_VERSION: int = 1
 const BOARD_STATE_SCRIPT = preload("res://scripts/game/board_state.gd")
 const WORLD_STATE_SCRIPT = preload("res://scripts/game/world_state.gd")
@@ -17,9 +18,13 @@ const ORDER_STATE_SCRIPT = preload("res://scripts/game/order_state.gd")
 const ECONOMY_STATE_SCRIPT = preload("res://scripts/game/economy_state.gd")
 const GENERATOR_CATALOG_SCRIPT = preload("res://scripts/game/generator_catalog.gd")
 const ORDER_CATALOG_SCRIPT = preload("res://scripts/game/order_catalog.gd")
+const HUB_STATE_SCRIPT = preload("res://scripts/game/hub_state.gd")
+const NURSERY_CATALOG_SCRIPT = preload("res://scripts/game/nursery_catalog.gd")
+const HUB_EFFECTS_SCRIPT = preload("res://scripts/game/hub_effects.gd")
 
 var _generator_catalog: GeneratorCatalog = null
 var _order_catalog: OrderCatalog = null
+var _nursery_catalog: NurseryCatalog = null
 var _content_item_catalog: ItemCatalog = null
 var _content_error: String = ""
 var _content_injected: bool = false
@@ -30,8 +35,13 @@ func set_content(generator_catalog: GeneratorCatalog, order_catalog: OrderCatalo
 	_generator_catalog = generator_catalog
 	_order_catalog = order_catalog
 	_content_injected = generator_catalog != null and order_catalog != null
+	_nursery_catalog = null
 	_content_item_catalog = null
 	_content_error = ""
+
+
+func set_hub_content(nursery_catalog: NurseryCatalog) -> void:
+	_nursery_catalog = nursery_catalog
 
 
 func create(
@@ -56,7 +66,7 @@ func create(
 	)
 
 
-# Builds a format 3 snapshot from the full game state.
+# Builds a format 4 snapshot from the full game state.
 func create_world(
 	generation: int,
 	world_data: Dictionary,
@@ -67,11 +77,30 @@ func create_world(
 	collections_data: Dictionary,
 	catalog: ItemCatalog
 ) -> Dictionary:
+	return create_world_with_hubs(
+		generation, world_data, progress_data, economy_data, narratives_data,
+		nursery_data, collections_data, catalog, null
+	)
+
+
+func create_world_with_hubs(
+	generation: int,
+	world_data: Dictionary,
+	progress_data: Dictionary,
+	economy_data: Dictionary,
+	narratives_data: Dictionary,
+	nursery_data: Dictionary,
+	collections_data: Dictionary,
+	catalog: ItemCatalog,
+	hubs_data: Variant
+) -> Dictionary:
 	if generation < 0:
 		return _failure("Snapshot generation must be a nonnegative integer.")
+	var defaults: Dictionary = _default_sections()
+	var hubs: Dictionary = defaults["hubs"] if hubs_data == null else hubs_data
 	var validated_state: Dictionary = _validate_current_state(
 		world_data, progress_data, economy_data, narratives_data, nursery_data,
-		collections_data, catalog
+		collections_data, hubs, catalog
 	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
@@ -114,13 +143,15 @@ func validate(snapshot_data: Variant, catalog: ItemCatalog) -> Dictionary:
 		return _validate_legacy(source, catalog)
 	if version == PREVIOUS_FORMAT_VERSION:
 		return _validate_previous(source, catalog)
+	if version == FORMAT_VERSION_3:
+		return _migrate_format3_to4(source, catalog)
 	if version != FORMAT_VERSION:
 		return _failure("Unsupported save snapshot format version.")
 	if not _has_exact_keys(
 		source,
 		[
 			"format_version", "generation", "progress", "economy", "world", "narratives",
-			"nursery", "collections", "integrity"
+			"nursery", "collections", "hubs", "integrity"
 		]
 	):
 		return _failure("Save snapshot has missing or unexpected fields.")
@@ -129,7 +160,7 @@ func validate(snapshot_data: Variant, catalog: ItemCatalog) -> Dictionary:
 
 	var validated_state: Dictionary = _validate_current_state(
 		source["world"], source["progress"], source["economy"], source["narratives"],
-		source["nursery"], source["collections"], catalog
+		source["nursery"], source["collections"], source["hubs"], catalog
 	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
@@ -271,19 +302,78 @@ func _migrate_to_current(
 		defaults["narratives"],
 		defaults["nursery"],
 		defaults["collections"],
+		defaults["hubs"],
 		catalog
 	)
 	if not bool(validated_state.get("ok", false)):
 		return validated_state
-	var payload: Dictionary = _payload(generation, validated_state)
+	return _finish_format4_migration(generation, validated_state, source_digest, catalog)
+
+# Migrates the format 3 world, which has no hubs section, into format 4.
+# It preserves the old world exactly and adds one Nursery hub slice plus seen-tip state.
+func _migrate_format3_to4(source: Dictionary, catalog: ItemCatalog) -> Dictionary:
+	if not _has_exact_keys(
+		source,
+		[
+			"format_version", "generation", "progress", "economy", "world", "narratives",
+			"nursery", "collections", "integrity"
+		]
+	):
+		return _failure("Save snapshot has missing or unexpected fields.")
+	if not _is_integer_value(source["generation"]) or int(source["generation"]) < 0:
+		return _failure("Snapshot generation must be a nonnegative integer.")
+	var integrity_check: Dictionary = _check_integrity(source["integrity"])
+	if not bool(integrity_check["ok"]):
+		return integrity_check
+	var expected_digest: String = str(source["integrity"].get("digest", ""))
+	var defaults: Dictionary = _default_sections()
+	var validated: Dictionary = _validate_current_state(
+		source["world"], source["progress"], source["economy"], source["narratives"],
+		source["nursery"], source["collections"], defaults["hubs"], catalog
+	)
+	if not bool(validated["ok"]):
+		return validated
+	var format3_digest: String = _digest(_format3_payload(int(source["generation"]), validated))
+	if format3_digest.length() != 64:
+		return _failure("Could not calculate the format 3 snapshot integrity digest.")
+	if format3_digest != expected_digest:
+		return _failure("Snapshot integrity check failed.")
+	return _finish_format4_migration(
+		int(source["generation"]), validated, format3_digest, catalog
+	)
+
+
+func _finish_format4_migration(
+	generation: int, validated_state: Dictionary, source_digest: String, catalog: ItemCatalog
+) -> Dictionary:
+	var world: Dictionary = (validated_state["world"] as Dictionary).duplicate(true)
+	var dimensions: Dictionary = (world["dimensions"] as Dictionary).duplicate(true)
+	if not dimensions.has("nursery"):
+		var nursery_slice: Dictionary = _new_nursery_slice(catalog)
+		if nursery_slice.is_empty():
+			return _failure("Could not create the Nursery board slice during save migration.")
+		dimensions["nursery"] = nursery_slice
+	world["dimensions"] = dimensions
+	var unlocked: Array = (world["unlocked_dimension_ids"] as Array).duplicate()
+	if not unlocked.has("nursery"): unlocked.append("nursery")
+	world["unlocked_dimension_ids"] = unlocked
+	var visited: Array = (world["visited_dimension_ids"] as Array).duplicate()
+	if not visited.has("nursery"): visited.append("nursery")
+	world["visited_dimension_ids"] = visited
+	world["active_dimension_id"] = "nursery"
+	var revalidated: Dictionary = _validate_current_state(
+		world, validated_state["progress"], validated_state["economy"],
+		validated_state["narratives"], validated_state["nursery"],
+		validated_state["collections"], validated_state["hubs"], catalog
+	)
+	if not bool(revalidated.get("ok", false)):
+		return revalidated
+	var payload: Dictionary = _payload(generation, revalidated)
 	var digest: String = _digest(payload)
 	if digest.length() != 64:
-		return _failure("Could not calculate the snapshot integrity digest.")
+		return _failure("Could not calculate the migrated snapshot digest.")
 	var migrated: Dictionary = payload.duplicate(true)
-	migrated["integrity"] = {
-		"algorithm": "sha256",
-		"digest": digest
-	}
+	migrated["integrity"] = {"algorithm": "sha256", "digest": digest}
 	return {
 		"ok": true,
 		"snapshot": migrated,
@@ -291,6 +381,46 @@ func _migrate_to_current(
 		"migrated": true,
 		"error": ""
 	}
+
+
+func _format3_payload(generation: int, validated_state: Dictionary) -> Dictionary:
+	return {
+		"format_version": FORMAT_VERSION_3,
+		"generation": generation,
+		"progress": validated_state["progress"],
+		"economy": validated_state["economy"],
+		"world": validated_state["world"],
+		"narratives": validated_state["narratives"],
+		"nursery": validated_state["nursery"],
+		"collections": validated_state["collections"]
+	}
+
+
+func _new_nursery_slice(catalog: ItemCatalog) -> Dictionary:
+	var board: BoardState = BOARD_STATE_SCRIPT.new()
+	if not board.configure(6, 7): return {}
+	var generator: GeneratorState = GENERATOR_STATE_SCRIPT.new()
+	if not generator.load_data({
+		"generator_id": "moonflower_generator",
+		"level": 1,
+		"remaining_cooldown_seconds": 0,
+		"active": false
+	}, _generator_catalog):
+		return {}
+	var placement: Dictionary = generator.place_on_board(board, catalog, _generator_catalog)
+	if not bool(placement["ok"]): return {}
+	var crate_id: String = catalog.crate_item_id()
+	if not crate_id.is_empty():
+		var p: Vector2i = board.first_empty_position()
+		if p == Vector2i(-1, -1) or not board.set_item_at(p.x, p.y, crate_id, catalog): return {}
+	var order_id: String = _order_catalog.initial_order_id(WORLD_STATE_SCRIPT.DEFAULT_HUB_ID)
+	if order_id.is_empty(): return {}
+	var orders: OrderState = ORDER_STATE_SCRIPT.new()
+	if not orders.load_data({
+		"active_order_id": order_id,
+		"completed_order_ids": []
+	}, _order_catalog): return {}
+	return {"board": board.to_data(), "generator": generator.to_data(), "orders": orders.to_data()}
 
 
 func _check_integrity(integrity_value: Variant) -> Dictionary:
@@ -315,7 +445,8 @@ func _payload(generation: int, validated_state: Dictionary) -> Dictionary:
 		"world": validated_state["world"],
 		"narratives": validated_state["narratives"],
 		"nursery": validated_state["nursery"],
-		"collections": validated_state["collections"]
+		"collections": validated_state["collections"],
+		"hubs": validated_state["hubs"]
 	}
 
 
@@ -355,7 +486,8 @@ func _default_sections() -> Dictionary:
 			"quests": QUEST_STATE_SCRIPT.new().call("to_data")
 		},
 		"nursery": NURSERY_STATE_SCRIPT.new().call("to_data"),
-		"collections": COLLECTIBLE_STATE_SCRIPT.new().call("to_data")
+		"collections": COLLECTIBLE_STATE_SCRIPT.new().call("to_data"),
+		"hubs": HUB_STATE_SCRIPT.new().call("to_data")
 	}
 
 
@@ -366,6 +498,7 @@ func _validate_current_state(
 	narratives_data: Variant,
 	nursery_data: Variant,
 	collections_data: Variant,
+	hubs_data: Variant,
 	catalog: ItemCatalog
 ) -> Dictionary:
 	if catalog == null:
@@ -379,9 +512,6 @@ func _validate_current_state(
 	var economy: Variant = ECONOMY_STATE_SCRIPT.new()
 	if not bool(economy.call("load_data", economy_data)):
 		return _failure("Invalid saved economy: %s" % str(economy.get("error_message")))
-	var world: Variant = WORLD_STATE_SCRIPT.new()
-	if not bool(world.call("load_data", world_data, catalog, _generator_catalog, _order_catalog)):
-		return _failure("Invalid saved world: %s" % str(world.get("error_message")))
 	if (
 		typeof(narratives_data) != TYPE_DICTIONARY
 		or not _has_exact_keys(narratives_data, ["story", "quests"])
@@ -396,9 +526,22 @@ func _validate_current_state(
 	var nursery: Variant = NURSERY_STATE_SCRIPT.new()
 	if not bool(nursery.call("load_data", nursery_data)):
 		return _failure("Invalid saved nursery: %s" % str(nursery.get("error_message")))
+	var tray_capacity: int = 4
+	if _nursery_catalog != null:
+		tray_capacity = HubEffects.tray_capacity(
+			nursery.get("installed_upgrade_ids"), _nursery_catalog
+		)
+	var world: Variant = WORLD_STATE_SCRIPT.new()
+	if not bool(world.call(
+		"load_data", world_data, catalog, _generator_catalog, _order_catalog, null, tray_capacity
+	)):
+		return _failure("Invalid saved world: %s" % str(world.get("error_message")))
 	var collections: Variant = COLLECTIBLE_STATE_SCRIPT.new()
 	if not bool(collections.call("load_data", collections_data)):
 		return _failure("Invalid saved collections: %s" % str(collections.get("error_message")))
+	var hubs: Variant = HUB_STATE_SCRIPT.new()
+	if not bool(hubs.call("load_data", hubs_data)):
+		return _failure("Invalid saved hubs: %s" % str(hubs.get("error_message")))
 	return {
 		"ok": true,
 		"progress": progress.call("to_data"),
@@ -407,6 +550,7 @@ func _validate_current_state(
 		"narratives": {"story": story.call("to_data"), "quests": quests.call("to_data")},
 		"nursery": nursery.call("to_data"),
 		"collections": collections.call("to_data"),
+		"hubs": hubs.call("to_data"),
 		"error": ""
 	}
 
@@ -455,24 +599,31 @@ func _validate_state(
 
 # Loads the default generator/order definitions against catalog unless shared ones were set.
 func _ensure_content(catalog: ItemCatalog) -> String:
-	if _content_injected:
-		return ""
-	if _content_item_catalog == catalog and _generator_catalog != null:
+	if _nursery_catalog != null:
+		return _content_error
+	if _content_item_catalog == catalog and _generator_catalog != null and _nursery_catalog != null:
 		return _content_error
 	_content_item_catalog = catalog
 	_content_error = ""
-	var generators: GeneratorCatalog = GENERATOR_CATALOG_SCRIPT.new()
-	if not generators.load_from_file(catalog):
+	if not _content_injected:
+		var generators: GeneratorCatalog = GENERATOR_CATALOG_SCRIPT.new()
+		if not generators.load_from_file(catalog):
+			_generator_catalog = null
+			_content_error = "Generator definitions are unavailable: %s" % generators.error_message
+			return _content_error
+		var orders: OrderCatalog = ORDER_CATALOG_SCRIPT.new()
+		if not orders.load_from_file(catalog):
+			_generator_catalog = null
+			_content_error = "Order definitions are unavailable: %s" % orders.error_message
+			return _content_error
+		_generator_catalog = generators
+		_order_catalog = orders
+	var nursery: NurseryCatalog = NURSERY_CATALOG_SCRIPT.new()
+	if not nursery.load_from_file():
 		_generator_catalog = null
-		_content_error = "Generator definitions are unavailable: %s" % generators.error_message
+		_content_error = "Nursery upgrade definitions are unavailable: %s" % nursery.error_message
 		return _content_error
-	var orders: OrderCatalog = ORDER_CATALOG_SCRIPT.new()
-	if not orders.load_from_file(catalog):
-		_generator_catalog = null
-		_content_error = "Order definitions are unavailable: %s" % orders.error_message
-		return _content_error
-	_generator_catalog = generators
-	_order_catalog = orders
+	_nursery_catalog = nursery
 	return ""
 
 
