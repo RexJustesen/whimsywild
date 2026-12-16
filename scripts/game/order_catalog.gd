@@ -148,6 +148,10 @@ func get_definition(order_id: String) -> Dictionary:
 	return _definitions_by_id[order_id].duplicate(true)
 
 
+func order_ids() -> Array[String]:
+	return _definition_order.duplicate()
+
+
 # An empty dimension_id keeps the single-chain behavior: the first order overall.
 func initial_order_id(dimension_id: String = "") -> String:
 	if dimension_id.is_empty():

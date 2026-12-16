@@ -43,7 +43,11 @@ func configure(board_width: int = DEFAULT_WIDTH, board_height: int = DEFAULT_HEI
 	return true
 
 
-func load_data(board_data: Variant, catalog: ItemCatalog) -> bool:
+# With exclusivity and a dimension_id, every item must be allowed on that dimension's board.
+func load_data(
+	board_data: Variant, catalog: ItemCatalog,
+	exclusivity: DimensionExclusivity = null, dimension_id: String = ""
+) -> bool:
 	if typeof(board_data) != TYPE_DICTIONARY:
 		return _reject("Board state must be an object.")
 	var state: Dictionary = board_data
@@ -111,6 +115,11 @@ func load_data(board_data: Variant, catalog: ItemCatalog) -> bool:
 		var item_id: String = str(item_id_value)
 		if not catalog.has_item(item_id):
 			return _reject("Occupied cell (%d, %d) references unknown item '%s'." % [x, y, item_id])
+		if exclusivity != null and not exclusivity.allows_on_board(item_id, dimension_id):
+			return _reject(
+				"Occupied cell (%d, %d) holds '%s', which is not native to dimension '%s'."
+				% [x, y, item_id, dimension_id]
+			)
 
 		var cell_index: int = _index_for(x, y, board_width)
 		if not candidate_cells[cell_index].is_empty():

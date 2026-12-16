@@ -144,7 +144,7 @@ func _test_unapproved_portraits_fall_back_to_a_name_chip(failures: Array[String]
 	story.load_data(data)
 	view.open_active_scene()
 	if view.portrait_rect.visible or view.portrait_rect.texture != null:
-		failures.append("dialogue: no portrait is approved, so none may be shown.")
+		failures.append("dialogue: a speaker without an approved portrait must not show one.")
 	if not view.speaker_chip.visible or view.speaker_label.text.is_empty():
 		failures.append("dialogue: the name chip must stand in for the portrait.")
 	var wick_line: Dictionary = {}
@@ -157,8 +157,8 @@ func _test_unapproved_portraits_fall_back_to_a_name_chip(failures: Array[String]
 	story.load_data(data)
 	view.close()
 	view.open_active_scene()
-	if view.portrait_rect.visible or view.portrait_rect.texture != null:
-		failures.append("dialogue: Wick's portrait is pending approval and must not be shown.")
+	if not view.portrait_rect.visible or view.portrait_rect.texture == null:
+		failures.append("dialogue: Wick's approved portrait must be shown on his lines.")
 	view.free()
 
 

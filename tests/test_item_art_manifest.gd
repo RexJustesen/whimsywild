@@ -104,11 +104,16 @@ func _test_latest_approved_revision_wins(failures: Array[String]) -> void:
 
 func _test_portraits_require_approval_and_prefer_the_expression(failures: Array[String]) -> void:
 	ItemArtScript.use_manifest(null)
-	for expression_id: String in ["neutral", "delighted", ""]:
-		if ItemArtScript.portrait_texture("wick_candlewhisk", expression_id) != null:
-			failures.append("portraits: Wick's portrait is only planned and must not load (%s)." % expression_id)
-		if not ItemArtScript.portrait_path("wick_candlewhisk", expression_id).is_empty():
-			failures.append("portraits: no approved portrait path may be reported for Wick (%s)." % expression_id)
+	var wick_dir: String = "res://assets/sprites/characters/wick_candlewhisk/"
+	for expression_id: String in ["neutral", "delighted", "worried"]:
+		if ItemArtScript.portrait_texture("wick_candlewhisk", expression_id) == null:
+			failures.append("portraits: Wick's approved portrait must load (%s)." % expression_id)
+		if ItemArtScript.portrait_path("wick_candlewhisk", expression_id) != "%sportrait_%s.png" % [wick_dir, expression_id]:
+			failures.append("portraits: Wick's %s expression must resolve to its own image." % expression_id)
+	if ItemArtScript.portrait_path("wick_candlewhisk", "unlisted") != wick_dir + "portrait_neutral.png":
+		failures.append("portraits: an unknown Wick expression must fall back to the neutral portrait.")
+	if ItemArtScript.portrait_texture("night_visitor", "neutral") != null:
+		failures.append("portraits: a character without approved art must not load a portrait.")
 	var base: String = "res://assets/sprites/characters/probe/"
 	var entries: Array[Dictionary] = [
 		_entry("probe_neutral", "character_portrait", "probe", "approved", base + "portrait_neutral.png"),

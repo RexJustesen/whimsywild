@@ -1,6 +1,6 @@
 # Asset Review: 016-master-art-direction
 
-**Status: APPROVED as concept direction by the director on 2026-12-15 ("I approve everything else"). Not rights-reviewed. The Lanternshroom sprites are promoted to `assets/sprites/botanicals/lanternshroom/` when the Lanternshroom items go into the game.**  
+**Status: APPROVED as concept direction by the director on 2026-12-15 ("I approve everything else"). Wick round 2 (full body and seven portraits) and the outbound crate were approved later the same day and promoted to `assets/`. Not rights-reviewed. The Lanternshroom sprites are promoted to `assets/sprites/botanicals/lanternshroom/` when the Lanternshroom items go into the game.**  
 **Generated:** 2026-12-15 with the Copilot image-generation tool (credits authorized by the director). Style references supplied: the approved batch 002 and 003 sprites.
 
 Start with `contact-sheet.png`.

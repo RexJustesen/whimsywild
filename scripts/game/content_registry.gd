@@ -32,6 +32,7 @@ var dialogue: DialogueCatalog = DialogueCatalog.new()
 var quests: QuestCatalog = QuestCatalog.new()
 var collectibles: CollectibleCatalog = CollectibleCatalog.new()
 var nursery: NurseryCatalog = NurseryCatalog.new()
+var exclusivity: DimensionExclusivity = DimensionExclusivity.new()
 var _raw_orders: Array = []
 
 
@@ -223,6 +224,8 @@ func load_content(raw_content: Dictionary) -> bool:
 	if problem.is_empty():
 		problem = _validate_references()
 	if problem.is_empty():
+		problem = _validate_exclusivity()
+	if problem.is_empty():
 		problem = _validate_unlock_graph()
 	if problem.is_empty():
 		var missing: Array[String] = assets.missing_production_files()
@@ -323,6 +326,70 @@ func _validate_references() -> String:
 
 func _first_problem(current: String, candidate: String) -> String:
 	return current if not current.is_empty() else candidate
+
+
+# Dimension exclusivity: a generator's output must be native to the dimension that lists or
+# declares it, and a dimension_board order may only require items native to its dimension_id.
+# Quest rewards are Marks only, which QuestCatalog already enforces. A nursery_tray order may
+# require items from any dimension (the tray holds items sent through outbound crates).
+func _validate_exclusivity() -> String:
+	exclusivity = DimensionExclusivity.build(botanicals, items, generators)
+	var problem: String = _check_generator_exclusivity()
+	return problem if not problem.is_empty() else _check_order_exclusivity()
+
+
+func _check_generator_exclusivity() -> String:
+	for generator_id: String in generators.generator_ids():
+		var definition: Dictionary = generators.get_definition(generator_id)
+		var declared: String = str(definition["dimension_id"])
+		if not declared.is_empty() and not dimensions.has_dimension(declared):
+			return "Generator '%s' references unknown dimension '%s'." % [generator_id, declared]
+		var owners: Array[String] = []
+		if not declared.is_empty():
+			owners.append(declared)
+		for dimension: Dictionary in dimensions.get_all_definitions():
+			if not (dimension.get("generator_ids", []) as Array).has(generator_id):
+				continue
+			var owner_id: String = str(dimension["id"])
+			if not declared.is_empty() and declared != owner_id:
+				return "Generator '%s' declares dimension '%s' but dimension '%s' lists it." % [generator_id, declared, owner_id]
+			if not owners.has(owner_id):
+				owners.append(owner_id)
+		for owner_id: String in owners:
+			if not exclusivity.is_native(str(definition["output_item_id"]), owner_id):
+				return "Generator '%s' output '%s' is not native to dimension '%s'." % [
+					generator_id, str(definition["output_item_id"]), owner_id
+				]
+	return ""
+
+
+func _check_order_exclusivity() -> String:
+	for raw_order: Variant in _raw_orders:
+		var order: Dictionary = raw_order
+		var dimension_id: String = str(order["dimension_id"]) if order.get("dimension_id") != null else ""
+		if dimension_id.is_empty() or str(order.get("delivery_location", OrderCatalog.DELIVERY_BOARD)) == OrderCatalog.DELIVERY_TRAY:
+			continue
+		for item_id: Variant in order["required_items"]:
+			if not exclusivity.is_native(str(item_id), dimension_id):
+				return "Order '%s' requires item '%s' that is not native to dimension '%s'." % [
+					str(order["id"]), str(item_id), dimension_id
+				]
+	return ""
+
+
+# Structured progression reachability report (see ProgressionReachability): "errors" must fail
+# validation, "known_unreachable" lines describe content the authored Marks cannot reach yet.
+func reachability_report() -> Dictionary:
+	return ProgressionReachability.analyze(ProgressionReachability.model_from_registry(self))
+
+
+# Dimensions that own no native items yet and so use the default placeholder generator.
+func placeholder_dimension_ids() -> Array[String]:
+	var result: Array[String] = []
+	for dimension_id: String in dimensions.dimension_ids():
+		if not exclusivity.is_enforced(dimension_id):
+			result.append(dimension_id)
+	return result
 
 
 func _check_orders() -> String:
@@ -520,6 +587,7 @@ func _clear() -> void:
 	quests = QuestCatalog.new()
 	collectibles = CollectibleCatalog.new()
 	nursery = NurseryCatalog.new()
+	exclusivity = DimensionExclusivity.new()
 	_raw_orders = []
 	manifest_version = 0
 	error_message = ""

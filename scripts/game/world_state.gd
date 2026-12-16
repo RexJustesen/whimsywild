@@ -53,7 +53,8 @@ func load_data(
 	raw_state: Variant,
 	item_catalog: ItemCatalog,
 	generator_catalog: GeneratorCatalog,
-	order_catalog: OrderCatalog
+	order_catalog: OrderCatalog,
+	exclusivity: DimensionExclusivity = null
 ) -> bool:
 	if typeof(raw_state) != TYPE_DICTIONARY:
 		return _reject("World state must be an object.")
@@ -81,7 +82,7 @@ func load_data(
 		if not candidate_dimension.is_visited(dimension_id):
 			return _reject("Dimension '%s' has state but has not been visited." % dimension_id)
 		var slice: Variant = _load_slice(
-			dimension_id, raw_dimensions[dimension_key], item_catalog, generator_catalog, order_catalog
+			dimension_id, raw_dimensions[dimension_key], item_catalog, generator_catalog, order_catalog, exclusivity
 		)
 		if typeof(slice) != TYPE_DICTIONARY:
 			return false
@@ -203,7 +204,8 @@ func _load_slice(
 	raw_slice: Variant,
 	item_catalog: ItemCatalog,
 	generator_catalog: GeneratorCatalog,
-	order_catalog: OrderCatalog
+	order_catalog: OrderCatalog,
+	exclusivity: DimensionExclusivity
 ) -> Variant:
 	if item_catalog == null:
 		_reject("A validated item catalog is required to load a world.")
@@ -213,7 +215,7 @@ func _load_slice(
 		return null
 	var slice_data: Dictionary = raw_slice
 	var board: BoardState = BoardState.new()
-	if not board.load_data(slice_data["board"], item_catalog):
+	if not board.load_data(slice_data["board"], item_catalog, exclusivity, dimension_id):
 		_reject("Invalid saved board for '%s': %s" % [dimension_id, board.error_message])
 		return null
 	var generator: GeneratorState = GeneratorState.new()

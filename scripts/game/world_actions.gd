@@ -36,6 +36,8 @@ func fresh_slice(dimension_id: String) -> Dictionary:
 	var generator_definition: Dictionary = _generators.get_definition(generator_id)
 	if generator_definition.is_empty():
 		return _slice_failure("Dimension '%s' has no usable generator." % dimension_id)
+	if not _content.exclusivity.allows_on_board(str(generator_definition["board_item_id"]), dimension_id):
+		return _slice_failure("Dimension '%s' has no generator native to it." % dimension_id)
 	var generator: GeneratorState = GeneratorState.new()
 	if not generator.load_data({
 		"generator_id": generator_id, "level": int(generator_definition["level"]),

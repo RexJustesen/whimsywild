@@ -121,6 +121,10 @@ func get_definition(generator_id: String) -> Dictionary:
 	return _definitions_by_id[generator_id].duplicate(true)
 
 
+func generator_ids() -> Array[String]:
+	return _definition_order.duplicate()
+
+
 func default_generator_id() -> String:
 	return "" if _definition_order.is_empty() else _definition_order[0]
 

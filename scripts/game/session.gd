@@ -304,6 +304,11 @@ func has_world_content() -> bool:
 	return _world_content != null
 
 
+# Dimension ownership of board items; null (no check) until world content is configured.
+func _exclusivity() -> DimensionExclusivity:
+	return null if _world_content == null else _world_content.exclusivity
+
+
 func switch_dimension(dimension_id: String) -> Dictionary:
 	return _perform_world_action("switch_dimension", {"dimension_id": dimension_id})
 
@@ -613,7 +618,7 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 	if not reserved:
 		return _action_result("queue_full", "Saving in progress; wait for a pending save to finish.")
 	var staged_world: WorldState = WORLD_STATE_SCRIPT.new()
-	if not staged_world.load_data(_world.to_data(), _catalog, _generator_catalog, _order_catalog):
+	if not staged_world.load_data(_world.to_data(), _catalog, _generator_catalog, _order_catalog, _exclusivity()):
 		_reserved_slots -= 1
 		return _action_result("invalid", staged_world.error_message)
 	var staged_progress: ProgressState = PROGRESS_STATE_SCRIPT.new()
@@ -752,7 +757,7 @@ func _apply_snapshot(snapshot: Variant) -> bool:
 	var candidate_nursery: NurseryState = NURSERY_STATE_SCRIPT.new()
 	var candidate_collections: CollectibleState = COLLECTIBLE_STATE_SCRIPT.new()
 	if (
-		not candidate_world.load_data(normalized["world"], _catalog, _generator_catalog, _order_catalog)
+		not candidate_world.load_data(normalized["world"], _catalog, _generator_catalog, _order_catalog, _exclusivity())
 		or not candidate_progress.load_data(normalized["progress"])
 		or not candidate_economy.load_data(normalized["economy"])
 		or not candidate_story.load_data(normalized["narratives"]["story"])
