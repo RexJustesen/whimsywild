@@ -172,6 +172,7 @@ Story moments occur in the hub scene: residents and visitors appear in the place
 - **FR-017**: Every hub MUST provide a goals view that shows the current goal in plain language, live requirements and progress, and the reward or unlock. When the current goal is an upgrade, the view MUST point the player at that area.
 - **FR-018**: When an active goal is completed, the goals view MUST present the next goal and offer any linked story scene exactly once. Goal completion is derived from the saved state, not stored as a separate completed-goal record.
 - **FR-019**: The first time the player encounters Marks, orders, the generator, the crate or the nursery tray, the game MUST give one short in-context explanation that can be reviewed again from the goals view.
+- **FR-019a**: A triggered introduction that has not been acknowledged MUST remain pending across save and reopening; acknowledging it moves it to the reviewable Tips history.
 - **FR-020**: The opening sequence MUST be exactly two short exchanges (Thessaly's letter, then Wick's greeting that states the first goal), after which the hub opens with the first restorable area highlighted. It MUST establish who the player is, who Wick is, what is wrong with the Nursery, and what the first goal is; the Wayroot, Marks, orders, the generator and the crate are explained in context by the goals view and one-time introductions (FR-019), not up front.
 
 **Dimension hubs**

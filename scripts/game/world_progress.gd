@@ -87,6 +87,17 @@ static func scene_completed_event(scene_id: String) -> Dictionary:
 
 
 # Dimensions, in catalog order, that are locked but whose unlock prerequisites now all hold.
+static func dimension_prerequisites(content: ContentRegistry, dimension_id: String, state: Dictionary) -> Array:
+	var prerequisites: Array = content.dimensions.get_definition(dimension_id)["unlock"]["prerequisites"]
+	if not prerequisites.is_empty() or not _list(state, "unlocked_dimension_ids").has("nursery"):
+		return prerequisites
+	for upgrade: Dictionary in content.nursery.get_all_definitions():
+		for effect: Dictionary in upgrade.get("effects", []):
+			if effect.get("type") == "unlock_gateway" and effect.get("target_id") == dimension_id:
+				return [{"type": "installed_upgrade", "target_id": upgrade["id"]}]
+	return prerequisites
+
+
 static func newly_unlocked_dimensions(content: ContentRegistry, state: Dictionary) -> Array[String]:
 	var result: Array[String] = []
 	var snapshot: Dictionary = prerequisite_state(state)
@@ -94,7 +105,7 @@ static func newly_unlocked_dimensions(content: ContentRegistry, state: Dictionar
 	for dimension_id: String in content.dimensions.dimension_ids():
 		if unlocked.has(dimension_id):
 			continue
-		var prerequisites: Array = content.dimensions.get_definition(dimension_id)["unlock"]["prerequisites"]
+		var prerequisites: Array = dimension_prerequisites(content, dimension_id, state)
 		if Prerequisite.evaluate_all(prerequisites, snapshot):
 			result.append(dimension_id)
 	return result

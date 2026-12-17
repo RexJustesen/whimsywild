@@ -16,7 +16,7 @@ Decisions that resolve the plan's unknowns. Each was checked against the current
 
 ## R3. What must be persisted that is new?
 
-- **Decision**: Exactly two things: the Nursery board slice (a `world.dimensions.nursery` entry) and a list of seen introductions. The seen list goes in a new top-level section `hubs: {"seen_introduction_ids": []}`. This is a **Save Format 4** with a deterministic 3→4 migration (adds `hubs` defaults, creates the nursery slice, keeps every existing slice untouched). Format 1 and 2 saves continue to migrate through 3 to 4.
+- **Decision**: Format 4 added the Nursery board slice and `hubs.seen_introduction_ids`. The director approved Format 5 to add `hubs.pending_introduction_ids`, an ordered queue of fired but unacknowledged introductions. Format 4 migrates with an empty pending queue; Formats 1–3 continue through their existing migrations. Preserve each original stored digest for commit matching.
 - **Rationale**: Project rule: new saved state needs a format bump with a deterministic migration, and `SaveStore` matches commits through `source_digest`. Putting `seen_introduction_ids` in a new section rather than in `story` keeps the existing exact-field validators of format 3 sections unchanged.
 - **Alternatives**: Store seen introductions in `StoryState.seen_character_ids`: rejected (different meaning, exact-field validator). Skip persistence and re-show tips each launch: rejected (violates FR-019 "once").
 
@@ -58,6 +58,7 @@ Decisions that resolve the plan's unknowns. Each was checked against the current
 ## R9. Introductions (FR-019) and the opening (FR-020)
 
 - **Decision**: `data/introductions.json`: `{id, trigger, title, text}` with triggers `first_launch_hub`, `first_marks_earned`, `first_order_ready`, `first_generator_tap`, `first_crate_use`, `first_tray_item`, `first_upgrade_installed`. Each plays once (id recorded in `hubs.seen_introduction_ids`) and is listed under "Tips" in the goals view. The opening becomes `nursery_opening_01` (letter) and `nursery_arrival_02` (greeting plus first goal); the other first-session scenes are trimmed to one or two lines each and the explanations move into introductions. Scene ids stay stable; scene 01 keeps three lines (an input-parity test depends on it).
+- **Durability amendment**: Queue eligible unseen introduction IDs in the same transaction as the triggering event, in firing order. Acknowledgement moves the ID from pending to seen in one transaction. Format 4 cannot reconstruct historic unrecorded interactions, so its migration does not invent pending events.
 - **Rationale**: The director's feedback shows the problem is explanation placement, not canon.
 
 ## R10. Hub scene composition and art workflow (Clarification 2)

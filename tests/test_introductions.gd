@@ -45,6 +45,12 @@ func _test_invalid_introductions_are_rejected(failures: Array[String]) -> void:
 	var extra_field: Dictionary = valid.duplicate(true)
 	extra_field["unexpected"] = true
 	_expect_rejected([extra_field], "introductions: unsupported field was accepted.", failures)
+	var too_many: Array[Dictionary] = []
+	for index: int in range(HubState.MAX_INTRODUCTIONS + 1):
+		var definition: Dictionary = valid.duplicate(true)
+		definition["id"] = "tip_%d" % index
+		too_many.append(definition)
+	_expect_rejected(too_many, "introductions: more than 64 definitions were accepted.", failures)
 
 
 func _expect_rejected(definitions: Array, message: String, failures: Array[String]) -> void:

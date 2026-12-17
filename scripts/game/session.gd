@@ -109,9 +109,9 @@ func configure(
 		if store != null and store.snapshot_service != null:
 			store.snapshot_service.set_content(_generator_catalog, _order_catalog)
 	if _world_content != null:
-		_snapshot_service.set_hub_content(_world_content.nursery)
+		_snapshot_service.set_hub_content(_world_content.nursery, _world_content.introductions)
 		if store != null and store.snapshot_service != null:
-			store.snapshot_service.set_hub_content(_world_content.nursery)
+			store.snapshot_service.set_hub_content(_world_content.nursery, _world_content.introductions)
 
 
 func load_game() -> Dictionary:
@@ -229,6 +229,11 @@ func start_new_game(
 	var fresh_quests: QuestState = QUEST_STATE_SCRIPT.new()
 	var fresh_nursery: NurseryState = NURSERY_STATE_SCRIPT.new()
 	var fresh_collections: CollectibleState = COLLECTIBLE_STATE_SCRIPT.new()
+	var fresh_hubs: HubState = HUB_STATE_SCRIPT.new()
+	if has_world_content():
+		var introduction_problem: String = _queue_introduction_trigger(fresh_hubs, "first_launch_hub")
+		if not introduction_problem.is_empty():
+			return _action_result("invalid", introduction_problem)
 	if has_world_content() and fresh_world.active_dimension_id == WorldState.DEFAULT_HUB_ID:
 		if not fresh_story.load_data({
 			"active_scene_id": "nursery_opening_01",
@@ -257,7 +262,7 @@ func start_new_game(
 		snapshot_result = _snapshot_service.create_world_with_hubs(
 			initial_generation, fresh_world.to_data(), fresh_progress.call("to_data"),
 			fresh_economy.to_data(), _narratives_data(fresh_story, fresh_quests),
-			fresh_nursery.to_data(), fresh_collections.to_data(), _catalog, _hubs.to_data()
+			fresh_nursery.to_data(), fresh_collections.to_data(), _catalog, fresh_hubs.to_data()
 		)
 	else:
 		snapshot_result = _snapshot_service.create_world(
@@ -278,6 +283,7 @@ func start_new_game(
 	_quests = fresh_quests
 	_nursery = fresh_nursery
 	_collections = fresh_collections
+	_hubs = fresh_hubs
 	_pending.append({
 		"snapshot": snapshot_result["snapshot"],
 		"initial": true,
@@ -335,9 +341,13 @@ func fulfill_order(order_id: String, confirmed: bool = false) -> Dictionary:
 func configure_world_content(content: ContentRegistry) -> void:
 	_world_content = content
 	if content != null:
-		_snapshot_service.set_hub_content(content.nursery)
+		_snapshot_service.set_hub_content(content.nursery, content.introductions)
 		if _save_store != null and _save_store.snapshot_service != null:
-			_save_store.snapshot_service.set_hub_content(content.nursery)
+			_save_store.snapshot_service.set_hub_content(content.nursery, content.introductions)
+	else:
+		_snapshot_service.set_hub_content(null)
+		if _save_store != null and _save_store.snapshot_service != null:
+			_save_store.snapshot_service.set_hub_content(null)
 
 
 func has_world_content() -> bool:
@@ -426,7 +436,7 @@ func dimension_unlock_status(dimension_id: String) -> Dictionary:
 		return status
 	status["unlocked"] = _world.is_unlocked(dimension_id)
 	if not status["unlocked"]:
-		var prerequisites: Array = _world_content.dimensions.get_definition(dimension_id)["unlock"]["prerequisites"]
+		var prerequisites: Array = WorldProgress.dimension_prerequisites(_world_content, dimension_id, _progress_state())
 		status["missing"] = WorldProgress.missing_prerequisites(_world_content, prerequisites, _progress_state())
 	return status
 
@@ -624,46 +634,38 @@ func hub_view(hub_id: String) -> Dictionary:
 	var placeholder: bool = hub.is_empty()
 	if placeholder:
 		hub = _world_content.hubs.placeholder_hub(hub_id)
+	var progress_state: Dictionary = _progress_state()
+	var current: Dictionary = _world_content.goals.current_goal(hub_id, progress_state)
 	var areas: Array[Dictionary] = []
 	for area: Dictionary in hub.get("areas", []):
-		var next_upgrade_id: String = ""
-		var feature_id: String = str(area.get("feature_id", ""))
-		if not feature_id.is_empty():
-			for upgrade: Dictionary in _world_content.nursery.get_all_definitions():
-				if str(upgrade.get("feature_id", "")) == feature_id \
-						and not _nursery.installed_upgrade_ids.has(str(upgrade["id"])):
-					next_upgrade_id = str(upgrade["id"])
+		var upgrade_state: Dictionary = _area_upgrade_state(hub_id, area)
+		var upgrade: Dictionary = upgrade_state["next"]
+		var next_upgrade_id: String = str(upgrade.get("id", ""))
+		var state: String = str(upgrade_state["state"])
+		var can_afford: bool = not next_upgrade_id.is_empty()
+		if can_afford:
+			for currency_id: String in EconomyState.KNOWN_CURRENCIES:
+				if _economy.get_balance(currency_id) < int(upgrade["mark_requirements"].get(currency_id, 0)):
+					can_afford = false
 					break
-		var state: String = "neglected"
-		if not next_upgrade_id.is_empty():
-			var feature_level: int = 0
-			for upgrade: Dictionary in _world_content.nursery.get_all_definitions():
-				if str(upgrade.get("feature_id", "")) == feature_id \
-						and _nursery.installed_upgrade_ids.has(str(upgrade["id"])):
-					feature_level = maxi(feature_level, int(upgrade.get("feature_level", 0)))
-			if feature_level > 0:
-				state = "restored"
-		else:
-			var highest_level: int = 0
-			for upgrade: Dictionary in _world_content.nursery.get_all_definitions():
-				if str(upgrade.get("feature_id", "")) == feature_id \
-						and _nursery.installed_upgrade_ids.has(str(upgrade["id"])):
-					highest_level = maxi(highest_level, int(upgrade.get("feature_level", 0)))
-			if highest_level > 0:
-				state = "upgraded"
 		areas.append({
 			"id": area["id"], "display_name": area["display_name"], "state": state,
 			"piece_asset_id": str((area["pieces"] as Dictionary).get(state, "")),
 			"anchor_rect": area["anchor_rect"], "next_upgrade_id": next_upgrade_id,
-			"can_afford": false, "highlighted": false
+			"can_afford": can_afford,
+			"highlighted": current.get("highlight_area_id") == area["id"]
 		})
-	var state: Dictionary = _progress_state()
-	var current: Dictionary = _world_content.goals.current_goal(hub_id, state)
-	var active_orders: Dictionary = waiting_orders(hub_id)
+	var board_ready: bool = false
+	if _world.has_dimension(hub_id):
+		var orders: OrderState = _world.orders_for(hub_id)
+		var board: BoardState = _world.board_for(hub_id)
+		if orders != null and board != null and not orders.active_order_id.is_empty():
+			var order: Dictionary = _order_catalog.get_definition(orders.active_order_id)
+			board_ready = not order.is_empty() and orders.missing_items(order, board).is_empty()
 	return {
 		"hub_id": hub_id, "display_name": hub["display_name"], "placeholder": placeholder,
 		"areas": areas, "residents": hub.get("residents", []).duplicate(true),
-		"board_ready": not bool(active_orders["waiting"]), "current_goal_id": str(current.get("id", ""))
+		"board_ready": board_ready, "current_goal_id": str(current.get("id", ""))
 	}
 
 
@@ -674,21 +676,46 @@ func area_sheet(hub_id: String, area_id: String) -> Dictionary:
 	for area: Dictionary in hub.get("areas", []):
 		if str(area["id"]) != area_id:
 			continue
-		var feature_id: String = str(area.get("feature_id", ""))
-		for upgrade: Dictionary in _world_content.nursery.get_all_definitions():
-			if str(upgrade.get("feature_id", "")) == feature_id \
-					and not _nursery.installed_upgrade_ids.has(str(upgrade["id"])):
-				var state: Dictionary = _progress_state()
-				var check: Dictionary = _world_actions().check_install(str(upgrade["id"]), state)
-				return {
-					"title": str(area["display_name"]), "state": "neglected",
-					"next_upgrade_id": str(upgrade["id"]), "effect_text": str(upgrade.get("effect_text", "")),
-					"cost": upgrade["mark_requirements"].duplicate(true),
-					"missing_marks": check.get("missing_marks", {}).duplicate(true),
-					"missing_prerequisites": check.get("missing_prerequisites", []).duplicate(true),
-					"installable": bool(check["ok"])
-				}
+		var upgrade_state: Dictionary = _area_upgrade_state(hub_id, area)
+		var upgrade: Dictionary = upgrade_state["next"]
+		var installed: Dictionary = upgrade_state["installed"]
+		var check: Dictionary = {}
+		if not upgrade.is_empty():
+			check = _world_actions().check_install(str(upgrade["id"]), _progress_state())
+		var effect_text: String = "No upgrade is available for this area yet."
+		if not upgrade.is_empty():
+			effect_text = str(upgrade.get("effect_text", ""))
+		elif not installed.is_empty():
+			effect_text = str(installed.get("effect_text", ""))
+		return {
+			"title": str(area["display_name"]), "state": str(upgrade_state["state"]),
+			"next_upgrade_id": str(upgrade.get("id", "")), "effect_text": effect_text,
+			"cost": upgrade.get("mark_requirements", {}).duplicate(true),
+			"missing_marks": check.get("missing_marks", {}).duplicate(true),
+			"missing_prerequisites": check.get("missing_prerequisites", []).duplicate(true),
+			"installable": bool(check.get("ok", false))
+		}
 	return {}
+
+
+func _area_upgrade_state(hub_id: String, area: Dictionary) -> Dictionary:
+	var installed: Dictionary = {}
+	var next: Dictionary = {}
+	var feature_id: Variant = area.get("feature_id")
+	if typeof(feature_id) == TYPE_STRING and not str(feature_id).is_empty():
+		for upgrade: Dictionary in _world_content.nursery.get_all_definitions():
+			if upgrade.get("hub_id") != hub_id or upgrade.get("feature_id") != feature_id:
+				continue
+			var level: int = int(upgrade["feature_level"])
+			if _nursery.installed_upgrade_ids.has(str(upgrade["id"])):
+				if installed.is_empty() or level > int(installed["feature_level"]):
+					installed = upgrade
+			elif next.is_empty() or level < int(next["feature_level"]):
+				next = upgrade
+	return {
+		"state": str(installed.get("piece_state_id", "neglected")),
+		"next": next, "installed": installed
+	}
 
 
 func current_goal(hub_id: String) -> Dictionary:
@@ -725,9 +752,8 @@ func tips() -> Array[String]:
 func pending_introduction() -> Dictionary:
 	if _world_content == null:
 		return {}
-	for introduction: Dictionary in _world_content.introductions.get_all_definitions():
-		if not _hubs.seen_introduction_ids.has(str(introduction["id"])):
-			return introduction
+	for introduction_id: String in _hubs.pending_introduction_ids:
+		return _world_content.introductions.get_definition(introduction_id)
 	return {}
 
 
@@ -741,13 +767,16 @@ func waiting_orders(hub_id: String) -> Dictionary:
 	if _world_content == null or not _world.has_dimension(hub_id):
 		return {"waiting": false, "requires_upgrade_id": ""}
 	var orders: OrderState = _world.orders_for(hub_id)
-	if orders == null:
+	if orders == null or not orders.active_order_id.is_empty():
 		return {"waiting": false, "requires_upgrade_id": ""}
 	var waiting_id: String = _world_content.orders.waiting_order_id(orders.completed_order_ids)
 	if waiting_id.is_empty():
 		return {"waiting": false, "requires_upgrade_id": ""}
 	var definition: Dictionary = _world_content.orders.get_definition(waiting_id)
-	return {"waiting": true, "requires_upgrade_id": str(definition.get("requires_upgrade_id", ""))}
+	var required_upgrade: String = str(definition.get("requires_upgrade_id", ""))
+	if _nursery.installed_upgrade_ids.has(required_upgrade):
+		return {"waiting": false, "requires_upgrade_id": ""}
+	return {"waiting": true, "requires_upgrade_id": required_upgrade}
 
 
 func mark_introduction_seen(introduction_id: String) -> Dictionary:
@@ -866,23 +895,21 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 			action_result = rules.discard(arguments["position"])
 		"fulfill":
 			action_result = staged_orders.fulfill(
-				str(arguments["order_id"]), _order_catalog, staged_board, staged_economy
+				str(arguments["order_id"]), _order_catalog, staged_board, staged_economy,
+				staged_nursery.installed_upgrade_ids
 			)
 		"send_to_tray":
 			action_result = WORLD_ACTIONS_SCRIPT.send_to_tray(staged_world, _catalog, arguments["source"])
 		"switch_dimension":
 			action_result = _world_actions().switch_dimension(staged_world, str(arguments["dimension_id"]))
+			if action_result.get("status") == "locked":
+				var missing: Array = dimension_unlock_status(str(arguments["dimension_id"]))["missing"]
+				if not missing.is_empty():
+					action_result["message"] = "; ".join(missing)
 		"install_upgrade":
 			action_result = _world_actions().install_upgrade(
 				str(arguments["upgrade_id"]), _stage_progress_state(stage), staged_nursery, staged_economy
 			)
-			if str(action_result.get("status", "")) == "installed":
-				var definition: Dictionary = _world_content.nursery.get_definition(str(arguments["upgrade_id"])) if _world_content != null else {}
-				for effect: Dictionary in definition.get("effects", []):
-					if str(effect.get("type", "")) == "unlock_gateway":
-						if not staged_world.unlock_dimension(str(effect.get("target_id", ""))):
-							action_result = _action_result("invalid", staged_world.error_message)
-							break
 			if str(action_result.get("status", "")) == "installed" and not staged_world.set_tray_capacity(
 				_tray_capacity_for(staged_nursery)
 			):
@@ -894,6 +921,8 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 		"mark_introduction_seen":
 			if _world_content == null or not _world_content.introductions.has_introduction(str(arguments["introduction_id"])):
 				action_result = _action_result("rejected", "That introduction does not exist.")
+			elif not staged_hubs.pending_introduction_ids.has(str(arguments["introduction_id"])):
+				action_result = _action_result("rejected", "That introduction is not pending.")
 			elif staged_hubs.mark_seen(str(arguments["introduction_id"])):
 				action_result = _action_result("seen", "Introduction marked seen.")
 			else:
@@ -921,6 +950,11 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 	if not bool(progression_result.get("ok", false)):
 		_reserved_slots -= 1
 		return _action_result("invalid", str(progression_result.get("error", "Progression failed.")))
+	if _world_content != null:
+		var introduction_problem: String = _queue_action_introductions(action, action_result, stage)
+		if not introduction_problem.is_empty():
+			_reserved_slots -= 1
+			return _action_result("invalid", introduction_problem)
 	action_result["milestones_completed"] = progression_result["completed"]
 	action_result["badge_awarded"] = progression_result["badge_awarded"]
 	var snapshot_result: Dictionary
@@ -965,6 +999,52 @@ func _perform_action(action: String, arguments: Dictionary) -> Dictionary:
 		"pending": true,
 		"generation": int(snapshot_result["snapshot"]["generation"])
 	}
+
+
+func _queue_introduction_trigger(hubs: HubState, trigger: String) -> String:
+	for definition: Dictionary in _world_content.introductions.by_trigger(trigger):
+		if not hubs.queue_introduction(str(definition["id"])):
+			return hubs.error_message
+	return ""
+
+
+func _queue_action_introductions(action: String, result: Dictionary, stage: Dictionary) -> String:
+	var triggers: Array[String] = []
+	var status: String = str(result.get("status", ""))
+	if _order_is_ready(_world):
+		triggers.append("first_order_ready")
+	if action == "switch_dimension" and status == "switched":
+		triggers.append("first_launch_hub")
+	if action == "activate" and status == "generated":
+		triggers.append("first_generator_tap")
+	if status == "sent_to_tray":
+		triggers.append("first_crate_use")
+		triggers.append("first_tray_item")
+	if status == "installed":
+		triggers.append("first_upgrade_installed")
+	var earned_marks: bool = int(result.get("reward_amount", 0)) > 0
+	for reward: Dictionary in result.get("world_progress", {}).get("rewards", []):
+		if int(reward.get("amount", 0)) > 0:
+			earned_marks = true
+	if earned_marks:
+		triggers.append("first_marks_earned")
+	var world: WorldState = stage["world"]
+	if _order_is_ready(world) and not triggers.has("first_order_ready"):
+		triggers.append("first_order_ready")
+	var hubs: HubState = stage["hubs"]
+	for trigger: String in triggers:
+		var problem: String = _queue_introduction_trigger(hubs, trigger)
+		if not problem.is_empty():
+			return problem
+	return ""
+
+
+func _order_is_ready(world: WorldState) -> bool:
+	var orders: OrderState = world.active_orders()
+	if orders != null and not orders.active_order_id.is_empty():
+		var definition: Dictionary = _order_catalog.get_definition(orders.active_order_id)
+		return not definition.is_empty() and orders.missing_items(definition, world.active_board()).is_empty()
+	return false
 
 
 func _apply_snapshot(snapshot: Variant) -> bool:

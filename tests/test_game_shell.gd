@@ -9,7 +9,7 @@ func run() -> Dictionary:
 	var failures: Array[String] = []
 	var tests_run: int = 0
 	tests_run += 1
-	_test_shell_starts_on_the_board_with_world_content(failures)
+	_test_shell_starts_on_the_hub_with_world_content(failures)
 	tests_run += 1
 	_test_screens_switch_through_the_buttons(failures)
 	tests_run += 1
@@ -25,23 +25,26 @@ func run() -> Dictionary:
 	tests_run += 1
 	_test_active_scene_resumes_after_reopening(failures)
 	tests_run += 1
+	_test_reopening_shows_hub(failures)
+	tests_run += 1
 	_test_missing_content_leaves_a_working_board(failures)
 	FIXTURES.cleanup_created_storages()
 	return {"tests_run": tests_run, "failures": failures}
 
 
-func _test_shell_starts_on_the_board_with_world_content(failures: Array[String]) -> void:
+func _test_shell_starts_on_the_hub_with_world_content(failures: Array[String]) -> void:
 	var shell: GameShell = SHELL_FX.ready_shell("shell_start", failures)
 	if not shell.session.has_world_content() or shell.content == null:
 		failures.append("shell: the session must have the world content.")
-	if shell.current_screen != GameShell.Screen.BOARD or not shell.board_view.visible:
-		failures.append("shell: it must start on the board.")
-	if shell.nursery_view.visible or shell.dimension_view.visible or shell.dialogue_view.is_open():
-		failures.append("shell: only the board may be visible at the start.")
+	shell._process(0.0)
+	if shell.current_screen != GameShell.Screen.NURSERY or not shell.nursery_view.visible or shell.board_view.visible:
+		failures.append("shell: it must start in the hub.")
+	if shell.dimension_view.visible or not shell.dialogue_view.is_open():
+		failures.append("shell: the opening dialogue must appear above the hub.")
 	if shell.board_view.dimension_chip.text != "The Nursery" or shell.board_view.nursery_button == null or shell.board_view.gateway_button == null:
 		failures.append("shell: the board header must show the Nursery name with Hub and Gateway buttons.")
-	if not shell.board_view.input_enabled:
-		failures.append("shell: the board must take input on its own screen.")
+	if shell.board_view.input_enabled:
+		failures.append("shell: the hidden board must not accept input.")
 	shell.free()
 
 
@@ -117,8 +120,14 @@ func _test_unlocked_dimension_switch_preserves_both_boards(failures: Array[Strin
 		failures.append("gateway: an unlocked dimension must offer an enabled Travel button.")
 	button.pressed.emit()
 	SHELL_FX.settle(shell)
-	if shell.session.active_dimension_id() != "cloudmere_isles" or shell.current_screen != GameShell.Screen.BOARD:
-		failures.append("gateway: Travel must switch the session and return to the board.")
+	if shell.session.active_dimension_id() != "cloudmere_isles" \
+			or shell.current_screen != GameShell.Screen.NURSERY \
+			or shell.nursery_view.hub_id != "cloudmere_isles":
+		failures.append("gateway: Travel must open the selected dimension's hub.")
+	if not shell.nursery_view.placeholder_label.visible \
+			or shell.nursery_view.placeholder_label.text != "This dimension's hub is still in progress." \
+			or not shell.nursery_view.gateway_button.visible:
+		failures.append("gateway: a placeholder hub must explain its status and offer travel.")
 	if shell.board_view.dimension_chip.text != "Cloudmere Isles":
 		failures.append("shell: the board header must show the new dimension (%s)." % shell.board_view.dimension_chip.text)
 	if shell.board_view.board.to_data() != shell.session.board_data():
@@ -126,15 +135,56 @@ func _test_unlocked_dimension_switch_preserves_both_boards(failures: Array[Strin
 	if shell.session.board_data() == nursery:
 		failures.append("shell: the new dimension must have its own board.")
 	var cloudmere: Dictionary = shell.session.board_data()
-	shell.show_screen(GameShell.Screen.DIMENSIONS)
+	shell.nursery_view.board_icon.pressed.emit()
+	if shell.current_screen != GameShell.Screen.BOARD:
+		failures.append("gateway: the placeholder's board icon must open its board.")
+	shell.board_view.nursery_button.pressed.emit()
+	shell.nursery_view.gateway_button.pressed.emit()
+	if shell.current_screen != GameShell.Screen.DIMENSIONS:
+		failures.append("gateway: the placeholder's travel control must open the gateway.")
 	shell.dimension_view.travel_buttons["nursery"].pressed.emit()
 	SHELL_FX.settle(shell)
+	if shell.current_screen != GameShell.Screen.NURSERY or shell.nursery_view.hub_id != "nursery" \
+			or shell.nursery_view.placeholder_label.visible or shell.nursery_view.gateway_button.visible:
+		failures.append("gateway: returning must show the Nursery without placeholder controls.")
 	if shell.session.board_data() != nursery or shell.board_view.board.to_data() != nursery:
 		failures.append("shell: coming back must show the board exactly as it was left.")
 	var slices: Dictionary = shell.session.world_data()["dimensions"]
 	if slices["cloudmere_isles"]["board"] != cloudmere:
 		failures.append("shell: the other dimension's board must be unchanged by the round trip.")
 	shell.free()
+
+
+func _test_reopening_shows_hub(failures: Array[String]) -> void:
+	var shell: GameShell = SHELL_FX.ready_shell("shell_reopen_hub", failures)
+	shell._process(0.0)
+	SHELL_FX.play_dialogue(shell)
+	var storage: Object = shell.save_storage
+	shell.free()
+	var reopened: GameShell = SHELL_FX.SHELL_SCENE.instantiate() as GameShell
+	reopened.save_storage = storage
+	(Engine.get_main_loop() as SceneTree).root.add_child(reopened)
+	if reopened.session.state == "recovery_choice":
+		reopened._process(0.0)
+		if not reopened.board_view.visible or reopened.nursery_view.visible \
+				or reopened.board_view.recovery_dialogs.current_dialog == null \
+				or not reopened.board_view.recovery_dialogs.current_dialog.visible:
+			failures.append("reopen hub: the recovery choice must remain visible before selecting a save.")
+		var best_id: String = ""
+		var best_generation: int = -1
+		for candidate: Dictionary in reopened.session.candidates:
+			if int(candidate["snapshot"]["generation"]) > best_generation:
+				best_generation = int(candidate["snapshot"]["generation"])
+				best_id = str(candidate["id"])
+		reopened.board_view.call("_on_recovery_action", "candidate", best_id)
+	if not SHELL_FX.settle(reopened):
+		failures.append("reopen hub: the saved game did not become ready.")
+	else:
+		reopened._process(0.0)
+		if reopened.current_screen != GameShell.Screen.NURSERY or not reopened.nursery_view.visible \
+				or reopened.board_view.visible or reopened.nursery_view.hub_id != "nursery":
+			failures.append("reopen hub: the saved Nursery must open on its hub.")
+	reopened.free()
 
 
 func _test_first_run_plays_the_opening_chain_from_data(failures: Array[String]) -> void:

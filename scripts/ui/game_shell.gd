@@ -29,6 +29,7 @@ var dialogue_view: DialogueView
 var current_screen: Screen = Screen.BOARD
 var session: GameSession
 var _declined_scene_ids: Array[String] = []
+var _initial_hub_shown: bool = false
 
 
 func _ready() -> void:
@@ -74,6 +75,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if dialogue_view == null or session == null:
 		return
+	if session.state == "ready" and not _initial_hub_shown:
+		_initial_hub_shown = true
+		show_screen(Screen.NURSERY)
 	_sync_input()
 	if session.state != "ready" or dialogue_view.is_open():
 		return
@@ -101,6 +105,7 @@ func show_screen(screen: Screen) -> void:
 	nursery_view.visible = screen == Screen.NURSERY
 	dimension_view.visible = screen == Screen.DIMENSIONS
 	if screen == Screen.NURSERY:
+		nursery_view.hub_id = session.active_dimension_id()
 		nursery_view.set_upgrades_open(false)
 		nursery_view.refresh()
 	elif screen == Screen.DIMENSIONS:
@@ -154,7 +159,7 @@ func _update_story_marks() -> void:
 
 func _on_dimension_chosen(_dimension_id: String) -> void:
 	board_view.refresh_world()
-	show_screen(Screen.BOARD)
+	show_screen(Screen.NURSERY)
 
 
 func _on_dialogue_closed() -> void:

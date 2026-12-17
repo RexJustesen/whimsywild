@@ -15,6 +15,8 @@ func load_from_file(path: String = DEFAULT_DATA_PATH) -> bool:
 func load_definitions(raw: Variant) -> bool:
 	_clear()
 	if typeof(raw) != TYPE_ARRAY: return _reject("Introduction definitions must be an array.")
+	if (raw as Array).size() > HubState.MAX_INTRODUCTIONS:
+		return _reject("At most %d introductions may be defined." % HubState.MAX_INTRODUCTIONS)
 	for index: int in range((raw as Array).size()):
 		var entry: Variant = (raw as Array)[index]
 		if typeof(entry) != TYPE_DICTIONARY: return _reject("Introduction %d must be an object." % index)

@@ -36,7 +36,7 @@ $dir = Join-Path $env:TEMP "ww_reopen"; New-Item -ItemType Directory -Path $dir 
 Remove-Item -Recurse -Force $dir
 ```
 
-Expected: `VERIFY OK` in 10 of 10 trials after the tool is updated for the hub flow (play the opening, install the first upgrade by tapping its area, play the Nursery board, return to the hub, reopen).
+The updated tool passed 10 of 10 isolated headless trials through the current opening, first order, area-sheet installation, board play and reopening. It emits button signals rather than real pointer events, and every reopen required choosing the newest recovery candidate. Most play processes reported an exit-time audio-object leak warning. The planned two-scene opening and real-input validation remain open.
 
 ## Manual first-time check (director)
 
@@ -58,5 +58,9 @@ Not claimed. Open gate until a device or emulator run records memory and frame t
 
 ## Measured
 
-- Real-window response timing at 360 x 640 (GL compatibility): generate 20/20, move 20/20, merge 20/20, reject 20/20 within 100 ms; worst samples were 16.76 ms generate, 10.75 ms move, 11.62 ms merge, and 10.81 ms reject.
+- Session contract tests cover install atomicity, hub-view persistence, gated orders, tray capacity, hub isolation and ordered introduction triggers. `data/introductions.json` currently has no entries; introduction cards and authored text remain later work.
+- Introduction save tests cover the combined 64-ID limit, known and pending IDs after reopening, explicit rejection and preservation of unknown IDs, and recovery candidates that differ only in introduction history. Format 5 persists pending triggers; Format 4 migration cannot reconstruct historical interactions that were never recorded.
+- Format 5 verification: 58 suites / 1025 tests passed, content validation passed with existing reachability notes, and three isolated headless close/reopen trials passed. Each trial used signal-driven input and required recovery selection; each play process reported an exit-time ObjectDB warning.
+- Real rendered hub screenshots are in `art/pending-approval/018-nursery-hub-style/actual-captures/`. They use staged test state and show before/after pairs for the five currently authored Nursery upgrades; they are not a complete playthrough or a complete first-release upgrade set.
+- An earlier real-window timing run reported 80/80 samples under 100 ms, but it has not been verified that all measured actions succeeded on a board opened from the hub. T042 remains open.
 - Real-window text measurement is open: the shell-owned BoardView coordinate path needs correction because ink-height sampling currently reports out-of-bounds coordinates and failed samples.

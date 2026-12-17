@@ -106,20 +106,25 @@ One additive type: `completed_order` with `target_id` (an order id), true when t
 | `text` | text | 1-160 chars |
 
 Introductions never block play: a card with a single Got it button.
+The catalog contains at most 64 definitions, so every authored introduction can fit in the combined pending and seen history.
 
 ### Asset manifest
 
 `AssetManifest.CATEGORIES` gains `hub_backdrop` and `hub_piece`. A `hub_piece` entry requires `entity_id` = `<hub_id>_<area_id>` and its state is the file stem suffix (`_neglected`, `_restored`, `_upgraded`). Lifecycle rules are unchanged (`approved` or later is loadable; `integrated` needs width, height and alpha).
 
-## 2. Saved state (Save Format 4)
+## 2. Saved state (Save Format 5)
 
-Format 3 exact keys plus one section:
+Format 4 top-level keys, with an extended `hubs` section:
 
 ```
 format_version, generation, progress, economy, world, narratives, nursery, collections, hubs, integrity
 ```
 
-`hubs` is exactly `{"seen_introduction_ids": [id, ...]}` (0-64 unique ids, each a known introduction id when content is loaded, otherwise any valid id).
+`hubs` is exactly `{"seen_introduction_ids": [id, ...], "pending_introduction_ids": [id, ...]}`. Each ordered list has 0–64 unique ids; together they contain at most 64 distinct ids, with no overlap. Each id must be known when introduction content is loaded, otherwise any valid id. Pending IDs are queued in trigger order and move to the end of the seen list on acknowledgement.
+
+### Migration 4 → 5
+
+Verify the Format 4 snapshot and its digest, retain its entire state and seen-ID order, add an empty `pending_introduction_ids` list, and preserve the original stored digest for commit matching. Historical interactions that Format 4 did not record cannot be reconstructed; do not invent pending introductions. Formats 1–3 migrate through their existing transformations to Format 5.
 
 Changes inside existing sections, with no new keys:
 

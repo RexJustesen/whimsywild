@@ -57,6 +57,9 @@ func _test_opening_state(failures: Array[String]) -> void:
 		failures.append("opening: Cloudmere must report what is missing in plain text: %s" % str(status))
 	if session.dimension_unlock_status("verdant_hollow")["unlocked"]:
 		failures.append("opening: Verdant Hollow must remain locked until the gateway upgrade.")
+	if session.generate_seed().get("status") != "saving" or session.dimension_unlock_status("verdant_hollow")["unlocked"]:
+		failures.append("opening: playing on the Nursery board must not unlock Verdant before the gateway.")
+	FX.drain(session)
 	session.finish_writer()
 
 
@@ -213,12 +216,12 @@ func _test_cloudmere_gate_travel_and_round_trip(failures: Array[String]) -> void
 	if (
 		wake.get("status") != "saving" or session.balance("silver_marks") != 0
 		or session.nursery_data()["nursery_stage"] != 3
-		or not gate["unlocked"] or not gate["missing"].is_empty()
+		or gate["unlocked"] or gate["missing"] != ["Needs story scene: Verdant Finale"]
 	):
-		failures.append("cloudmere: Wake the Wayroot must unlock Cloudmere when its existing gateway effect applies: %s %s" % [str(wake), str(gate)])
+		failures.append("cloudmere: Wake the Wayroot must not bypass the finale prerequisite: %s %s" % [str(wake), str(gate)])
 	var queued: int = session.pending_count
-	if session.switch_dimension("cloudmere_isles").get("status") != "saving" or session.pending_count <= queued:
-		failures.append("cloudmere: travelling to an unlocked Cloudmere must be allowed.")
+	if session.switch_dimension("cloudmere_isles").get("status") != "locked" or session.pending_count != queued:
+		failures.append("cloudmere: travel must remain locked until the finale.")
 	var verdant_before_finale: Dictionary = session.switch_dimension("verdant_hollow")
 	if verdant_before_finale.get("status") != "saving":
 		failures.append("cloudmere: Verdant Hollow must be enterable before the finale.")

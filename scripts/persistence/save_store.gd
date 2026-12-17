@@ -658,7 +658,8 @@ func _state_key(snapshot: Dictionary) -> String:
 		"world": snapshot.get("world", {}),
 		"narratives": snapshot.get("narratives", {}),
 		"nursery": snapshot.get("nursery", {}),
-		"collections": snapshot.get("collections", {})
+		"collections": snapshot.get("collections", {}),
+		"hubs": snapshot.get("hubs", {})
 	}, "", true)
 
 

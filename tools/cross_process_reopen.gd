@@ -1,11 +1,12 @@
 extends SceneTree
-# Cross-process close/reopen check for the complete Moonflower loop.
+# Cross-process close/reopen check for the Nursery hub and Moonflower loop.
 #
 #   Godot --headless --path <project> --script res://tools/cross_process_reopen.gd -- play   <storage-dir>
 #   Godot --headless --path <project> --script res://tools/cross_process_reopen.gd -- verify <storage-dir>
 #
-# "play" generates, merges to a bloom, fulfills the order, waits for every save to be
-# confirmed, records the resulting state, and exits. "verify" runs in a NEW process, reopens
+# "play" finishes the opening, fulfills the first order, installs the courtyard through its
+# area sheet, plays the board, returns to the hub, records the state, and exits.
+# "verify" runs in a NEW process, reopens
 # the same storage (choosing the newest candidate if the conservative recovery prompt
 # appears), and requires the exact same board, generator, order, balance, and progress.
 # The storage directory must be an empty, disposable folder; it is never a real player save.
@@ -61,10 +62,15 @@ func _play(directory: String) -> int:
 	if not await _finish_dialogue():
 		printerr("FAIL: the opening scene did not finish.")
 		return 1
-	_shell.call("show_screen", 1)
+	var hub: HubView = _shell.get("nursery_view")
+	if int(_shell.get("current_screen")) != GameShell.Screen.NURSERY:
+		printerr("FAIL: opening did not leave the player in the Nursery hub.")
+		return 1
+	hub.board_icon.pressed.emit()
 	await process_frame
-	_shell.call("show_screen", 0)
-	await process_frame
+	if int(_shell.get("current_screen")) != GameShell.Screen.BOARD:
+		printerr("FAIL: the hub board icon did not open the board.")
+		return 1
 	for _index: int in range(4):
 		_board.call("activate_generator")
 	var seeds: Array[Vector2i] = _seed_cells()
@@ -84,6 +90,35 @@ func _play(directory: String) -> int:
 		return 1
 	if not await _wait_for_saves():
 		printerr("FAIL: saves were not confirmed after the story.")
+		return 1
+	_board.get("nursery_button").emit_signal("pressed")
+	if int(_shell.get("current_screen")) != GameShell.Screen.NURSERY:
+		printerr("FAIL: the board did not return to the hub.")
+		return 1
+	(hub.area_buttons["courtyard"] as Button).pressed.emit()
+	if not hub.area_sheet.visible or hub.area_sheet.confirm_button.disabled:
+		printerr("FAIL: the courtyard area sheet did not offer the earned upgrade.")
+		return 1
+	hub.area_sheet.confirm_button.pressed.emit()
+	if not await _wait_for_saves():
+		printerr("FAIL: the courtyard upgrade was not saved.")
+		return 1
+	var session: GameSession = _board.get("session")
+	if not (session.nursery_data()["installed_upgrade_ids"] as Array).has("clear_the_courtyard") \
+			or session.hub_view("nursery")["areas"][0]["state"] != "restored":
+		printerr("FAIL: installing the courtyard did not restore its hub area.")
+		return 1
+	hub.board_icon.pressed.emit()
+	if int(_shell.get("current_screen")) != GameShell.Screen.BOARD \
+			or _board.call("activate_generator").get("status") != "generated":
+		printerr("FAIL: the board could not be played after installing the upgrade.")
+		return 1
+	if not await _wait_for_saves():
+		printerr("FAIL: board play after the upgrade was not saved.")
+		return 1
+	_board.get("nursery_button").emit_signal("pressed")
+	if int(_shell.get("current_screen")) != GameShell.Screen.NURSERY:
+		printerr("FAIL: the board did not return to the hub after play.")
 		return 1
 	var snapshot: String = _state_text()
 	var file: FileAccess = FileAccess.open(directory.path_join("expected_state.txt"), FileAccess.WRITE)
@@ -122,6 +157,13 @@ func _verify(directory: String) -> int:
 	if not await _wait_for_state("ready"):
 		printerr("FAIL: the reopened game is not ready (state %s)." % str(session.get("state")))
 		return 1
+	_shell.call("_process", 0.0)
+	var hub: HubView = _shell.get("nursery_view")
+	if int(_shell.get("current_screen")) != GameShell.Screen.NURSERY \
+			or hub.hub_id != "nursery" \
+			or hub.session.hub_view("nursery")["areas"][0]["state"] != "restored":
+		printerr("FAIL: reopening did not show the restored Nursery hub.")
+		return 1
 	var actual: String = _state_text()
 	if actual != expected:
 		printerr("FAIL: reopened state differs.\n expected %s\n actual   %s" % [expected, actual])
@@ -130,14 +172,19 @@ func _verify(directory: String) -> int:
 	if not order_text.contains("All requests complete") and not order_text.contains("Sprout x2, Bloom x1"):
 		printerr("FAIL: the next request is not shown after reopening (%s)." % order_text)
 		return 1
-	if int(session.call("balance")) < 4:
-		printerr("FAIL: the order or balance is not restored (%s)." % order_text)
+	if int(session.call("balance")) != 0 \
+			or not (session.call("nursery_data")["installed_upgrade_ids"] as Array).has("clear_the_courtyard"):
+		printerr("FAIL: the spent balance or installed upgrade is not restored (%s)." % order_text)
 		return 1
-	if _board.call("activate_generator").get("status") != "generated":
+	hub.board_icon.pressed.emit()
+	if int(_shell.get("current_screen")) != GameShell.Screen.BOARD \
+			or _board.call("activate_generator").get("status") != "generated":
 		printerr("FAIL: the restored generator no longer works.")
 		return 1
-	await _wait_for_saves()
-	print("VERIFY OK: board, generator, order, balance, and progress restored exactly.")
+	if not await _wait_for_saves():
+		printerr("FAIL: the restored generator action was not saved.")
+		return 1
+	print("VERIFY OK: restored hub, board, generator, order, balance, and progress.")
 	return 0
 
 

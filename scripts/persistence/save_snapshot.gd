@@ -1,7 +1,8 @@
 extends RefCounted
 class_name SaveSnapshot
 
-const FORMAT_VERSION: int = 4
+const FORMAT_VERSION: int = 5
+const FORMAT_VERSION_4: int = 4
 const PREVIOUS_FORMAT_VERSION: int = 2
 const FORMAT_VERSION_3: int = 3
 const LEGACY_FORMAT_VERSION: int = 1
@@ -25,6 +26,7 @@ const HUB_EFFECTS_SCRIPT = preload("res://scripts/game/hub_effects.gd")
 var _generator_catalog: GeneratorCatalog = null
 var _order_catalog: OrderCatalog = null
 var _nursery_catalog: NurseryCatalog = null
+var _introduction_catalog: IntroductionCatalog = null
 var _content_item_catalog: ItemCatalog = null
 var _content_error: String = ""
 var _content_injected: bool = false
@@ -36,12 +38,17 @@ func set_content(generator_catalog: GeneratorCatalog, order_catalog: OrderCatalo
 	_order_catalog = order_catalog
 	_content_injected = generator_catalog != null and order_catalog != null
 	_nursery_catalog = null
+	_introduction_catalog = null
 	_content_item_catalog = null
 	_content_error = ""
 
 
-func set_hub_content(nursery_catalog: NurseryCatalog) -> void:
+func set_hub_content(
+	nursery_catalog: NurseryCatalog,
+	introduction_catalog: IntroductionCatalog = null
+) -> void:
 	_nursery_catalog = nursery_catalog
+	_introduction_catalog = introduction_catalog
 
 
 func create(
@@ -145,6 +152,8 @@ func validate(snapshot_data: Variant, catalog: ItemCatalog) -> Dictionary:
 		return _validate_previous(source, catalog)
 	if version == FORMAT_VERSION_3:
 		return _migrate_format3_to4(source, catalog)
+	if version == FORMAT_VERSION_4:
+		return _migrate_format4_to5(source, catalog)
 	if version != FORMAT_VERSION:
 		return _failure("Unsupported save snapshot format version.")
 	if not _has_exact_keys(
@@ -341,6 +350,46 @@ func _migrate_format3_to4(source: Dictionary, catalog: ItemCatalog) -> Dictionar
 	return _finish_format4_migration(
 		int(source["generation"]), validated, format3_digest, catalog
 	)
+
+
+func _migrate_format4_to5(source: Dictionary, catalog: ItemCatalog) -> Dictionary:
+	if not _has_exact_keys(source, [
+		"format_version", "generation", "progress", "economy", "world", "narratives",
+		"nursery", "collections", "hubs", "integrity"
+	]):
+		return _failure("Save snapshot has missing or unexpected fields.")
+	if not _is_integer_value(source["generation"]) or int(source["generation"]) < 0:
+		return _failure("Snapshot generation must be a nonnegative integer.")
+	if typeof(source["hubs"]) != TYPE_DICTIONARY \
+			or not _has_exact_keys(source["hubs"], ["seen_introduction_ids"]):
+		return _failure("Invalid saved hubs: format 4 has missing or unexpected fields.")
+	var integrity_check: Dictionary = _check_integrity(source["integrity"])
+	if not bool(integrity_check.get("ok", false)):
+		return integrity_check
+	var hubs: Dictionary = {
+		"seen_introduction_ids": source["hubs"]["seen_introduction_ids"],
+		"pending_introduction_ids": []
+	}
+	var validated: Dictionary = _validate_current_state(
+		source["world"], source["progress"], source["economy"], source["narratives"],
+		source["nursery"], source["collections"], hubs, catalog
+	)
+	if not bool(validated.get("ok", false)):
+		return validated
+	var payload4: Dictionary = _payload(int(source["generation"]), validated)
+	payload4["format_version"] = FORMAT_VERSION_4
+	payload4["hubs"] = {"seen_introduction_ids": validated["hubs"]["seen_introduction_ids"]}
+	var source_digest: String = _digest(payload4)
+	if source_digest.length() != 64:
+		return _failure("Could not calculate the format 4 snapshot integrity digest.")
+	if source_digest != str(source["integrity"]["digest"]):
+		return _failure("Snapshot integrity check failed.")
+	var payload: Dictionary = _payload(int(source["generation"]), validated)
+	var digest: String = _digest(payload)
+	if digest.length() != 64:
+		return _failure("Could not calculate the migrated snapshot digest.")
+	payload["integrity"] = {"algorithm": "sha256", "digest": digest}
+	return {"ok": true, "snapshot": payload, "source_digest": source_digest, "migrated": true, "error": ""}
 
 
 func _finish_format4_migration(
@@ -542,6 +591,12 @@ func _validate_current_state(
 	var hubs: Variant = HUB_STATE_SCRIPT.new()
 	if not bool(hubs.call("load_data", hubs_data)):
 		return _failure("Invalid saved hubs: %s" % str(hubs.get("error_message")))
+	if _introduction_catalog != null:
+		var ids: Array = hubs.get("seen_introduction_ids")
+		ids.append_array(hubs.get("pending_introduction_ids"))
+		for id: String in ids:
+			if not _introduction_catalog.has_introduction(id):
+				return _failure("Invalid saved hubs: unknown introduction ID '%s'." % id)
 	return {
 		"ok": true,
 		"progress": progress.call("to_data"),

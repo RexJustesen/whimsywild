@@ -73,6 +73,8 @@ func run() -> Dictionary:
 	_test_unknown_item_and_damaged_format_two_are_not_silently_reset(failures)
 	tests_run += 1
 	_test_committed_format_two_save_loads_and_upgrades_on_next_save(failures)
+	tests_run += 1
+	_test_committed_format_four_migrates_with_source_digest(failures)
 	FIXTURES_SCRIPT.cleanup_created_storages()
 	return {"tests_run": tests_run, "failures": failures}
 
@@ -99,6 +101,33 @@ class PreviousWriter extends SaveSnapshot:
 		var sealed: Dictionary = payload.duplicate(true)
 		sealed["integrity"] = {"algorithm": "sha256", "digest": _digest(payload)}
 		return sealed
+
+
+func _test_committed_format_four_migrates_with_source_digest(failures: Array[String]) -> void:
+	var context: Dictionary = _context("format_four_upgrade", failures)
+	if context.is_empty():
+		return
+	var writer: PreviousWriter = PreviousWriter.new()
+	var stored: Dictionary = _snapshot(context["snapshot_service"], context["catalog"], 6, 0)
+	stored["format_version"] = 4
+	stored["hubs"] = {"seen_introduction_ids": ["welcome"]}
+	stored = writer.reseal(stored)
+	var slot_write: Dictionary = context["storage"].call(
+		"write_bytes", "slot_a.json", writer.to_json(stored).to_utf8_buffer(), "write"
+	)
+	var commit: Dictionary = context["store"].call("_create_commit", 6, "slot_a.json", stored["integrity"]["digest"])
+	var commit_write: Dictionary = context["storage"].call(
+		"write_bytes", "commit_a.json", JSON.stringify(commit, "", true).to_utf8_buffer(), "commit"
+	)
+	if not bool(slot_write.get("ok", false)) or not bool(commit_write.get("ok", false)):
+		failures.append("format 4 upgrade: could not seed the committed save")
+		return
+	var inspected: Dictionary = context["store"].call("inspect")
+	if inspected.get("status") != "ready" or not inspected.get("errors", []).is_empty() \
+			or inspected["candidate"]["snapshot"]["hubs"] != {
+				"seen_introduction_ids": ["welcome"], "pending_introduction_ids": []
+			}:
+		failures.append("format 4 upgrade: original commit did not match the migrated snapshot: %s" % str(inspected))
 
 
 # T016: the commit record of a stored format 2 file refers to that file's own digest.
@@ -131,7 +160,7 @@ func _test_committed_format_two_save_loads_and_upgrades_on_next_save(failures: A
 		return
 	var candidate: Dictionary = inspected["candidate"]["snapshot"]
 	if (
-		candidate.get("format_version") != 4
+		candidate.get("format_version") != 5
 		or candidate["world"]["dimensions"]["verdant_hollow"]["board"] != board
 		or SaveSnapshot.active_slice(candidate)["board"]["width"] != 6
 		or inspected["candidate"]["summary"] != "6x7, 2 items, 0/3 goals, no badge"
@@ -176,7 +205,7 @@ func _test_committed_format_one_save_loads_and_upgrades_on_next_save(failures: A
 	var candidate: Dictionary = inspected["candidate"]["snapshot"]
 	var slice: Dictionary = SaveSnapshot.active_slice(candidate)
 	if (
-		candidate.get("format_version") != 4
+		candidate.get("format_version") != 5
 		or candidate.get("progress") != progress
 		or slice["generator"].get("active") != true
 		or slice["board"]["cells"].size() != 2

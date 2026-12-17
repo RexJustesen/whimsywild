@@ -254,7 +254,10 @@ func _build_card(dimension_id: String, is_current: bool) -> Control:
 func _marks_needed(definition: Dictionary) -> Dictionary:
 	var needed: Dictionary = {}
 	var installed: Array = session.nursery_data()["installed_upgrade_ids"]
-	for record: Dictionary in definition["unlock"]["prerequisites"]:
+	var prerequisites: Array = WorldProgress.dimension_prerequisites(
+		content, str(definition["id"]), {"unlocked_dimension_ids": session.unlocked_dimension_ids()}
+	)
+	for record: Dictionary in prerequisites:
 		match str(record["type"]):
 			Prerequisite.TYPE_INSTALLED_UPGRADE:
 				if installed.has(str(record["target_id"])):

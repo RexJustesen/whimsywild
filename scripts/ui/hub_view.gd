@@ -21,6 +21,7 @@ var board_ready: bool = false
 var stage: Control
 var feedback: MergeFeedback
 var board_icon: Button
+var ready_badge: Label
 var _backdrop: Control
 var _backdrop_asset_id: String = ""
 var _celebration: Dictionary = {}
@@ -31,6 +32,7 @@ var upgrades_page: Panel
 var offer_panel: Control
 var story_button: Button
 var back_button: Button
+var placeholder_label: Label
 
 
 func _init() -> void:
@@ -61,6 +63,13 @@ func _init() -> void:
 	gateway_button.pressed.connect(func() -> void: gateway_requested.emit())
 	gateway_button.visible = false
 	stage.add_child(gateway_button)
+	placeholder_label = UiKitScript.label("", UiKitScript.FONT_BODY, UiKitScript.PLUM, HORIZONTAL_ALIGNMENT_CENTER)
+	placeholder_label.name = "PlaceholderLabel"
+	placeholder_label.position = Vector2(40, 350)
+	placeholder_label.size = Vector2(640, 200)
+	placeholder_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	placeholder_label.visible = false
+	stage.add_child(placeholder_label)
 	back_button = UiKitScript.button("Back to board", UiKitScript.FONT_BUTTON, UiKitScript.GOLD)
 	back_button.name = "BackButton"
 	back_button.position = Vector2(28, 1134)
@@ -107,16 +116,28 @@ func refresh() -> void:
 	var areas: Array = view_data.get("areas", hub.get("areas", []))
 	for area: Dictionary in areas:
 		_add_area(area)
-	if area_buttons.is_empty() and hub.get("placeholder", false):
-		pass
+	var is_placeholder: bool = bool(hub.get("placeholder", false))
+	placeholder_label.visible = is_placeholder
+	placeholder_label.text = str(hub.get("goal_text", "")) if is_placeholder else ""
+	gateway_button.visible = is_placeholder
 	if board_icon == null:
 		board_icon = UiKitScript.button("", UiKitScript.FONT_BUTTON, UiKitScript.GOLD)
 		board_icon.name = "BoardIcon"
 		board_icon.tooltip_text = "Board"
+		board_icon.icon = ItemArtScript.item_texture("outbound_crate")
+		board_icon.expand_icon = true
+		if board_icon.icon == null:
+			board_icon.text = "Board"
+		ready_badge = UiKitScript.label("!", UiKitScript.FONT_BUTTON, UiKitScript.PLUM, HORIZONTAL_ALIGNMENT_CENTER)
+		ready_badge.name = "ReadyBadge"
+		ready_badge.position = Vector2(60, 0)
+		ready_badge.size = Vector2(36, 40)
+		board_icon.add_child(ready_badge)
 		stage.add_child(board_icon)
 		board_icon.pressed.connect(func() -> void: board_requested.emit())
 	UiKitScript.place(board_icon, board_icon_rect)
 	board_ready = bool(view_data.get("board_ready", false))
+	ready_badge.visible = board_ready
 	if story_button != null:
 		story_button.visible = not offered_scene_id.is_empty()
 
@@ -155,16 +176,14 @@ func show_story_offer(_scene_id: String, _text: String) -> void:
 
 func _on_area_requested(requested_hub_id: String, area_id: String) -> void:
 	area_sheet.configure(requested_hub_id, area_id, session, content)
+	stage.move_child(area_sheet, stage.get_child_count() - 1)
 	area_sheet.visible = true
 
 
-func _on_install_confirmed(upgrade_id: String) -> void:
-	if session == null or upgrade_id.is_empty():
-		return
-	var result: Dictionary = session.install_upgrade(upgrade_id)
-	if str(result.get("status", "")) == "saving":
-		area_sheet.visible = false
-		show_celebration(str(result.get("action", {}).get("upgrade_id", "")))
+func _on_install_confirmed(area_id: String) -> void:
+	area_sheet.visible = false
+	refresh()
+	show_celebration(area_id)
 
 
 func _clear_area_controls() -> void:
@@ -193,7 +212,9 @@ func _add_area(area: Dictionary) -> void:
 	var button: Button = UiKitScript.button(
 		label_text,
 		UiKitScript.FONT_SMALL,
-		UiKitScript.SAGE_LIGHT if state == "neglected" else UiKitScript.GOLD
+		UiKitScript.SAGE_LIGHT if state == "neglected" else (
+			UiKitScript.GOLD if state == "restored" else UiKitScript.TEAL
+		)
 	)
 	button.tooltip_text = "PLACEHOLDER — %s" % state.capitalize()
 	button.name = "Area_%s" % area_id
@@ -202,27 +223,32 @@ func _add_area(area: Dictionary) -> void:
 	button.pressed.connect(func() -> void: area_requested.emit(hub_id, area_id))
 	stage.add_child(button)
 	area_buttons[area_id] = button
-	var piece_asset_id: String = str(area.get("piece_asset_id", ""))
 	var piece_texture: Texture2D = ItemArtScript.hub_piece_texture(hub_id, area_id, state)
 	if piece_texture != null:
+		button.text = ""
 		var icon: TextureRect = UiKitScript.icon(piece_texture, minf(rect.size.x, rect.size.y))
-		icon.position = rect.position
+		icon.position = (rect.size - icon.size) * 0.5
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stage.add_child(icon)
-		stage.move_child(icon, stage.get_child_count() - 1)
+		button.add_child(icon)
+	else:
+		var state_label: Label = UiKitScript.label(
+			state.capitalize(), UiKitScript.FONT_SMALL, UiKitScript.PLUM, HORIZONTAL_ALIGNMENT_CENTER
+		)
+		state_label.name = "StateLabel"
+		state_label.position = Vector2(0, rect.size.y * 0.65)
+		state_label.size = Vector2(rect.size.x, rect.size.y * 0.25)
+		button.add_child(state_label)
 
 
 func _refresh_backdrop(asset_id: String) -> void:
-	if asset_id.is_empty():
-		return
 	if not visible:
 		return
-	if asset_id == _backdrop_asset_id:
+	if not asset_id.is_empty() and asset_id == _backdrop_asset_id:
 		return
 	if not _backdrop_asset_id.is_empty():
 		ItemArtScript.release_background(_backdrop_asset_id)
 	_backdrop_asset_id = asset_id
-	var texture: Texture2D = ItemArtScript.background_texture(asset_id)
+	var texture: Texture2D = ItemArtScript.background_texture(asset_id) if not asset_id.is_empty() else null
 	remove_child(_backdrop)
 	_backdrop.queue_free()
 	_backdrop = UiKitScript.backdrop(texture, 0.08)

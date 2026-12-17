@@ -21,7 +21,7 @@ The UI never mutates state. These are the new or changed `GameSession` calls the
 |---|---|
 | `install_upgrade(upgrade_id)` | existing; now also applies derived effects and releases waiting orders in the same transaction |
 | `enter_hub(hub_id)` | existing `switch_dimension` generalised to hub ids; first entry creates the slice; a locked hub returns `locked` with its requirement text |
-| `mark_introduction_seen(introduction_id)` | adds to `hubs.seen_introduction_ids` |
+| `mark_introduction_seen(introduction_id)` | moves a pending introduction to `hubs.seen_introduction_ids` in the same transaction |
 | `begin_scene(scene_id)` | existing; residents and goals call it |
 
 ## Guarantees the tests must prove
@@ -31,6 +31,7 @@ The UI never mutates state. These are the new or changed `GameSession` calls the
 3. A waiting order chain becomes active in the same transaction as the install that releases it, and never twice.
 4. Tray capacity never lets `slots` exceed the derived value after load.
 5. Entering a hub never changes another hub's board, generator, orders, goals or areas.
+6. Accepted triggering actions queue their unseen introductions in the same snapshot; rejected actions do not. Pending and seen order survive reopening, and acknowledgement removes the pending entry atomically.
 
 ## Screen contract (view-level, testable headlessly)
 

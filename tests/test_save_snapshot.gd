@@ -98,7 +98,46 @@ func run() -> Dictionary:
 	_test_damaged_format_two_is_not_migrated(failures)
 	tests_run += 1
 	_test_format_one_chains_through_to_format_three(failures)
+	tests_run += 1
+	_test_format_four_migrates_pending_introductions(failures)
 	return {"tests_run": tests_run, "failures": failures}
+
+
+func _test_format_four_migrates_pending_introductions(failures: Array[String]) -> void:
+	var context: Dictionary = _context(failures)
+	if context.is_empty():
+		return
+	var service: SaveSnapshot = context["snapshot_service"]
+	var catalog: ItemCatalog = context["catalog"]
+	var created: Dictionary = _create(service, catalog, 7, FIXTURES.empty_board())
+	if not bool(created.get("ok", false)):
+		failures.append("format 4 migration: could not create fixture")
+		return
+	var source: Dictionary = created["snapshot"].duplicate(true)
+	source["format_version"] = 4
+	source["hubs"] = {"seen_introduction_ids": ["welcome"]}
+	var writer: PreviousWriter = PreviousWriter.new()
+	source = writer.reseal(source)
+	var result: Dictionary = service.validate(source, catalog)
+	if not bool(result.get("ok", false)):
+		failures.append("format 4 migration rejected: " + str(result.get("error", "")))
+		return
+	var migrated: Dictionary = result["snapshot"]
+	if migrated.get("format_version") != 5 \
+			or migrated.get("hubs") != {"seen_introduction_ids": ["welcome"], "pending_introduction_ids": []} \
+			or migrated.get("world") != source["world"] \
+			or result.get("source_digest") != source["integrity"]["digest"] \
+			or not bool(result.get("migrated", false)):
+		failures.append("format 4 migration changed progress, omitted the pending queue, or lost the source digest")
+	var tampered: Dictionary = source.duplicate(true)
+	tampered["hubs"]["seen_introduction_ids"].append("another")
+	if bool(service.validate(tampered, catalog).get("ok", false)):
+		failures.append("format 4 migration accepted a tampered introduction history")
+	var unexpected: Dictionary = source.duplicate(true)
+	unexpected["hubs"]["pending_introduction_ids"] = []
+	unexpected = writer.reseal(unexpected)
+	if bool(service.validate(unexpected, catalog).get("ok", false)):
+		failures.append("format 4 migration accepted unsupported hub fields")
 
 
 func _test_round_trip_preserves_state(failures: Array[String]) -> void:
@@ -135,7 +174,7 @@ func _test_round_trip_preserves_state(failures: Array[String]) -> void:
 	var snapshot: Dictionary = validated["snapshot"]
 	var slice: Dictionary = SaveSnapshot.active_slice(snapshot)
 	if (
-		snapshot.get("format_version") != 4
+		snapshot.get("format_version") != 5
 		or snapshot.get("generation") != 7
 		or slice.get("board") != board
 		or snapshot.get("progress") != progress
@@ -387,7 +426,7 @@ func _test_format_one_migrates_without_inventing_history(failures: Array[String]
 	)
 	if (
 		not bool(result.get("migrated", false))
-		or migrated.get("format_version") != 4
+		or migrated.get("format_version") != 5
 		or migrated["world"]["active_dimension_id"] != "nursery"
 		or not migrated["world"]["dimensions"].has("nursery")
 		or migrated.get("generation") != 11
@@ -397,7 +436,7 @@ func _test_format_one_migrates_without_inventing_history(failures: Array[String]
 		or migrated.get("progress") != progress
 		or old_slice.get("generator") != FIXTURES.active_generator()
 		or old_slice.get("orders") != FIXTURES.initial_orders()
-		or migrated["hubs"] != {"seen_introduction_ids": []}
+		or migrated["hubs"] != {"seen_introduction_ids": [], "pending_introduction_ids": []}
 		or migrated.get("economy") != FIXTURES.initial_economy()
 	):
 		failures.append("migration: format 1 state was not preserved with only the documented defaults added: %s" % str(migrated))
@@ -580,11 +619,11 @@ func _test_format_three_migrates_to_four(failures: Array[String]) -> void:
 		return
 	var migrated: Dictionary = result["snapshot"]
 	if (
-		migrated.get("format_version") != 4
+		migrated.get("format_version") != 5
 		or migrated["world"]["active_dimension_id"] != "nursery"
 		or migrated["world"]["dimensions"]["verdant_hollow"] != source["world"]["dimensions"]["verdant_hollow"]
 		or not migrated["world"]["dimensions"].has("nursery")
-		or migrated["hubs"] != {"seen_introduction_ids": []}
+		or migrated["hubs"] != {"seen_introduction_ids": [], "pending_introduction_ids": []}
 		or result.get("source_digest") != source["integrity"]["digest"]
 		or not bool(result.get("migrated", false))
 	):
@@ -703,7 +742,7 @@ func _test_format_two_migrates_into_the_default_dimension(failures: Array[String
 	}
 	if (
 		not bool(result.get("migrated", false))
-		or 		migrated.get("format_version") != 4
+		or 		migrated.get("format_version") != 5
 		or migrated.get("generation") != 13
 		or migrated.has("board") or migrated.has("generator") or migrated.has("orders")
 		or slice.get("board") == board
@@ -784,7 +823,7 @@ func _test_format_one_chains_through_to_format_three(failures: Array[String]) ->
 		return
 	var snapshot: Dictionary = result["snapshot"]
 	if (
-		snapshot.get("format_version") != 4
+		snapshot.get("format_version") != 5
 		or snapshot["world"]["active_dimension_id"] != "nursery"
 		or snapshot["world"]["dimensions"]["verdant_hollow"]["board"]["width"] != 4
 		or snapshot["world"]["dimensions"]["verdant_hollow"]["generator"] != FIXTURES.active_generator()

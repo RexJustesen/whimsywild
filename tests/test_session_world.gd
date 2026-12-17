@@ -72,7 +72,7 @@ func _test_fresh_game_has_one_dimension(failures: Array[String]) -> void:
 		failures.append("fresh world: story, quests, nursery, and collections must start empty.")
 	var stored: Dictionary = context["store"].call("inspect")
 	var snapshot: Dictionary = stored["candidate"]["snapshot"] if stored.get("status") == "ready" else {}
-	if snapshot.get("format_version") != 4 or snapshot.get("world") != world:
+	if snapshot.get("format_version") != 5 or snapshot.get("world") != world:
 		failures.append("fresh world: the confirmed initial save must be format 4 and hold the same world.")
 	session.call("finish_writer")
 
