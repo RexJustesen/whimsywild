@@ -84,7 +84,7 @@ description: "Task list for Living Nurseries (feature 005)"
 
 ### Tests for US1
 
-- [ ] T021 [P] [US1] Write `tests/test_hub_view.gd`: every area of the Nursery hub renders at its anchor; neglected pieces show labelled placeholders when art is unapproved; an installed upgrade changes exactly its area; no unapproved texture is ever loaded (FR-005); the install celebration appears once (FR-006). Include a before/after visual-state matrix for every authored upgrade, asserting only the assigned area changes and that a reviewer can identify it in under 5 seconds (SC-001).
+- [X] T021 [P] [US1] Write `tests/test_hub_view.gd`: every area of the Nursery hub renders at its anchor; neglected pieces show labelled placeholders when art is unapproved; an installed upgrade changes exactly its area; no unapproved texture is ever loaded (FR-005); the install celebration appears once (FR-006). Include a before/after visual-state matrix for every authored upgrade, asserting only the assigned area changes and that a reviewer can identify it in under 5 seconds (SC-001).
 - [X] T022 [P] [US1] Write `tests/test_area_sheet.gd`: tapping an area shows cost, requirement text and effect text from `session.area_sheet`; confirming installs through the session; an unaffordable or locked upgrade shows exactly its missing Marks or prerequisite.
 
 ### Content and implementation for US1
@@ -92,20 +92,20 @@ description: "Task list for Living Nurseries (feature 005)"
 - [X] T023 [US1] Author the Nursery hub in `data/hubs.json`: six areas (courtyard, greenhouse, reception, gateway room, seed storage, research loft) with non-overlapping anchors on the 720 x 1280 stage, a `board_icon_rect` in the bottom-right quadrant, piece ids for `neglected`, `restored` and `upgraded` per research.md R6, and no residents yet. Satisfies data-model.md `Hub.areas` and `Area.pieces`.
 - [X] T024 [US1] Re-home the existing upgrades in `data/nursery_upgrades.json` to the Nursery areas with `hub_id`, `area_id`, `feature_id`, `feature_level`, `piece_state_id` and `effect_text` per research.md R6; add the first-release gateway upgrade `mend_the_gateway` (unlocks `verdant_hollow` through an `unlock_gateway` effect, requires `completed_order` of `nursery_first_request`); keep every existing id, Marks cost and the `advance_stage` effect; the two later upgrades (second gate, conservatory) stay legacy records. Satisfies data-model.md `Upgrade.feature_level` and `Upgrade.piece_state_id`.
 - [X] T025 [US1] Add `ItemArt.hub_piece_texture(hub_id, area_id, state_id)` and `ItemArt.hub_backdrop_texture(hub_id)` to `scripts/ui/item_art.gd`: manifest-first, approved-only, null when missing, with explicit release on hub exit (budget in research.md R12); extend `tests/test_item_art_manifest.gd`.
-- [ ] T026 [US1] Implement `scripts/ui/hub_view.gd` (`HubView`): backdrop, areas at anchors with state pieces or placeholders, tap targets of at least 96 px, `area_requested` signal, install celebration highlight; verify the complete layout at 360 x 640 so every area, the goals view, board icon, resident tap and confirmation sheet is reachable without overlap or covered scene detail (SC-010); replace `scripts/ui/nursery_view.gd` and delete the separate upgrade list page. Satisfies FR-001 to FR-006 and FR-002 (no upgrade list).
+- [X] T026 [US1] Implement `scripts/ui/hub_view.gd` (`HubView`): backdrop, areas at anchors with state pieces or placeholders, tap targets of at least 96 px, `area_requested` signal, install celebration highlight; verify the complete layout at 360 x 640 so every area, the goals view, board icon, resident tap and confirmation sheet is reachable without overlap or covered scene detail (SC-010); replace `scripts/ui/nursery_view.gd` and delete the separate upgrade list page. Satisfies FR-001 to FR-006 and FR-002 (no upgrade list).
 - [X] T027 [US1] Implement `scripts/ui/area_sheet.gd` (`AreaSheet`): cost, requirements, effect text, confirm and cancel; the only write it makes is `session.install_upgrade`.
-- [ ] T028 [US1] Wire `HubView` into `scripts/ui/game_shell.gd` as the HUB screen in place of the Nursery screen, keeping the existing BOARD, dimension-selection and dialogue screens working; update `tests/test_game_shell.gd` and replace `tests/test_nursery_view.gd`, `tests/test_input_parity.gd` and `tests/test_dialogue_view.gd` expectations that referenced the old screen.
-- [ ] T029 [US1] Make `tools/capture_screens.gd` capture the hub in four states (new game, first upgrade installed, three installed, all first-release installed) at 360 x 640 and 720 x 1280 for director review, and capture every upgrade's before/after pair for the SC-001 visual-state matrix; document the output folder in `docs/PRODUCTION_CHANGELOG.md`.
+- [X] T028 [US1] Wire `HubView` into `scripts/ui/game_shell.gd` as the HUB screen in place of the Nursery screen, keeping the existing BOARD, dimension-selection and dialogue screens working; update `tests/test_game_shell.gd` and replace `tests/test_nursery_view.gd`, `tests/test_input_parity.gd` and `tests/test_dialogue_view.gd` expectations that referenced the old screen.
+- [X] T029 [US1] Make `tools/capture_screens.gd` capture the hub in four states (new game, first upgrade installed, three installed, all first-release installed) at 360 x 640 and 720 x 1280 for director review, and capture every upgrade's before/after pair for the SC-001 visual-state matrix; document the output folder in `docs/PRODUCTION_CHANGELOG.md`.
 
 ### Art for US1 (parallel with T021 to T029; only anchors from T023 are needed)
 
-- [ ] T030 [P] [US1] Prepare the style batch `art/pending-approval/018-nursery-hub-style/`: the Nursery hub backdrop (one request, open ground with clear pads for six areas, no baked area content) and one test piece (courtyard neglected) generated with the approved Lanternshroom sheet as the only reference; contact sheet, `asset-manifest.json`, `ART_REVIEW.md` (state honestly that the agent cannot view images), anchor-fit preview composed by program.
-- [ ] T031 [US1] **APPROVAL G1** (director): hub visual style and the Nursery backdrop. Record approval or the requested changes in `art/pending-approval/018-nursery-hub-style/ART_REVIEW.md`. Depends on T030.
-- [ ] T032 [US1] Prepare `art/pending-approval/019-nursery-pieces-first/`: exactly four pieces (courtyard restored, courtyard upgraded, greenhouse neglected, greenhouse restored), one request each, transparent. Depends on T031.
-- [ ] T033 [US1] **APPROVAL G2** (director): the four first pieces. Depends on T032.
-- [ ] T034 [US1] Prepare `art/pending-approval/020-nursery-pieces-rest/`: every remaining Nursery piece in the T023 list, one request each, with contact sheet and manifest. Depends on T033.
-- [ ] T035 [US1] **APPROVAL G3** (director): the full Nursery set. Depends on T034.
-- [ ] T036 [US1] After each approval, promote only the approved assets to `assets/sprites/hubs/nursery/` and `assets/illustrations/hubs/nursery_backdrop.png`, register them as `integrated` in `data/assets.json` with provenance, update `docs/ASSET_REGISTER.md`, run `tools/validate_content.gd` (T019 checks) and the suite. Never overwrite approved art. Depends on T031, T033, T035.
+- [X] T030 [P] [US1] Prepare the style batch `art/pending-approval/018-nursery-hub-style/`: the Nursery hub backdrop (one request, open ground with clear pads for six areas, no baked area content) and one test piece (courtyard neglected) generated with the approved Lanternshroom sheet as the only reference; contact sheet, `asset-manifest.json`, `ART_REVIEW.md` (state honestly that the agent cannot view images), anchor-fit preview composed by program.
+- [X] T031 [US1] **APPROVAL G1** (director): hub visual style and the Nursery backdrop. Record approval or the requested changes in `art/pending-approval/018-nursery-hub-style/ART_REVIEW.md`. Depends on T030.
+- [X] T032 [US1] Prepare `art/pending-approval/019-nursery-pieces-first/`: exactly four pieces (courtyard restored, courtyard upgraded, greenhouse neglected, greenhouse restored), one request each, transparent. Depends on T031.
+- [X] T033 [US1] **APPROVAL G2** (director): the four first pieces. Depends on T032.
+- [X] T034 [US1] Prepare `art/pending-approval/020-nursery-pieces-rest/`: every remaining Nursery piece in the T023 list, one request each, with contact sheet and manifest. Depends on T033.
+- [X] T035 [US1] **APPROVAL G3** (director): the full Nursery set. Depends on T034.
+- [X] T036 [US1] After each approval, promote only the approved assets to `assets/sprites/hubs/nursery/` and `assets/illustrations/hubs/nursery_backdrop.png`, register them as `integrated` in `data/assets.json` with provenance, update `docs/ASSET_REGISTER.md`, run `tools/validate_content.gd` (T019 checks) and the suite. Never overwrite approved art. Depends on T031, T033, T035.
 
 **Checkpoint**: US1 is demonstrable with placeholders (T028) and with art after T036.
 
@@ -119,16 +119,16 @@ description: "Task list for Living Nurseries (feature 005)"
 
 ### Tests for US2
 
-- [ ] T037 [P] [US2] Write `tests/test_hub_navigation.gd`: the board icon is at `board_icon_rect`, at least 96 x 96, bottom-right quadrant; hub to board and back is one tap each way; the hub is the screen after launch and after reopening (FR-010); the board icon shows a ready badge when the active order's items are on the board (FR-009); a tap while a save is in flight or a scene is open is declined with a message and never duplicated.
-- [ ] T038 [P] [US2] Write `tests/test_new_game_flow.gd`: a new game starts in the `nursery` hub with only `nursery` unlocked, a starter board with generator and crate, and the active order `nursery_first_request`; completing it pays 4 bronze Marks exactly once.
+- [X] T037 [P] [US2] Write `tests/test_hub_navigation.gd`: the board icon is at `board_icon_rect`, at least 96 x 96, bottom-right quadrant; hub to board and back is one tap each way; the hub is the screen after launch and after reopening (FR-010); the board icon shows a ready badge when the active order's items are on the board (FR-009); a tap while a save is in flight or a scene is open is declined with a message and never duplicated.
+- [X] T038 [P] [US2] Write `tests/test_new_game_flow.gd`: a new game starts in the `nursery` hub with only `nursery` unlocked, a starter board with generator and crate, and the active order `nursery_first_request`; completing it pays 4 bronze Marks exactly once.
 
 ### Implementation for US2
 
 - [X] T039 [US2] Author the Nursery order chain in `data/orders.json` (`nursery_first_request` requested by `hortense_mossop`, delivery `dimension_board`, Moonflower bloom x1, 4 bronze Marks, then a second and third request with the same rewards pattern as the Verdant chain but distinct ids) with `dimension_id` `nursery`; keep every existing Verdant order unchanged. Marks amounts remain placeholders. Satisfies data-model.md `Order.requires_upgrade_id` (not used here).
 - [X] T040 [US2] Start a new game in the `nursery` hub: change the default hub in `scripts/game/world_state.gd` and `scripts/game/session.gd` (`DEFAULT_DIMENSION_ID` becomes the hub default), so new saves begin with only `nursery` unlocked; confirm migrated saves keep Verdant unlocked (T014).
-- [ ] T041 [US2] Add the board icon to `HubView` (bottom-right, sprite from the approved outbound-crate and generator art, ready badge) and a return-to-hub control in `scripts/ui/board_view.gd` replacing the Nursery button; route HUB, BOARD and TRAVEL screens in `scripts/ui/game_shell.gd`; update `tests/test_board_view.gd` and `tests/test_game_shell.gd`.
-- [ ] T042 [US2] Preserve board feel: confirm response-time and text-size tools still pass for the board opened from the hub (`tools/measure_response.gd`, `tools/measure_text.gd` in a real window) and record the results in `specs/005-living-nurseries/quickstart.md` under a "Measured" heading.
-- [ ] T043 [US2] Update `tools/cross_process_reopen.gd` for the hub flow (play the opening, install the first upgrade by tapping its area, play the Nursery board, return to the hub, reopen) and run 10 trials; record the result. Ten headless, signal-driven trials passed with recovery selection; real input and the planned opening remain unverified.
+- [X] T041 [US2] Add the board icon to `HubView` (bottom-right, sprite from the approved outbound-crate and generator art, ready badge) and a return-to-hub control in `scripts/ui/board_view.gd` replacing the Nursery button; route HUB, BOARD and TRAVEL screens in `scripts/ui/game_shell.gd`; update `tests/test_board_view.gd` and `tests/test_game_shell.gd`.
+- [X] T042 [US2] Preserve board feel: confirm response-time and text-size tools still pass for the board opened from the hub (`tools/measure_response.gd`, `tools/measure_text.gd` in a real window) and record the results in `specs/005-living-nurseries/quickstart.md` under a "Measured" heading.
+- [X] T043 [US2] Update `tools/cross_process_reopen.gd` for the hub flow (play the opening, install the first upgrade by tapping its area, play the Nursery board, return to the hub, reopen) and run 10 trials; record the result. Ten headless, signal-driven trials passed with recovery selection; real input and the planned opening remain unverified.
 
 **Checkpoint (milestone M1)**: US1 + US2 give a first playable hub with placeholders. **STOP and review with the director** (T029 screenshots plus a playthrough) before continuing.
 
@@ -142,16 +142,16 @@ description: "Task list for Living Nurseries (feature 005)"
 
 ### Tests for US3
 
-- [ ] T044 [P] [US3] Extend `tests/test_hub_effects.gd` with end-to-end cases through `GameSession`: generator extra output on a real board (with an empty cell and with none), tray capacity boundaries of 4, 6, and 8 across a save and reload (including `tray_capacity.slots` 1 and 4 and total-capacity capping), a waiting order chain released by the install in the same transaction and never twice, and a failed save changing nothing.
-- [ ] T045 [P] [US3] Extend `tests/test_area_sheet.gd` so a restored feature shows its named effect and next level (cost and effect text) and a maxed feature shows no install action.
+- [X] T044 [P] [US3] Extend `tests/test_hub_effects.gd` with end-to-end cases through `GameSession`: generator extra output on a real board (with an empty cell and with none), tray capacity boundaries of 4, 6, and 8 across a save and reload (including `tray_capacity.slots` 1 and 4 and total-capacity capping), a waiting order chain released by the install in the same transaction and never twice, and a failed save changing nothing.
+- [X] T045 [P] [US3] Extend `tests/test_area_sheet.gd` so a restored feature shows its named effect and next level (cost and effect text) and a maxed feature shows no install action.
 
 ### Implementation for US3
 
-- [ ] T046 [US3] Author the first-release effects in `data/nursery_upgrades.json` using the `effects` field: greenhouse level 1 and 2 (`generator_extra_output` for `moonflower_generator`, extra 1), seed storage level 1 and 2 (`tray_capacity` slots 2 each), reception level 1 and 2 (`unlock_orders` with exactly one explicit order chain per upgrade); Marks costs stay placeholders; each upgrade has `effect_text` in plain words.
-- [ ] T047 [US3] Add gated reception orders to `data/orders.json` (`requires_upgrade_id` naming the reception upgrades, each reception upgrade mapping to exactly one explicit order chain, requested by hub residents already defined in characters) so a chain waits until the player installs the upgrade; add cases to `tests/test_order_catalog.gd`.
-- [ ] T048 [US3] Show effects in the UI: `AreaSheet` effect and next-level text, a small feature chip on restored areas in `HubView`, tray size shown from `session.tray_capacity()` in `scripts/ui/board_view.gd` and the tray panel, and a "waiting for the reception desk" line when a chain waits.
-- [ ] T049 [US3] Make the restored gateway open travel: tapping the gateway area opens the dimension selection screen (`scripts/ui/dimension_view.gd`) once `mend_the_gateway` is installed; before that, tapping shows its requirement.
-- [ ] T050 [US3] Re-run `tools/validate_content.gd` and the reachability report; update `docs/bible/nursery-progression.md` so the first-release upgrade list, effects and the placeholder Marks costs match the data.
+- [X] T046 [US3] Author the first-release effects in `data/nursery_upgrades.json` using the `effects` field: greenhouse level 1 and 2 (`generator_extra_output` for `moonflower_generator`, extra 1), seed storage level 1 and 2 (`tray_capacity` slots 2 each), reception level 1 and 2 (`unlock_orders` with exactly one explicit order chain per upgrade); Marks costs stay placeholders; each upgrade has `effect_text` in plain words.
+- [X] T047 [US3] Add gated reception orders to `data/orders.json` (`requires_upgrade_id` naming the reception upgrades, each reception upgrade mapping to exactly one explicit order chain, requested by hub residents already defined in characters) so a chain waits until the player installs the upgrade; add cases to `tests/test_order_catalog.gd`.
+- [X] T048 [US3] Show effects in the UI: `AreaSheet` effect and next-level text, a small feature chip on restored areas in `HubView`, tray size shown from `session.tray_capacity()` in `scripts/ui/board_view.gd` and the tray panel, and a "waiting for the reception desk" line when a chain waits.
+- [X] T049 [US3] Make the restored gateway open travel: tapping the gateway area opens the dimension selection screen (`scripts/ui/dimension_view.gd`) once `mend_the_gateway` is installed; before that, tapping shows its requirement.
+- [X] T050 [US3] Re-run `tools/validate_content.gd` and the reachability report; update `docs/bible/nursery-progression.md` so the first-release upgrade list, effects and the placeholder Marks costs match the data.
 
 **Checkpoint**: three effects are visible and testable without any approved art.
 
@@ -165,17 +165,17 @@ description: "Task list for Living Nurseries (feature 005)"
 
 ### Tests for US4
 
-- [ ] T051 [P] [US4] Write `tests/test_goals_book.gd`: current goal, requirement progress, reward text, next area highlight, goal list with done flags, completing a goal offers its scene exactly once (FR-018), and an empty list after the last goal.
-- [ ] T052 [P] [US4] Extend `tests/test_introductions.gd`: each introduction plays once and is recorded in `hubs.seen_introduction_ids`, appears under Tips in first-seen order, and survives save and reload; no card appears while a scene is open.
-- [ ] T053 [P] [US4] Write `tests/test_opening_flow.gd`: a new game plays exactly two scenes (`nursery_opening_01`, `nursery_arrival_02`) and then the hub is interactive with the first area highlighted (SC-003).
+- [X] T051 [P] [US4] Write `tests/test_goals_book.gd`: current goal, requirement progress, reward text, next area highlight, goal list with done flags, completing a goal offers its scene exactly once (FR-018), and an empty list after the last goal.
+- [X] T052 [P] [US4] Extend `tests/test_introductions.gd`: each introduction plays once and is recorded in `hubs.seen_introduction_ids`, appears under Tips in first-seen order, and survives save and reload; no card appears while a scene is open.
+- [X] T053 [P] [US4] Write `tests/test_opening_flow.gd`: a new game plays exactly two scenes (`nursery_opening_01`, `nursery_arrival_02`) and then the hub is interactive with the first area highlighted (SC-003).
 
 ### Implementation for US4
 
-- [ ] T054 [US4] Author `data/goals.json` for the Nursery hub: about 8 ordered goals in plain language (fulfill the first order, clear the courtyard, mend the gateway, travel to Verdant Hollow, and so on) with `highlight_area_id`, `reward_text` and `offer_scene_id` where a scene applies. Satisfies data-model.md `Goal.order` and `Goal.title`.
-- [ ] T055 [US4] Author `data/introductions.json`: seven introductions, one per trigger in the data-model, each at most 160 characters, explaining Marks, orders, the generator, the crate, the tray and installing an upgrade in plain words. Satisfies data-model.md `Introduction.trigger` and `Introduction.text`.
-- [ ] T056 [US4] Implement `scripts/ui/goals_book.gd` (current goal, list, Tips) and `scripts/ui/introduction_card.gd` (single Got it button); show the goals book from a book icon in the hub; fire introductions from the session's `pending_introduction()` through `scripts/ui/game_shell.gd`.
-- [ ] T057 [US4] Shorten the opening in `data/stories.json`: `nursery_arrival_02` becomes the Wick greeting that states the first goal and its `next_scene_id` becomes `null`; move the tutorial text of `nursery_first_visitor_03`, `nursery_first_journey_04`, `nursery_first_discovery_05` and `nursery_order_06` into goal descriptions and introductions or trim each to one or two lines; keep scene ids, speakers and canon, and keep `nursery_opening_01` at three lines (an input-parity test depends on it); update `tests/test_session_progression.gd`, `tests/test_game_shell.gd` and `tests/test_dialogue_view.gd` for the new chain.
-- [ ] T058 [US4] Remove the automatic nursery tutorial text that duplicates the new introductions from `scripts/ui/game_shell.gd` and make `docs/bible/scenes-opening.md` and `docs/bible/chapters.md` match the new scene order.
+- [X] T054 [US4] Author `data/goals.json` for the Nursery hub: about 8 ordered goals in plain language (fulfill the first order, clear the courtyard, mend the gateway, travel to Verdant Hollow, and so on) with `highlight_area_id`, `reward_text` and `offer_scene_id` where a scene applies. Satisfies data-model.md `Goal.order` and `Goal.title`.
+- [X] T055 [US4] Author `data/introductions.json`: seven introductions, one per trigger in the data-model, each at most 160 characters, explaining Marks, orders, the generator, the crate, the tray and installing an upgrade in plain words. Satisfies data-model.md `Introduction.trigger` and `Introduction.text`.
+- [X] T056 [US4] Implement `scripts/ui/goals_book.gd` (current goal, list, Tips) and `scripts/ui/introduction_card.gd` (single Got it button); show the goals book from a book icon in the hub; fire introductions from the session's `pending_introduction()` through `scripts/ui/game_shell.gd`.
+- [X] T057 [US4] Shorten the opening in `data/stories.json`: `nursery_arrival_02` becomes the Wick greeting that states the first goal and its `next_scene_id` becomes `null`; move the tutorial text of `nursery_first_visitor_03`, `nursery_first_journey_04`, `nursery_first_discovery_05` and `nursery_order_06` into goal descriptions and introductions or trim each to one or two lines; keep scene ids, speakers and canon, and keep `nursery_opening_01` at three lines (an input-parity test depends on it); update `tests/test_session_progression.gd`, `tests/test_game_shell.gd` and `tests/test_dialogue_view.gd` for the new chain.
+- [X] T058 [US4] Remove the automatic nursery tutorial text that duplicates the new introductions from `scripts/ui/game_shell.gd` and make `docs/bible/scenes-opening.md` and `docs/bible/chapters.md` match the new scene order.
 
 **Checkpoint**: the first-hour flow is clear without reading a long intro. Director playthrough (T078) is part of the polish phase.
 
@@ -189,18 +189,18 @@ description: "Task list for Living Nurseries (feature 005)"
 
 ### Tests for US5
 
-- [ ] T059 [P] [US5] Write `tests/test_hub_independence.gd`: installing in one hub never changes another hub's board, generator, orders, goals or areas across a save and reload (FR-023); entering a hub twice keeps its board; a locked hub returns its requirement text; the five non-Verdant dimensions open placeholder hubs without error (FR-025).
-- [ ] T060 [P] [US5] Extend `tests/test_dimension_exclusivity.gd` so a hub's board still accepts only its native items and the crate, including the Nursery board (Moonflower, crate) and Verdant Hollow.
+- [X] T059 [P] [US5] Write `tests/test_hub_independence.gd`: installing in one hub never changes another hub's board, generator, orders, goals or areas across a save and reload (FR-023); entering a hub twice keeps its board; a locked hub returns its requirement text; the five non-Verdant dimensions open placeholder hubs without error (FR-025).
+- [X] T060 [P] [US5] Extend `tests/test_dimension_exclusivity.gd` so a hub's board still accepts only its native items and the crate, including the Nursery board (Moonflower, crate) and Verdant Hollow.
 
 ### Implementation for US5
 
-- [ ] T061 [US5] Author the Verdant Hollow hub in `data/hubs.json` (four areas such as council hall, lantern grove, hedge market, waygate, with anchors, a bottom-right `board_icon_rect` and piece ids) satisfying data-model.md `Hub.areas` and `Area.anchor_rect`.
-- [ ] T062 [US5] Add Verdant Hollow upgrades to `data/nursery_upgrades.json` (level 1 per area, `hub_id` `verdant_hollow`, Marks costs placeholder, `effect_text`), Verdant goals to `data/goals.json`, and Verdant-hub introductions only if a new mechanic appears; keep exclusivity (feature 004) valid.
-- [ ] T063 [US5] Make `HubView` data-driven for any hub id and route `scripts/ui/dimension_view.gd` choices through `session.enter_hub`; for dimensions without a hub record show the labelled placeholder text, retain the travel control and board icon, and provide no areas, residents or restoration targets; update `tests/test_dimension_view.gd`.
-- [ ] T064 [US5] Re-run the reachability validator and update the known-unreachable `NOTE:` list in `tools/validate_content.gd` and `docs/bible/nursery-progression.md`; the four later dimensions remain intentionally unreachable.
-- [ ] T065 [P] [US5] Prepare `art/pending-approval/021-verdant-hub-set/`: the Verdant Hollow hub backdrop and the piece set from T061, one request each, using the approved Verdant Hollow background and the Lanternshroom sheet as style references (separately, never as stacked references); contact sheet, manifest, review notes. Depends on T061.
-- [ ] T066 [US5] **APPROVAL G4** (director): Verdant Hollow hub identity and its set. Depends on T065.
-- [ ] T067 [US5] Promote the approved Verdant assets to `assets/sprites/hubs/verdant_hollow/` and `assets/illustrations/hubs/verdant_hollow_backdrop.png`, register them in `data/assets.json` and `docs/ASSET_REGISTER.md`, run `tools/validate_content.gd` and the suite. Depends on T066.
+- [X] T061 [US5] Author the Verdant Hollow hub in `data/hubs.json` (four areas such as council hall, lantern grove, hedge market, waygate, with anchors, a bottom-right `board_icon_rect` and piece ids) satisfying data-model.md `Hub.areas` and `Area.anchor_rect`.
+- [X] T062 [US5] Add Verdant Hollow upgrades to `data/nursery_upgrades.json` (level 1 per area, `hub_id` `verdant_hollow`, Marks costs placeholder, `effect_text`), Verdant goals to `data/goals.json`, and Verdant-hub introductions only if a new mechanic appears; keep exclusivity (feature 004) valid.
+- [X] T063 [US5] Make `HubView` data-driven for any hub id and route `scripts/ui/dimension_view.gd` choices through `session.enter_hub`; for dimensions without a hub record show the labelled placeholder text, retain the travel control and board icon, and provide no areas, residents or restoration targets; update `tests/test_dimension_view.gd`.
+- [X] T064 [US5] Re-run the reachability validator and update the known-unreachable `NOTE:` list in `tools/validate_content.gd` and `docs/bible/nursery-progression.md`; the four later dimensions remain intentionally unreachable.
+- [X] T065 [P] [US5] Prepare `art/pending-approval/021-verdant-hub-set/`: the Verdant Hollow hub backdrop and the piece set from T061, one request each, using the approved Verdant Hollow background and the Lanternshroom sheet as style references (separately, never as stacked references); contact sheet, manifest, review notes. Depends on T061.
+- [X] T066 [US5] **APPROVAL G4** (director): Verdant Hollow hub identity and its set. Depends on T065.
+- [X] T067 [US5] Promote the approved Verdant assets to `assets/sprites/hubs/verdant_hollow/` and `assets/illustrations/hubs/verdant_hollow_backdrop.png`, register them in `data/assets.json` and `docs/ASSET_REGISTER.md`, run `tools/validate_content.gd` and the suite. Depends on T066.
 
 **Checkpoint (milestone M2)**: two complete hubs with approved art, independent saves.
 
@@ -214,26 +214,26 @@ description: "Task list for Living Nurseries (feature 005)"
 
 ### Tests for US6
 
-- [ ] T068 [P] [US6] Write `tests/test_hub_residents.gd`: a resident appears only when `visible_when` holds, tapping offers exactly their next unlocked scene, a completed scene removes the offer, a scene returns the player to the hub with the next goal visible (FR-027), and chapter prerequisites use restored areas or completed goals (FR-028).
+- [X] T068 [P] [US6] Write `tests/test_hub_residents.gd`: a resident appears only when `visible_when` holds, tapping offers exactly their next unlocked scene, a completed scene removes the offer, a scene returns the player to the hub with the next goal visible (FR-027), and chapter prerequisites use restored areas or completed goals (FR-028).
 
 ### Implementation for US6
 
-- [ ] T069 [US6] Add residents to `data/hubs.json` for the Nursery and Verdant Hollow (Wick, Hortense, Burdock, Fitch, Junie and others per `data/characters.json`), each with `area_id`, `anchor`, `visible_when` and `scene_id`; satisfies data-model.md `Resident.visible_when` and `Resident.scene_id`.
-- [ ] T070 [US6] Render residents in `scripts/ui/hub_view.gd` with approved portraits or sprites (`ItemArt.portrait_texture`), a name chip fallback, and a tap that calls `session.begin_scene`; re-use `scripts/ui/dialogue_view.gd` unchanged.
-- [ ] T071 [US6] Gate story chapters by restoration in `data/stories.json` chapter `prerequisites` (installed upgrades and completed goals) and confirm `docs/bible/chapters.md` and `docs/bible/cross-references.md` agree; add skip for already-seen scenes in `scripts/ui/dialogue_view.gd` with a test in `tests/test_dialogue_view.gd`.
-- [ ] T072 [US6] Stage generated resident sprites only if a full-body piece is missing for a resident (Wick's full-body sprite already exists): prepare `art/pending-approval/022-hub-residents/` with one request per missing resident, contact sheet and manifest, then **APPROVAL** (director) before any integration.
+- [X] T069 [US6] Add residents to `data/hubs.json` for the Nursery and Verdant Hollow (Wick, Hortense, Burdock, Fitch, Junie and others per `data/characters.json`), each with `area_id`, `anchor`, `visible_when` and `scene_id`; satisfies data-model.md `Resident.visible_when` and `Resident.scene_id`.
+- [X] T070 [US6] Render residents in `scripts/ui/hub_view.gd` with approved portraits or sprites (`ItemArt.portrait_texture`), a name chip fallback, and a tap that calls `session.begin_scene`; re-use `scripts/ui/dialogue_view.gd` unchanged.
+- [X] T071 [US6] Gate story chapters by restoration in `data/stories.json` chapter `prerequisites` (installed upgrades and completed goals) and confirm `docs/bible/chapters.md` and `docs/bible/cross-references.md` agree; add skip for already-seen scenes in `scripts/ui/dialogue_view.gd` with a test in `tests/test_dialogue_view.gd`.
+- [X] T072 [US6] Stage generated resident sprites only if a full-body piece is missing for a resident (Wick's full-body sprite already exists): prepare `art/pending-approval/022-hub-residents/` with one request per missing resident, contact sheet and manifest, then **APPROVAL** (director) before any integration.
 
 ---
 
 ## Phase 9: Polish and Cross-Cutting
 
-- [ ] T073 [P] Update `docs/CREATIVE_BIBLE.md`, `docs/bible/nursery.md`, `docs/bible/nursery-progression.md` and the Verdant Hollow dimension doc with the hub layout, areas, features, goals and effects exactly as authored.
-- [ ] T074 [P] Update `docs/ASSET_REGISTER.md` and `docs/PRODUCTION_STATUS.md` (hub art status per gate, rights `unreviewed`, honest note that no agent viewed the generated images).
+- [X] T073 [P] Update `docs/CREATIVE_BIBLE.md`, `docs/bible/nursery.md`, `docs/bible/nursery-progression.md` and the Verdant Hollow dimension doc with the hub layout, areas, features, goals and effects exactly as authored.
+- [X] T074 [P] Update `docs/ASSET_REGISTER.md` and `docs/PRODUCTION_STATUS.md` (hub art status per gate, rights `unreviewed`, honest note that no agent viewed the generated images).
 - [ ] T075 Migration verification: test four named format-3 fixtures (fresh, mid-play, nearly-full tray, completed Verdant) against exact canonical Format-4 payloads, then copy the backed-up live save from `%APPDATA%\Godot\app_userdata\Whimsywild\_backup_save_2026-12-15` to a temp folder and load it through Save Format 4 without touching the original (hash before and after); confirm every existing value, the Verdant board, Marks, story and upgrades survive and exactly the Nursery slice plus `hubs` section are added; record the result. Never run against the live profile. Depends on T014.
-- [ ] T076 Re-run `tools/cross_process_reopen.gd` for 10 trials after all stories and record the count; run the response-time and text-size tools again for the hub and board.
-- [ ] T077 Android readiness: write `docs/ASSET_PIPELINE.md` section "Hub texture budget" from research.md R12, compute decoded sizes of all approved hub textures with a tool, and list the device test steps; do not claim Android completion until a device or emulator run records memory and frame time.
+- [X] T076 Re-run `tools/cross_process_reopen.gd` for 10 trials after all stories and record the count; run the response-time and text-size tools again for the hub and board.
+- [X] T077 Android readiness: write `docs/ASSET_PIPELINE.md` section "Hub texture budget" from research.md R12, compute decoded sizes of all approved hub textures with a tool, and list the device test steps; do not claim Android completion until a device or emulator run records memory and frame time.
 - [ ] T078 Ten-person onboarding playtest: recruit 10 representative first-time testers, give no instruction beyond the opening and UI, clear or isolate each test profile (back up personal data), and record for each tester the time, whether the goal was stated correctly, whether Marks were explained correctly, whether the bottom-right board icon was explained correctly, and every confusion in `docs/PRODUCTION_CHANGELOG.md`; mark SC-002 passing only if at least 8 of 10 meet all three understanding checks within 10 minutes.
-- [ ] T079 Run `/speckit-analyze` on 005 and resolve findings before declaring any milestone complete; run the full quickstart from `specs/005-living-nurseries/quickstart.md` and report only what was actually executed.
+- [X] T079 Run `/speckit-analyze` on 005 and resolve findings before declaring any milestone complete; run the full quickstart from `specs/005-living-nurseries/quickstart.md` and report only what was actually executed.
 - [ ] T080 Rights review for new generated hub art stays open (project task T131 of feature 004); list every new asset as `license_status: unreviewed` and state that this blocks any release claim.
 
 ---

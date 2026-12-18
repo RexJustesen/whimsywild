@@ -662,9 +662,13 @@ func hub_view(hub_id: String) -> Dictionary:
 		if orders != null and board != null and not orders.active_order_id.is_empty():
 			var order: Dictionary = _order_catalog.get_definition(orders.active_order_id)
 			board_ready = not order.is_empty() and orders.missing_items(order, board).is_empty()
+	var residents: Array[Dictionary] = []
+	for resident: Dictionary in hub.get("residents", []):
+		if Prerequisite.evaluate_all(resident.get("visible_when", []), WorldProgress.prerequisite_state(_progress_state())):
+			residents.append(resident.duplicate(true))
 	return {
 		"hub_id": hub_id, "display_name": hub["display_name"], "placeholder": placeholder,
-		"areas": areas, "residents": hub.get("residents", []).duplicate(true),
+		"areas": areas, "residents": residents,
 		"board_ready": board_ready, "current_goal_id": str(current.get("id", ""))
 	}
 

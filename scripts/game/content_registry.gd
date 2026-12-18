@@ -538,8 +538,9 @@ func _check_hub(hub: Dictionary) -> String:
 	var backdrop: Dictionary = assets.get_entry(str(hub["backdrop_asset_id"]))
 	if backdrop.is_empty():
 		return "%s references unknown backdrop asset '%s'." % [owner, str(hub["backdrop_asset_id"])]
-	if str(backdrop.get("category", "")) != "environment":
-		return "%s backdrop_asset_id must reference an environment asset." % owner
+	var backdrop_category: String = str(backdrop.get("category", ""))
+	if backdrop_category not in ["environment", "hub_backdrop"]:
+		return "%s backdrop_asset_id must reference an environment or hub_backdrop asset." % owner
 	for area: Dictionary in hub["areas"]:
 		var area_id: String = str(area["id"])
 		for state_id: Variant in area["pieces"]:
@@ -596,7 +597,12 @@ func _check_order_gating() -> String:
 			return "Order '%s' requires unknown upgrade '%s'." % [order_id, upgrade_id]
 		var chain: Array[String] = _order_chain(str(order.get("dimension_id", "")))
 		var gated_index: int = chain.find(order_id)
-		var gated_chain: Array[String] = chain.slice(gated_index) if gated_index >= 0 else [order_id]
+		var gated_chain: Array[String] = []
+		if gated_index >= 0:
+			for chain_id: String in chain.slice(gated_index):
+				gated_chain.append(chain_id)
+		else:
+			gated_chain.append(order_id)
 		if _upgrade_chain_needs_order(upgrade_id, gated_chain, {}):
 			return "Order '%s' waits on an upgrade that requires an order in the same chain." % order_id
 	return ""

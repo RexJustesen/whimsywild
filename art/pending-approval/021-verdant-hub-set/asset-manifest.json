@@ -1,0 +1,20 @@
+{
+  "batch_id": "021-verdant-hub-set",
+  "approval_gate": "G4",
+  "status": "pending-approval",
+  "assets": [
+    {"asset_id": "hub_verdant_hollow_backdrop", "category": "hub_backdrop", "entity_id": "verdant_hollow", "source": "verdant-backdrop-source.png", "format": "png", "proposed_dimensions": [720, 1280], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_council_hall_neglected", "category": "hub_piece", "entity_id": "verdant_hollow_council_hall", "source": "council_hall_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_council_hall_restored", "category": "hub_piece", "entity_id": "verdant_hollow_council_hall", "source": "council_hall_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_council_hall_upgraded", "category": "hub_piece", "entity_id": "verdant_hollow_council_hall", "source": "council_hall_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_lantern_grove_neglected", "category": "hub_piece", "entity_id": "verdant_hollow_lantern_grove", "source": "lantern_grove_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_lantern_grove_restored", "category": "hub_piece", "entity_id": "verdant_hollow_lantern_grove", "source": "lantern_grove_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_lantern_grove_upgraded", "category": "hub_piece", "entity_id": "verdant_hollow_lantern_grove", "source": "lantern_grove_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_hedge_market_neglected", "category": "hub_piece", "entity_id": "verdant_hollow_hedge_market", "source": "hedge_market_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_hedge_market_restored", "category": "hub_piece", "entity_id": "verdant_hollow_hedge_market", "source": "hedge_market_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_hedge_market_upgraded", "category": "hub_piece", "entity_id": "verdant_hollow_hedge_market", "source": "hedge_market_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_waygate_neglected", "category": "hub_piece", "entity_id": "verdant_hollow_waygate", "source": "waygate_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_waygate_restored", "category": "hub_piece", "entity_id": "verdant_hollow_waygate", "source": "waygate_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_verdant_hollow_waygate_upgraded", "category": "hub_piece", "entity_id": "verdant_hollow_waygate", "source": "waygate_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"}
+  ]
+}

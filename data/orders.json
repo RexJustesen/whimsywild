@@ -64,5 +64,40 @@
     "reward_currency_id": "gold_marks",
     "reward_amount": 1,
     "replacement_order_id": null
+  },
+  {
+    "id": "reception_fitch_request",
+    "requester_role": "Reception Visitor",
+    "requester_character_id": "wick_candlewhisk",
+    "dimension_id": "nursery",
+    "delivery_location": "dimension_board",
+    "required_items": {"moonflower_sprout": 2},
+    "reward_currency_id": "bronze_marks",
+    "reward_amount": 5,
+    "replacement_order_id": "reception_fitch_followup",
+    "requires_upgrade_id": "open_the_reception"
+  },
+  {
+    "id": "reception_fitch_followup",
+    "requester_role": "Reception Visitor",
+    "requester_character_id": "wick_candlewhisk",
+    "dimension_id": "nursery",
+    "delivery_location": "dimension_board",
+    "required_items": {"moonflower_bloom": 2},
+    "reward_currency_id": "silver_marks",
+    "reward_amount": 2,
+    "replacement_order_id": null
+  },
+  {
+    "id": "reception_junie_request",
+    "requester_role": "Reception Visitor",
+    "requester_character_id": "hortense_mossop",
+    "dimension_id": "nursery",
+    "delivery_location": "dimension_board",
+    "required_items": {"moonflower_bloom": 2, "moonflower_sprout": 1},
+    "reward_currency_id": "silver_marks",
+    "reward_amount": 3,
+    "replacement_order_id": null,
+    "requires_upgrade_id": "expand_the_reception"
   }
 ]

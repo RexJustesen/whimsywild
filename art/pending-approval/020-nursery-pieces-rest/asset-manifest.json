@@ -1,0 +1,21 @@
+{
+  "batch_id": "020-nursery-pieces-rest",
+  "approval_gate": "G3",
+  "status": "pending-approval",
+  "assets": [
+    {"asset_id": "hub_nursery_courtyard_neglected", "category": "hub_piece", "entity_id": "nursery_courtyard", "source": "courtyard_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_greenhouse_upgraded", "category": "hub_piece", "entity_id": "nursery_greenhouse", "source": "greenhouse_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_reception_neglected", "category": "hub_piece", "entity_id": "nursery_reception", "source": "reception_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_reception_restored", "category": "hub_piece", "entity_id": "nursery_reception", "source": "reception_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_reception_upgraded", "category": "hub_piece", "entity_id": "nursery_reception", "source": "reception_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_gateway_room_neglected", "category": "hub_piece", "entity_id": "nursery_gateway_room", "source": "gateway_room_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_gateway_room_restored", "category": "hub_piece", "entity_id": "nursery_gateway_room", "source": "gateway_room_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_gateway_room_upgraded", "category": "hub_piece", "entity_id": "nursery_gateway_room", "source": "gateway_room_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_seed_storage_neglected", "category": "hub_piece", "entity_id": "nursery_seed_storage", "source": "seed_storage_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_seed_storage_restored", "category": "hub_piece", "entity_id": "nursery_seed_storage", "source": "seed_storage_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_seed_storage_upgraded", "category": "hub_piece", "entity_id": "nursery_seed_storage", "source": "seed_storage_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_research_loft_neglected", "category": "hub_piece", "entity_id": "nursery_research_loft", "source": "research_loft_neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_research_loft_restored", "category": "hub_piece", "entity_id": "nursery_research_loft", "source": "research_loft_restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_research_loft_upgraded", "category": "hub_piece", "entity_id": "nursery_research_loft", "source": "research_loft_upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"}
+  ]
+}

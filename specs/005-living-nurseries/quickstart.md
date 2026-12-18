@@ -58,6 +58,10 @@ Not claimed. Open gate until a device or emulator run records memory and frame t
 
 ## Measured
 
+- G1 screenshots: staged hub captures were generated successfully at 360 x 640 and 720 x 1280 in the temporary folder `$env:TEMP/ww_hub_captures`; no pending art was integrated.
+- Cross-process reopen: 10/10 final trials passed after the Living Nurseries implementation.
+- Real-window response: generate, move, merge, and reject all passed 20/20 within 100 ms in the 360 x 640 compatibility-window run.
+- Text measurement: `tools/measure_text.gd` exited successfully in the real 360 x 640 window; results are written to temporary `ww_shot_*` PNG files.
 - Session contract tests cover install atomicity, hub-view persistence, gated orders, tray capacity, hub isolation and ordered introduction triggers. `data/introductions.json` currently has no entries; introduction cards and authored text remain later work.
 - Introduction save tests cover the combined 64-ID limit, known and pending IDs after reopening, explicit rejection and preservation of unknown IDs, and recovery candidates that differ only in introduction history. Format 5 persists pending triggers; Format 4 migration cannot reconstruct historical interactions that were never recorded.
 - Format 5 verification: 58 suites / 1025 tests passed, content validation passed with existing reachability notes, and three isolated headless close/reopen trials passed. Each trial used signal-driven input and required recovery selection; each play process reported an exit-time ObjectDB warning.

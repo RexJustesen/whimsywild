@@ -48,6 +48,7 @@ var gateway_button: Button
 var upgrades_button: Button
 var back_button: Button
 var tray_title: Label
+var tray_panel: Panel
 var tray_slots: Array[Panel] = []
 var upgrades_page: Panel
 var upgrade_scroll: ScrollContainer
@@ -196,7 +197,7 @@ func _build_main_page() -> void:
 	upgrades_button.pressed.connect(func() -> void: set_upgrades_open(true))
 	stage.add_child(upgrades_button)
 
-	var tray_panel: Panel = UiKit.panel(UiKit.CREAM, UiKit.TERRACOTTA, 3)
+	tray_panel = UiKit.panel(UiKit.CREAM, UiKit.TERRACOTTA, 3)
 	tray_panel.name = "TrayPanel"
 	UiKit.place(tray_panel, TRAY_RECT)
 	tray_title = UiKit.label("Order tray", UiKit.FONT_BUTTON)
@@ -204,7 +205,7 @@ func _build_main_page() -> void:
 	tray_title.position = Vector2(16.0, 6.0)
 	tray_title.size = Vector2(630.0, 48.0)
 	tray_title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var slot_count: int = NurseryTrayState.TRAY_CAPACITY
+	var slot_count: int = session.tray_capacity() if session != null else NurseryTrayState.TRAY_CAPACITY
 	var row_width: float = float(slot_count) * SLOT_SIZE + float(slot_count - 1) * SLOT_GAP
 	for index: int in range(slot_count):
 		var slot: Panel = UiKit.panel(UiKit.PARCHMENT, UiKit.SAGE, 3)
@@ -307,6 +308,29 @@ func _set_backdrop(texture: Texture2D) -> void:
 
 func _refresh_tray() -> void:
 	var slots: Array = session.world_data().get("nursery_tray", {}).get("slots", [])
+	var capacity: int = session.tray_capacity()
+	if tray_slots.size() != capacity:
+		for old_slot: Panel in tray_slots:
+			old_slot.queue_free()
+		tray_slots.clear()
+		var row_width: float = float(capacity) * SLOT_SIZE + float(capacity - 1) * SLOT_GAP
+		for index: int in range(capacity):
+			var slot: Panel = UiKit.panel(UiKit.PARCHMENT, UiKit.SAGE, 3)
+			slot.name = "TraySlot%d" % index
+			slot.position = Vector2((TRAY_RECT.size.x - row_width) * 0.5 + float(index) * (SLOT_SIZE + SLOT_GAP), SLOT_TOP)
+			slot.size = Vector2(SLOT_SIZE, SLOT_SIZE)
+			var picture: TextureRect = UiKit.icon(null, SLOT_PICTURE)
+			picture.name = "Picture"
+			picture.position = Vector2((SLOT_SIZE - SLOT_PICTURE) * 0.5, 4.0)
+			slot.add_child(picture)
+			var caption: Label = UiKit.label("", UiKit.FONT_SMALL, UiKit.PLUM, HORIZONTAL_ALIGNMENT_CENTER)
+			caption.name = "Caption"
+			caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+			caption.position = Vector2(4.0, 96.0)
+			caption.size = Vector2(SLOT_SIZE - 8.0, 36.0)
+			slot.add_child(caption)
+			tray_panel.add_child(slot)
+			tray_slots.append(slot)
 	tray_title.text = "Order tray  %d/%d" % [slots.size(), tray_slots.size()]
 	for index: int in range(tray_slots.size()):
 		var slot: Panel = tray_slots[index]

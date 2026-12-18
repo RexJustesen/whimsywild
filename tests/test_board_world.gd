@@ -40,7 +40,7 @@ func _test_header_chip_buttons_and_backdrop(failures: Array[String]) -> void:
 	var veil: ColorRect = board.world_backdrop.get_node("Veil")
 	if veil.color.a < 0.6 or veil.color.a >= 1.0:
 		failures.append("world header: the backdrop must sit behind a mostly opaque cream veil (alpha %.2f)." % veil.color.a)
-	if ",".join(ItemArtScript.loaded_backgrounds()) != "environment_nursery_neglected":
+	if ",".join(ItemArtScript.loaded_backgrounds()) != "hub_nursery_backdrop":
 		failures.append("world header: only the active dimension's image may be held (%s)." % str(ItemArtScript.loaded_backgrounds()))
 	for control: Control in [board.world_backdrop, board.world_picture, veil]:
 		if control.mouse_filter != Control.MOUSE_FILTER_IGNORE:

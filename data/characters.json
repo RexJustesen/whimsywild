@@ -56,6 +56,7 @@
     "dialogue_voice": "Formal and unhurried; opens with 'The chair recognizes...'.",
     "development": "From stern customer to the Nursery's warmest ally; mentors Junie.",
     "introduction_scene_id": "nursery_first_visitor_03", "example_dialogue_ids": ["nursery_first_visitor_03", "nursery_order_06"],
+    "portrait_asset_id": "character_hortense_mossop_full_body", "sprite_asset_id": "character_hortense_mossop_full_body",
     "quest_ids": ["verdant_dawn_patrol", "verdant_finale"], "order_ids": ["moonflower_first_request", "moonflower_second_request", "moonflower_third_request"]
   },
   {
@@ -94,6 +95,7 @@
     "dialogue_voice": "Short, grumbly sentences and plant-related insults.",
     "development": "Grudgingly welcomes the heir, then proudly shows off the restored seed drawers.",
     "introduction_scene_id": "nursery_upgrade_01", "example_dialogue_ids": ["nursery_upgrade_01"],
+    "portrait_asset_id": "character_burdock_thistlewhistle_full_body", "sprite_asset_id": "character_burdock_thistlewhistle_full_body",
     "quest_ids": [], "order_ids": []
   },
   {

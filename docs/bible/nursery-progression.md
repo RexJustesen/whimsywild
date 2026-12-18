@@ -26,6 +26,10 @@
 | 6 | `raise_the_conservatory` | Display rare plants | The Nursery becomes a destination | Domes and plinths | Shimmering Expanse | Rare variants shown | Upgrade 5; Luminara and Emberwild finales complete | 3 gold |
 | 7 | `bloom_the_wayroot` | Reach the last door | The Wayroot blooms fully | Full bloom, six gates | Starfall Gardens | Final dimension | Upgrade 6; Shimmering finale complete | 5 gold |
 
+## Living Nursery hub effects
+
+The hub uses installed upgrades as its source of truth. Greenhouse level 1 and 2 add one extra Moonflower seed per activation. Seed storage level 1 and 2 add 2 tray slots each, capped at 8 total. Reception level 1 and 2 release one explicitly gated visitor chain each. The gateway room opens Verdant Hollow after `mend_the_gateway` is installed.
+
 ## Dimension unlock graph (provisional)
 
 Prerequisites use the approved `Prerequisite` shape. A dimension unlock reads balances and does **not** spend them.

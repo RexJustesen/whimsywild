@@ -1,0 +1,11 @@
+{
+  "batch_id": "019-nursery-pieces-first",
+  "approval_gate": "G2",
+  "status": "pending-approval",
+  "assets": [
+    {"asset_id": "hub_nursery_courtyard_restored", "category": "hub_piece", "entity_id": "nursery_courtyard", "source": "courtyard-restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_courtyard_upgraded", "category": "hub_piece", "entity_id": "nursery_courtyard", "source": "courtyard-upgraded-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_greenhouse_neglected", "category": "hub_piece", "entity_id": "nursery_greenhouse", "source": "greenhouse-neglected-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "hub_nursery_greenhouse_restored", "category": "hub_piece", "entity_id": "nursery_greenhouse", "source": "greenhouse-restored-source.png", "format": "png", "proposed_dimensions": [384, 384], "lifecycle": "planned", "license_status": "unreviewed"}
+  ]
+}

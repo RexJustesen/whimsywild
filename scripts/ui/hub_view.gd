@@ -5,6 +5,8 @@ const UiKitScript = preload("res://scripts/ui/ui_kit.gd")
 const ItemArtScript = preload("res://scripts/ui/item_art.gd")
 const MergeFeedbackScript = preload("res://scripts/ui/merge_feedback.gd")
 const AreaSheetScript = preload("res://scripts/ui/area_sheet.gd")
+const GoalsBookScript = preload("res://scripts/ui/goals_book.gd")
+const IntroductionCardScript = preload("res://scripts/ui/introduction_card.gd")
 
 signal area_requested(hub_id: String, area_id: String)
 signal board_requested
@@ -33,6 +35,11 @@ var offer_panel: Control
 var story_button: Button
 var back_button: Button
 var placeholder_label: Label
+var goals_book: GoalsBook
+var introduction_card: IntroductionCard
+var goals_button: Button
+var _highlighted_area_id: String = ""
+var resident_buttons: Dictionary = {}
 
 
 func _init() -> void:
@@ -52,6 +59,20 @@ func _init() -> void:
 	area_sheet.cancelled.connect(func() -> void: area_sheet.visible = false)
 	area_sheet.install_confirmed.connect(_on_install_confirmed)
 	stage.add_child(area_sheet)
+	goals_book = GoalsBookScript.new()
+	goals_book.size = Vector2(720, 1280)
+	goals_book.visible = false
+	stage.add_child(goals_book)
+	introduction_card = IntroductionCardScript.new()
+	introduction_card.size = Vector2(720, 1280)
+	introduction_card.visible = false
+	stage.add_child(introduction_card)
+	goals_button = UiKitScript.button("Goals", UiKitScript.FONT_BUTTON, UiKitScript.SAGE_LIGHT)
+	goals_button.name = "GoalsButton"
+	goals_button.position = Vector2(28, 110)
+	goals_button.size = Vector2(664, 96)
+	goals_button.pressed.connect(_open_goals)
+	stage.add_child(goals_button)
 	offer_panel = area_sheet
 	upgrades_page = UiKitScript.panel(UiKitScript.CREAM, UiKitScript.PLUM, 4)
 	upgrades_page.visible = false
@@ -93,11 +114,15 @@ func setup(game_session: GameSession, world_content: ContentRegistry, active_hub
 	content = world_content
 	hub_id = active_hub_id
 	area_requested.connect(_on_area_requested)
+	goals_book.configure(game_session, active_hub_id)
+	introduction_card.setup(game_session)
+	introduction_card.acknowledged.connect(func(_introduction_id: String) -> void: refresh())
 	refresh()
 
 
 func refresh() -> void:
 	_clear_area_controls()
+	_clear_resident_controls()
 	var view_data: Dictionary = {}
 	if session != null:
 		view_data = session.hub_view(hub_id)
@@ -116,6 +141,31 @@ func refresh() -> void:
 	var areas: Array = view_data.get("areas", hub.get("areas", []))
 	for area: Dictionary in areas:
 		_add_area(area)
+	for resident: Dictionary in view_data.get("residents", []):
+		_add_resident(resident)
+	if session != null:
+		var goal: Dictionary = session.current_goal(hub_id)
+		_highlighted_area_id = str(goal.get("highlight_area_id", ""))
+		if area_buttons.has(_highlighted_area_id):
+			var highlight_button: Button = area_buttons[_highlighted_area_id]
+			highlight_button.tooltip_text = "Current goal: %s" % str(goal.get("title", ""))
+			highlight_button.modulate = Color(1.12, 1.12, 0.92)
+	if goals_book != null:
+		goals_book.configure(session, hub_id)
+	if introduction_card != null:
+		introduction_card.setup(session)
+		introduction_card.show_pending()
+		if introduction_card.visible:
+			area_sheet.visible = false
+			for area_id: String in area_buttons:
+				area_buttons[area_id].visible = false
+			for character_id: String in resident_buttons:
+				resident_buttons[character_id].visible = false
+			goals_button.visible = false
+			story_button.visible = false
+			if board_icon != null:
+				board_icon.visible = false
+			gateway_button.visible = false
 	var is_placeholder: bool = bool(hub.get("placeholder", false))
 	placeholder_label.visible = is_placeholder
 	placeholder_label.text = str(hub.get("goal_text", "")) if is_placeholder else ""
@@ -140,6 +190,15 @@ func refresh() -> void:
 	ready_badge.visible = board_ready
 	if story_button != null:
 		story_button.visible = not offered_scene_id.is_empty()
+	if introduction_card != null and introduction_card.visible:
+		goals_button.visible = false
+		story_button.visible = false
+		gateway_button.visible = false
+		board_icon.visible = false
+		for area_id: String in area_buttons:
+			area_buttons[area_id].visible = false
+	else:
+		goals_button.visible = not offered_scene_id.is_empty() == false
 
 
 func show_celebration(area_id: String) -> void:
@@ -159,13 +218,20 @@ func release_art() -> void:
 
 
 func set_upgrades_open(open: bool) -> void:
-	area_sheet.visible = open
+	area_sheet.visible = open and (introduction_card == null or not introduction_card.visible)
 	for area_id: String in area_buttons:
 		area_buttons[area_id].visible = not open
 
 
 func show_message(text: String) -> void:
 	feedback.report_rejection(text)
+
+
+func _open_goals() -> void:
+	if goals_book == null:
+		return
+	goals_book.configure(session, hub_id)
+	goals_book.visible = true
 
 
 func show_story_offer(_scene_id: String, _text: String) -> void:
@@ -175,6 +241,11 @@ func show_story_offer(_scene_id: String, _text: String) -> void:
 
 
 func _on_area_requested(requested_hub_id: String, area_id: String) -> void:
+	if area_id == "gateway_room" and session != null:
+		var nursery: NurseryState = session.get("_nursery") as NurseryState
+		if nursery != null and nursery.installed_upgrade_ids.has("mend_the_gateway"):
+			gateway_requested.emit()
+			return
 	area_sheet.configure(requested_hub_id, area_id, session, content)
 	stage.move_child(area_sheet, stage.get_child_count() - 1)
 	area_sheet.visible = true
@@ -184,6 +255,44 @@ func _on_install_confirmed(area_id: String) -> void:
 	area_sheet.visible = false
 	refresh()
 	show_celebration(area_id)
+
+
+func _clear_resident_controls() -> void:
+	for character_id: String in resident_buttons:
+		var button: Button = resident_buttons[character_id]
+		if button.get_parent() != null:
+			button.get_parent().remove_child(button)
+		button.free()
+	resident_buttons.clear()
+
+
+func _add_resident(resident: Dictionary) -> void:
+	var character_id: String = str(resident.get("character_id", ""))
+	var anchor: Array = resident.get("anchor", [360, 640])
+	var scene_id: String = str(resident.get("scene_id", ""))
+	var button: Button = UiKitScript.button(
+		character_id.replace("_", " ").capitalize(),
+		UiKitScript.FONT_SMALL,
+		UiKitScript.SAGE_LIGHT
+	)
+	button.name = "Resident_%s" % character_id
+	button.tooltip_text = scene_id if not scene_id.is_empty() else "Resident"
+	button.position = Vector2(float(anchor[0]) - 96.0, float(anchor[1]) - 48.0)
+	button.size = Vector2(192, 96)
+	var portrait: Texture2D = ItemArtScript.portrait_texture(character_id)
+	if portrait != null:
+		button.text = ""
+		var icon: TextureRect = UiKitScript.icon(portrait, 96)
+		icon.position = Vector2(48, 0)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(icon)
+	if not scene_id.is_empty():
+		button.pressed.connect(func() -> void: resident_requested.emit(character_id))
+		button.pressed.connect(func() -> void: scene_requested.emit(scene_id))
+	else:
+		button.disabled = true
+	stage.add_child(button)
+	resident_buttons[character_id] = button
 
 
 func _clear_area_controls() -> void:
@@ -238,6 +347,18 @@ func _add_area(area: Dictionary) -> void:
 		state_label.position = Vector2(0, rect.size.y * 0.65)
 		state_label.size = Vector2(rect.size.x, rect.size.y * 0.25)
 		button.add_child(state_label)
+	if state != "neglected" and str(area.get("feature_id", "")) != "":
+		var effect_chip: Label = UiKitScript.label(
+			str(area.get("effect_text", "Feature restored")),
+			UiKitScript.FONT_SMALL,
+			UiKitScript.PLUM,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
+		effect_chip.name = "FeatureChip"
+		effect_chip.position = Vector2(4, 4)
+		effect_chip.size = Vector2(rect.size.x - 8, 56)
+		effect_chip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.add_child(effect_chip)
 
 
 func _refresh_backdrop(asset_id: String) -> void:
@@ -248,7 +369,7 @@ func _refresh_backdrop(asset_id: String) -> void:
 	if not _backdrop_asset_id.is_empty():
 		ItemArtScript.release_background(_backdrop_asset_id)
 	_backdrop_asset_id = asset_id
-	var texture: Texture2D = ItemArtScript.background_texture(asset_id) if not asset_id.is_empty() else null
+	var texture: Texture2D = ItemArtScript.hub_backdrop_texture(hub_id) if not asset_id.is_empty() else null
 	remove_child(_backdrop)
 	_backdrop.queue_free()
 	_backdrop = UiKitScript.backdrop(texture, 0.08)

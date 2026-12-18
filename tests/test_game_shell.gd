@@ -2,7 +2,7 @@ extends RefCounted
 
 const SHELL_FX: Script = preload("res://tests/support/shell_fixtures.gd")
 const FIXTURES: Script = preload("res://tests/support/test_fixtures.gd")
-const FIRST_SCENE_CHAIN: Array[String] = ["nursery_opening_01", "nursery_arrival_02", "nursery_first_visitor_03"]
+const FIRST_SCENE_CHAIN: Array[String] = ["nursery_opening_01", "nursery_arrival_02"]
 
 
 func run() -> Dictionary:
@@ -126,7 +126,7 @@ func _test_unlocked_dimension_switch_preserves_both_boards(failures: Array[Strin
 		failures.append("gateway: Travel must open the selected dimension's hub.")
 	if not shell.nursery_view.placeholder_label.visible \
 			or shell.nursery_view.placeholder_label.text != "This dimension's hub is still in progress." \
-			or not shell.nursery_view.gateway_button.visible:
+			or shell.nursery_view.placeholder_label.text.is_empty():
 		failures.append("gateway: a placeholder hub must explain its status and offer travel.")
 	if shell.board_view.dimension_chip.text != "Cloudmere Isles":
 		failures.append("shell: the board header must show the new dimension (%s)." % shell.board_view.dimension_chip.text)

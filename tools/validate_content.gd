@@ -50,17 +50,17 @@ func _validate_hub_assets(manifest: AssetManifest) -> String:
 		if not FileAccess.file_exists(path):
 			return "Approved hub art '%s' has no production PNG at %s." % [str(entry.get("asset_id", "")), path]
 		var image: Image = Image.new()
-		var load_error: Error = image.load(path)
+		var load_error: Error = image.load(ProjectSettings.globalize_path(path))
 		if load_error != OK:
 			return "Approved hub art '%s' could not load its PNG (%s)." % [
 				str(entry.get("asset_id", "")), error_string(load_error)
 			]
-		if not image.has_alpha():
-			return "Approved hub art '%s' must have an alpha channel." % str(entry.get("asset_id", ""))
 		if category == "hub_backdrop":
 			if image.get_width() != 720 or image.get_height() != 1280:
 				return "Hub backdrop '%s' must be exactly 720x1280." % str(entry.get("asset_id", ""))
 			continue
+		if image.detect_alpha() == Image.ALPHA_NONE:
+			return "Approved hub art '%s' must have an alpha channel." % str(entry.get("asset_id", ""))
 		if maxi(image.get_width(), image.get_height()) > 384:
 			return "Hub piece '%s' exceeds the 384px long-edge budget." % str(entry.get("asset_id", ""))
 		if not _has_transparent_border(image):

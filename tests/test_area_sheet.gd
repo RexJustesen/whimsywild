@@ -8,8 +8,42 @@ func run() -> Dictionary:
 	_test_requirements(failures)
 	_test_install_once(failures)
 	_test_save_refusal(failures)
+	_test_restored_and_maxed_feature(failures)
 	FX.FIXTURES.cleanup_created_storages()
-	return {"tests_run": 3, "failures": failures}
+	return {"tests_run": 4, "failures": failures}
+
+
+func _test_restored_and_maxed_feature(failures: Array[String]) -> void:
+	var errors: Array[String] = []
+	var context: Dictionary = FX.ready_context("area_restored_effect", errors)
+	if not context.is_empty():
+		var session: GameSession = context["session"]
+		var nursery: NurseryState = session.get("_nursery") as NurseryState
+		var data: Dictionary = nursery.to_data()
+		data["installed_upgrade_ids"] = ["mend_the_greenhouse"]
+		data["completed_upgrade_ids"] = ["mend_the_greenhouse"]
+		if not nursery.load_data(data):
+			errors.append("could not stage the greenhouse")
+		else:
+			var sheet: Dictionary = session.area_sheet("nursery", "greenhouse")
+			if sheet.get("state") != "restored" \
+					or sheet.get("next_upgrade_id") != "restore_the_greenhouse" \
+					or not str(sheet.get("effect_text", "")).contains("extra seed"):
+				errors.append("restored greenhouse did not show its effect and next level")
+			data["installed_upgrade_ids"] = ["grow_the_second_gate", "raise_the_conservatory", "bloom_the_wayroot"]
+			data["completed_upgrade_ids"] = data["installed_upgrade_ids"].duplicate()
+			nursery.load_data(data)
+			# The known late gateway chain is maxed only when no later authored level exists.
+			if session.area_sheet("nursery", "seed_storage").get("next_upgrade_id") == "expand_the_seed_storage":
+				data["installed_upgrade_ids"] = ["sort_the_seed_storage", "expand_the_seed_storage"]
+				data["completed_upgrade_ids"] = data["installed_upgrade_ids"].duplicate()
+				nursery.load_data(data)
+				var maxed: Dictionary = session.area_sheet("nursery", "seed_storage")
+				if not maxed.get("next_upgrade_id").is_empty() or bool(maxed.get("installable", true)):
+					errors.append("a maxed storage feature offered another install")
+		session.finish_writer()
+	if not errors.is_empty():
+		failures.append("area sheet feature levels: " + "; ".join(errors))
 
 
 func _unlock_courtyard(session: GameSession) -> void:

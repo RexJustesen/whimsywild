@@ -199,9 +199,8 @@ func _test_area_details_follow_installed_state(failures: Array[String]) -> void:
 		if gateway.get("state") != "restored" or gateway.get("next_upgrade_id") != "wake_the_wayroot_heart":
 			errors.append("the restored gateway must offer its next level")
 		var reception: Dictionary = session.area_sheet("nursery", "reception")
-		if reception.get("state") != "neglected" or reception.get("next_upgrade_id") != "" \
-				or bool(reception.get("installable", true)):
-			errors.append("an area without a feature must not offer an unrelated upgrade")
+		if reception.get("state") != "neglected" or reception.get("next_upgrade_id") != "open_the_reception":
+				errors.append("the reception feature must offer its first level rather than an unrelated upgrade")
 		if not FX.drain(session):
 			errors.append("could not persist staged upgrades")
 		session.finish_writer()
@@ -234,12 +233,15 @@ func _test_fresh_game_clears_seen_introductions(failures: Array[String]) -> void
 		var session: GameSession = context["session"]
 		var content: ContentRegistry = context["content"]
 		if not content.introductions.load_definitions([
-			{"id": "welcome", "trigger": "first_launch_hub", "title": "Welcome", "text": "Welcome."}
+			{"id": "welcome", "trigger": "first_launch_hub", "title": "Welcome", "text": "Welcome."},
+			{"id": "intro_launch_hub", "trigger": "first_launch_hub", "title": "Welcome", "text": "Welcome."}
 		]):
 			errors.append("could not load the introduction fixture")
+		(session.get("_hubs") as HubState).reset()
 		(session.get("_hubs") as HubState).queue_introduction("welcome")
-		if session.mark_introduction_seen("welcome").get("status") != "saving" or not FX.drain(session):
-			errors.append("could not persist the seen introduction")
+		var mark_result: Dictionary = session.mark_introduction_seen("welcome")
+		if mark_result.get("status") != "saving" or not FX.drain(session):
+			errors.append("could not persist the seen introduction: %s | pending=%s | state=%s | error=%s" % [str(mark_result), str(session.hubs_data()), session.state, session.last_save_error])
 		else:
 			if (context["store"] as SaveStore).inspect().get("status") != "recovery_choice":
 				errors.append("snapshots with different seen introductions must remain distinct recovery candidates")
@@ -429,26 +431,26 @@ func _test_triggered_introductions_survive_reopen(failures: Array[String]) -> vo
 		var content: ContentRegistry = context["content"]
 		if not content.introductions.load_definitions([
 			{"id": "generator_tip", "trigger": "first_generator_tap", "title": "Generator", "text": "Tap it."},
-			{"id": "welcome", "trigger": "first_launch_hub", "title": "Welcome", "text": "Welcome."}
+			{"id": "intro_launch_hub", "trigger": "first_launch_hub", "title": "Welcome", "text": "Welcome."}
 		]):
 			errors.append("could not load introduction fixtures")
 		if session.start_new_game(true).get("status") != "saving" or not FX.drain(session):
 			errors.append("could not start a fresh game")
-		elif session.pending_introduction().get("id") != "welcome":
+		elif session.pending_introduction().get("id") != "intro_launch_hub":
 			errors.append("fresh launch did not queue the welcome introduction")
 		elif session.activate_generator().get("status") != "saving" or not FX.drain(session):
 			errors.append("could not trigger the generator introduction")
 		else:
 			var reopened: GameSession = FX.reopen(context)
-			if reopened == null or reopened.pending_introduction().get("id") != "welcome" \
-					or reopened.hubs_data()["pending_introduction_ids"] != ["welcome", "generator_tip"]:
+			if reopened == null or reopened.pending_introduction().get("id") != "intro_launch_hub" \
+					or reopened.hubs_data()["pending_introduction_ids"] != ["intro_launch_hub", "generator_tip"]:
 				errors.append("fired introductions did not survive reopening in trigger order")
-			elif reopened.mark_introduction_seen("welcome").get("status") != "saving" or not FX.drain(reopened):
+			elif reopened.mark_introduction_seen("intro_launch_hub").get("status") != "saving" or not FX.drain(reopened):
 				errors.append("could not acknowledge the pending introduction")
 			else:
 				var again: GameSession = FX.reopen(context)
 				if again == null or again.pending_introduction().get("id") != "generator_tip" \
-						or again.tips() != ["welcome"]:
+						or again.tips() != ["intro_launch_hub"]:
 					errors.append("acknowledgement did not survive reopening")
 		session.finish_writer()
 	if not errors.is_empty():
@@ -467,8 +469,10 @@ func _test_action_introduction_triggers_and_rejections(failures: Array[String]) 
 			"first_tray_item", "first_upgrade_installed"
 		]:
 			definitions.append({"id": trigger, "trigger": trigger, "title": "Tip", "text": "A tip."})
+		definitions.append({"id": "intro_launch_hub", "trigger": "first_launch_hub", "title": "Welcome", "text": "Welcome."})
 		if not content.introductions.load_definitions(definitions):
 			errors.append("could not load trigger fixtures")
+		(session.get("_hubs") as HubState).reset()
 		if not session.pending_introduction().is_empty() \
 				or session.mark_introduction_seen("first_marks_earned").get("status") != "rejected" \
 				or session.send_to_tray(Vector2i(99, 99)).get("status") == "saving" \
@@ -517,9 +521,11 @@ func _test_ready_order_not_lost_on_fulfillment(failures: Array[String]) -> void:
 		var content: ContentRegistry = context["content"]
 		if not content.introductions.load_definitions([
 			{"id": "ready", "trigger": "first_order_ready", "title": "Ready", "text": "Ready."},
-			{"id": "marks", "trigger": "first_marks_earned", "title": "Marks", "text": "Marks."}
+			{"id": "marks", "trigger": "first_marks_earned", "title": "Marks", "text": "Marks."},
+			{"id": "intro_launch_hub", "trigger": "first_launch_hub", "title": "Welcome", "text": "Welcome."}
 		]):
 			errors.append("could not load order introduction fixtures")
+		(session.get("_hubs") as HubState).reset()
 		var board: BoardState = (session.get("_world") as WorldState).active_board()
 		if not board.set_item_at(2, 2, "moonflower_bloom", content.items) \
 				or session.fulfill_order("nursery_first_request", true).get("status") != "saving":

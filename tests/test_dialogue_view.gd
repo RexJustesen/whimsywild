@@ -90,7 +90,7 @@ func _test_scene_advances_line_by_line_and_closes(failures: Array[String]) -> vo
 		WORLD_FX.drain(session)
 	if view.is_open() or view.visible or closed[0] != 1:
 		failures.append("dialogue: completing the chain must close the overlay once (closed %d)." % closed[0])
-	if completed != ["nursery_opening_01", "nursery_arrival_02", "nursery_first_visitor_03", "nursery_first_journey_04"]:
+	if completed != ["nursery_opening_01", "nursery_arrival_02"]:
 		failures.append("dialogue: scene_completed must fire per scene in chain order (%s)." % str(completed))
 	if not str(session.story_data()["active_scene_id"]).is_empty():
 		failures.append("dialogue: no scene may stay active after the chain.")

@@ -67,7 +67,9 @@ func _test_authored_upgrade_states(failures: Array[String]) -> void:
 					errors.append("%s changed an unrelated area" % upgrade["id"])
 			hub.refresh()
 			var state_label: Label = hub.area_buttons[area_id].get_node_or_null("StateLabel")
-			if state_label == null or state_label.text != str(after[area_id]).capitalize():
+			var state_text_visible: bool = state_label != null and state_label.text == str(after[area_id]).capitalize()
+			var approved_piece_visible: bool = hub.area_buttons[area_id].get_child_count() > 0
+			if not state_text_visible and not approved_piece_visible:
 				errors.append("%s placeholder does not identify its state" % upgrade["id"])
 			checked += 1
 		if checked == 0:

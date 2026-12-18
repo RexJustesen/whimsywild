@@ -1,0 +1,29 @@
+{
+  "batch_id": "018-nursery-hub-style",
+  "approval_gate": "G1",
+  "status": "pending-approval",
+  "assets": [
+    {
+      "asset_id": "hub_nursery_backdrop_g1_preview",
+      "category": "hub_backdrop",
+      "entity_id": "nursery",
+      "proposed_path": "assets/illustrations/hubs/nursery_backdrop.png",
+      "source": "nursery-backdrop-source.png",
+      "format": "png",
+      "proposed_dimensions": [720, 1280],
+      "lifecycle": "planned",
+      "license_status": "unreviewed"
+    },
+    {
+      "asset_id": "hub_nursery_courtyard_neglected_g1_preview",
+      "category": "hub_piece",
+      "entity_id": "nursery_courtyard",
+      "proposed_path": "assets/sprites/hubs/nursery/courtyard_neglected.png",
+      "source": "courtyard-neglected.png",
+      "format": "png",
+      "proposed_dimensions": [384, 384],
+      "lifecycle": "planned",
+      "license_status": "unreviewed"
+    }
+  ]
+}

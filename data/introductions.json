@@ -1,1 +1,9 @@
-[]
+[
+  {"id": "intro_launch_hub", "trigger": "first_launch_hub", "title": "Welcome to the Nursery", "text": "This hub shows the estate. Tap the glowing area to restore it, then tap the board icon at the bottom-right."},
+  {"id": "intro_marks", "trigger": "first_marks_earned", "title": "Marks open restorations", "text": "Marks pay for upgrades. Bronze, Silver, and Gold are earned by fulfilling requests and completing story rewards."},
+  {"id": "intro_order_ready", "trigger": "first_order_ready", "title": "A request is ready", "text": "When the needed plants are on the board, fulfill the request. The reward is paid once and the next request begins."},
+  {"id": "intro_generator", "trigger": "first_generator_tap", "title": "The Moonflower generator", "text": "Tap the Moonflower generator to add seeds to empty board cells. Restoring the greenhouse can add an extra seed."},
+  {"id": "intro_crate", "trigger": "first_crate_use", "title": "Send a finished plant", "text": "Drag a finished plant to the outbound crate to send it to the Nursery tray."},
+  {"id": "intro_tray", "trigger": "first_tray_item", "title": "Use the Nursery tray", "text": "Tray items are kept for visitors. Restoring seed storage increases the tray's capacity."},
+  {"id": "intro_upgrade", "trigger": "first_upgrade_installed", "title": "Restoration has an effect", "text": "Installed upgrades change their area and can add generator output, tray slots, travel, or new visitor requests."}
+]

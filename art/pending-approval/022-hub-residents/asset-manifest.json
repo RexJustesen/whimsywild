@@ -1,0 +1,9 @@
+{
+  "batch_id": "022-hub-residents",
+  "approval_gate": "resident-art",
+  "status": "pending-approval",
+  "assets": [
+    {"asset_id": "character_hortense_mossop_full_body", "category": "character_sprite", "entity_id": "hortense_mossop", "source": "hortense-full-body-source.png", "format": "png", "proposed_dimensions": [320, 524], "lifecycle": "planned", "license_status": "unreviewed"},
+    {"asset_id": "character_burdock_thistlewhistle_full_body", "category": "character_sprite", "entity_id": "burdock_thistlewhistle", "source": "burdock-full-body-source.png", "format": "png", "proposed_dimensions": [320, 524], "lifecycle": "planned", "license_status": "unreviewed"}
+  ]
+}

@@ -727,10 +727,17 @@ func _update_world_chrome() -> void:
 		var nursery_hub: Dictionary = world_content.hubs.get_definition("nursery")
 		dimension_chip.text = str(nursery_hub.get("display_name", "The Nursery"))
 		asset_id = str(nursery_hub.get("backdrop_asset_id", ""))
+		dimension_chip.tooltip_text = "Tray: %d slots" % session.tray_capacity()
+		var waiting: Dictionary = session.waiting_orders("nursery")
+		if bool(waiting.get("waiting", false)):
+			dimension_chip.tooltip_text += "\nWaiting for the reception desk"
 	if not _backdrop_asset_id.is_empty():
 		ItemArtScript.release_background(_backdrop_asset_id)
 	_backdrop_asset_id = asset_id
-	world_picture.texture = ItemArtScript.background_texture(_backdrop_asset_id)
+	if dimension_id == "nursery":
+		world_picture.texture = ItemArtScript.hub_backdrop_texture("nursery")
+	else:
+		world_picture.texture = ItemArtScript.background_texture(_backdrop_asset_id)
 	world_backdrop.visible = world_picture.texture != null
 
 

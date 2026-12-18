@@ -1,1 +1,146 @@
-[]
+[
+  {
+    "id": "nursery_fulfill_first_order",
+    "hub_id": "nursery",
+    "order": 1,
+    "title": "Fulfill Hortense's first request",
+    "description": "Grow and merge a Moonflower bloom, then fulfill Hortense Mossop's request on the board.",
+    "reveal_when": [],
+    "completed_when": {"type": "completed_order", "target_id": "nursery_first_request"},
+    "highlight_area_id": null,
+    "offer_scene_id": "nursery_order_06",
+    "reward_text": "4 Bronze Marks"
+  },
+  {
+    "id": "nursery_clear_courtyard",
+    "hub_id": "nursery",
+    "order": 2,
+    "title": "Clear the courtyard",
+    "description": "Spend Marks to clear the brambles and restore the courtyard.",
+    "reveal_when": [{"type": "completed_order", "target_id": "nursery_first_request"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "clear_the_courtyard"},
+    "highlight_area_id": "courtyard",
+    "offer_scene_id": "nursery_upgrade_01",
+    "reward_text": "A welcoming courtyard"
+  },
+  {
+    "id": "nursery_mend_gateway",
+    "hub_id": "nursery",
+    "order": 3,
+    "title": "Mend the gateway",
+    "description": "Use the courtyard's progress and complete its request to mend the Verdant Hollow gateway.",
+    "reveal_when": [{"type": "installed_upgrade", "target_id": "clear_the_courtyard"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "mend_the_gateway"},
+    "highlight_area_id": "gateway_room",
+    "offer_scene_id": null,
+    "reward_text": "Travel to Verdant Hollow"
+  },
+  {
+    "id": "nursery_travel_verdant",
+    "hub_id": "nursery",
+    "order": 4,
+    "title": "Travel to Verdant Hollow",
+    "description": "Open the gateway and visit Verdant Hollow.",
+    "reveal_when": [{"type": "installed_upgrade", "target_id": "mend_the_gateway"}],
+    "completed_when": {"type": "unlocked_dimension", "target_id": "verdant_hollow"},
+    "highlight_area_id": "gateway_room",
+    "offer_scene_id": null,
+    "reward_text": "Verdant Hollow becomes reachable"
+  },
+  {
+    "id": "nursery_mend_greenhouse",
+    "hub_id": "nursery",
+    "order": 5,
+    "title": "Mend the greenhouse",
+    "description": "Restore the greenhouse to make the Moonflower generator yield an extra seed.",
+    "reveal_when": [{"type": "completed_order", "target_id": "nursery_first_request"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "mend_the_greenhouse"},
+    "highlight_area_id": "greenhouse",
+    "offer_scene_id": "nursery_greenhouse_mended",
+    "reward_text": "One extra Moonflower seed"
+  },
+  {
+    "id": "nursery_sort_seed_storage",
+    "hub_id": "nursery",
+    "order": 6,
+    "title": "Sort the seed storage",
+    "description": "Restore seed storage to keep more finished plants safe in the tray.",
+    "reveal_when": [{"type": "completed_order", "target_id": "nursery_first_request"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "sort_the_seed_storage"},
+    "highlight_area_id": "seed_storage",
+    "offer_scene_id": null,
+    "reward_text": "Two extra tray slots"
+  },
+  {
+    "id": "nursery_open_reception",
+    "hub_id": "nursery",
+    "order": 7,
+    "title": "Open the reception desk",
+    "description": "Restore reception to welcome Fitch and unlock a visiting request chain.",
+    "reveal_when": [{"type": "completed_order", "target_id": "nursery_second_request"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "open_the_reception"},
+    "highlight_area_id": "reception",
+    "offer_scene_id": "nursery_fitch_arrives",
+    "reward_text": "Fitch's request chain"
+  },
+  {
+    "id": "nursery_open_loft",
+    "hub_id": "nursery",
+    "order": 8,
+    "title": "Open the research loft",
+    "description": "Follow the deep gateway story until the research loft is ready to open.",
+    "reveal_when": [{"type": "installed_upgrade", "target_id": "wake_the_wayroot_heart"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "open_the_research_loft"},
+    "highlight_area_id": "research_loft",
+    "offer_scene_id": "nursery_loft_opens",
+    "reward_text": "Story and future collection work"
+  },
+  {
+    "id": "verdant_restore_council",
+    "hub_id": "verdant_hollow",
+    "order": 1,
+    "title": "Restore the council hall",
+    "description": "Spend Marks to restore the Verdant council hall.",
+    "reveal_when": [{"type": "unlocked_dimension", "target_id": "verdant_hollow"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "restore_verdant_council"},
+    "highlight_area_id": "council_hall",
+    "offer_scene_id": "verdant_junie_intro_08",
+    "reward_text": "A restored council hall"
+  },
+  {
+    "id": "verdant_relight_grove",
+    "hub_id": "verdant_hollow",
+    "order": 2,
+    "title": "Relight the Lantern Grove",
+    "description": "Restore the lantern grove and bring light back to the Hollow.",
+    "reveal_when": [{"type": "installed_upgrade", "target_id": "restore_verdant_council"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "restore_verdant_grove"},
+    "highlight_area_id": "lantern_grove",
+    "offer_scene_id": null,
+    "reward_text": "Lantern Grove restored"
+  },
+  {
+    "id": "verdant_reopen_market",
+    "hub_id": "verdant_hollow",
+    "order": 3,
+    "title": "Reopen the Hedge Market",
+    "description": "Restore the market for Verdant visitors.",
+    "reveal_when": [{"type": "installed_upgrade", "target_id": "restore_verdant_grove"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "restore_verdant_market"},
+    "highlight_area_id": "hedge_market",
+    "offer_scene_id": null,
+    "reward_text": "Hedge Market restored"
+  },
+  {
+    "id": "verdant_restore_waygate",
+    "hub_id": "verdant_hollow",
+    "order": 4,
+    "title": "Restore the Verdant Waygate",
+    "description": "Finish the first Verdant restoration path.",
+    "reveal_when": [{"type": "installed_upgrade", "target_id": "restore_verdant_market"}],
+    "completed_when": {"type": "installed_upgrade", "target_id": "restore_verdant_waygate"},
+    "highlight_area_id": "waygate",
+    "offer_scene_id": "verdant_finale",
+    "reward_text": "The Verdant Waygate glows"
+  }
+]

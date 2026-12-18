@@ -4,6 +4,8 @@
 
 Scope: the reviewable script for every scene of `verdant_ch1_last_open_door`, `verdant_ch2_council` and `verdant_ch3_keystone` with the FR-014 fields (scene ID, location, characters, objective, visual composition, expressions, actions, dialogue, player interaction, transition). Dialogue is copied verbatim from [`data/stories.json`](../../data/stories.json), which is authoritative; if this file and the data ever differ, the data wins and this file must be regenerated. Chapter structure and reveal order are in [chapters.md](chapters.md). The Chapter 3 scenes are also listed in [scenes-milestones.md](scenes-milestones.md) with the other milestone scenes (identical text).
 
+Living-Nurseries opening rule: a new game plays only `nursery_opening_01` and `nursery_arrival_02` before the hub becomes interactive. Later visitor, journey, discovery and Marks explanations are shown through the goals book and one-time introductions.
+
 Conventions: a scene with `next_scene_id: null` ends; the data records no trigger beyond the references listed in its Transition row, so this file does not invent one. Mark amounts are placeholders. Ship-ready backgrounds for restored Nursery rooms are not registered yet (every Nursery location uses `environment_nursery_neglected` in `data/locations.json`).
 
 | Order | Scene | Group |

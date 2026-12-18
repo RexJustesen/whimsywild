@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FX: Script = preload("res://tests/support/world_fixtures.gd")
+
 func run() -> Dictionary:
 	var failures: Array[String] = []
 	var tests_run: int = 0
@@ -9,6 +11,8 @@ func run() -> Dictionary:
 	_test_tray_uses_derived_capacity(failures)
 	tests_run += 1
 	_test_generator_produces_installed_bonus(failures)
+	tests_run += 1
+	_test_session_effect_boundaries(failures)
 	return {"tests_run": tests_run, "failures": failures}
 
 
@@ -72,6 +76,29 @@ func _test_generator_produces_installed_bonus(failures: Array[String]) -> void:
 		or (result.get("additional_positions", []) as Array).size() != 2
 	):
 		failures.append("hub effects: a level-two generator bonus should add two outputs per activation.")
+
+
+func _test_session_effect_boundaries(failures: Array[String]) -> void:
+	var errors: Array[String] = []
+	var context: Dictionary = FX.ready_context("hub_effect_boundaries", errors)
+	if not context.is_empty():
+		var session: GameSession = context["session"]
+		if session.tray_capacity() != 4:
+			errors.append("base tray capacity must be 4")
+		var nursery: NurseryState = session.get("_nursery") as NurseryState
+		var data: Dictionary = nursery.to_data()
+		data["installed_upgrade_ids"] = ["sort_the_seed_storage", "expand_the_seed_storage"]
+		data["completed_upgrade_ids"] = ["sort_the_seed_storage", "expand_the_seed_storage"]
+		if not nursery.load_data(data):
+			errors.append("could not stage tray upgrades")
+		elif session.tray_capacity() != 8:
+			errors.append("two tray upgrades must produce the 8-slot boundary")
+		var greenhouse: Dictionary = session.area_sheet("nursery", "greenhouse")
+		if greenhouse.get("state") != "neglected" or greenhouse.get("next_upgrade_id") != "mend_the_greenhouse":
+			errors.append("greenhouse level one must be the next feature level")
+		session.finish_writer()
+	if not errors.is_empty():
+		failures.append("hub effect boundaries: " + "; ".join(errors))
 
 
 func _catalog() -> NurseryCatalog:

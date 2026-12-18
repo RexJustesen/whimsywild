@@ -94,6 +94,8 @@ Ten separate, isolated cross-process trials each tested an invalid seed-on-sprou
 
 ## Pending creative approvals
 
+- **G1 Nursery hub style and backdrop:** batch `018-nursery-hub-style` is prepared under pending approval. It contains a backdrop preview, a courtyard-neglected vignette, and a contact sheet. No image is integrated.
+
 0. **Art batches 002 and 003 are approved and integrated as prototype sprites** (2026-12-14). Still open before any release: hand-finishing the cutouts, and a rights review of the generated output.
 0. **Core gameplay milestone decisions** (see `specs/003-core-merge-gameplay/`): the marks economy (bronze, silver and gold marks, "Visitor" requests: Bloom → 4 bronze; Sprout×2 + Bloom → 3 silver; Bloom×3 → 1 gold), and whether the loop needs further requests or tier conversion before the next milestone. All values are placeholders, not approved design or economy.
 1. **Final visual identity:** exact palette values and production design details remain open; current direction is approved only as a working basis.

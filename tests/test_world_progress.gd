@@ -215,11 +215,11 @@ func _test_cascade_and_determinism(content: ContentRegistry, failures: Array[Str
 	if (
 		report["activated_quest_ids"] != ["verdant_seed_supply", "verdant_sprout_sorting", "verdant_dawn_patrol"]
 		or report["unlocked_collectible_ids"] != ["longlog_gavel"]
-		or report["triggered_chapter_ids"] != ["verdant_ch1_last_open_door", "verdant_ch2_council"]
+		or 		report["triggered_chapter_ids"] != ["verdant_ch1_last_open_door"]
 		or updated["quests"]["active_quest_ids"] != ["verdant_seed_supply", "verdant_sprout_sorting", "verdant_dawn_patrol"]
 		or updated["quests"]["progress_by_quest_id"] != {"verdant_seed_supply": [0], "verdant_sprout_sorting": [0], "verdant_dawn_patrol": [0]}
 		or updated["collections"] != {"owned_collectible_ids": ["longlog_gavel"], "discovery_order_by_id": {"longlog_gavel": 1}, "next_discovery_order": 2}
-		or updated["story"]["pending_trigger_ids"] != ["verdant_ch1_last_open_door", "verdant_ch2_council"]
+		or 		updated["story"]["pending_trigger_ids"] != ["verdant_ch1_last_open_door"]
 	):
 		failures.append("cascade: one completed quest must open followers, the collectible, and the chapter in the same evaluation: %s" % str(result))
 	if WorldProgress.evaluate(content, state, events) != result:
@@ -285,7 +285,11 @@ func _test_chapter_triggers(content: ContentRegistry, failures: Array[String]) -
 		failures.append("chapters: a chapter with a completed scene is already started.")
 	story["completed_scene_ids"] = []
 	story["completed_chapter_ids"] = ["verdant_ch1_last_open_door"]
-	var done: Dictionary = _state({"story": story, "quests": _quests([], ["verdant_first_bloom"])})
+	var done: Dictionary = _state({
+		"story": story,
+		"quests": _quests([], ["verdant_first_bloom"]),
+		"nursery": {"installed_upgrade_ids": ["clear_the_courtyard", "mend_the_greenhouse"], "nursery_stage": 2, "completed_upgrade_ids": ["clear_the_courtyard", "mend_the_greenhouse"], "decor_slot_states": {}}
+	})
 	if WorldProgress.chapters_to_trigger(content, done) != ["verdant_ch2_council"]:
 		failures.append("chapters: a completed chapter must not trigger and a satisfied one must.")
 	var travel: Dictionary = _state({"unlocked_dimension_ids": ["verdant_hollow", "cloudmere_isles"], "story": story})

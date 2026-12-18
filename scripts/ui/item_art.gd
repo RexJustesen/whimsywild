@@ -121,7 +121,10 @@ static func hub_backdrop_texture(hub_id: String) -> Texture2D:
 			continue
 		var path: String = str(entry["canonical_path"])
 		if ResourceLoader.exists(path):
-			return _load(path)
+			var texture: Texture2D = _load(path)
+			if texture != null:
+				_backgrounds[str(entry["asset_id"])] = texture
+			return texture
 	return null
 
 

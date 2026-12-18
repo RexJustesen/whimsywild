@@ -3,7 +3,7 @@
     "id": "nursery",
     "display_name": "The Nursery",
     "kind": "home",
-    "backdrop_asset_id": "environment_nursery_neglected",
+    "backdrop_asset_id": "hub_nursery_backdrop",
     "board_owner_id": "nursery",
     "design_size": [720, 1280],
     "board_icon_rect": [600, 1168, 96, 96],
@@ -16,17 +16,55 @@
        "feature_id": "greenhouse_feature"},
       {"id": "reception", "display_name": "Reception", "anchor_rect": [40, 520, 220, 220],
        "pieces": {"neglected": "hub_nursery_reception_neglected", "restored": "hub_nursery_reception_restored", "upgraded": "hub_nursery_reception_upgraded"},
-       "feature_id": null},
+       "feature_id": "reception_feature"},
       {"id": "gateway_room", "display_name": "Gateway Room", "anchor_rect": [440, 520, 220, 220],
        "pieces": {"neglected": "hub_nursery_gateway_room_neglected", "restored": "hub_nursery_gateway_room_restored", "upgraded": "hub_nursery_gateway_room_upgraded"},
        "feature_id": "gateway_feature"},
       {"id": "seed_storage", "display_name": "Seed Storage", "anchor_rect": [40, 790, 220, 220],
        "pieces": {"neglected": "hub_nursery_seed_storage_neglected", "restored": "hub_nursery_seed_storage_restored", "upgraded": "hub_nursery_seed_storage_upgraded"},
-       "feature_id": null},
+       "feature_id": "seed_storage_feature"},
       {"id": "research_loft", "display_name": "Research Loft", "anchor_rect": [440, 790, 220, 220],
        "pieces": {"neglected": "hub_nursery_research_loft_neglected", "restored": "hub_nursery_research_loft_restored", "upgraded": "hub_nursery_research_loft_upgraded"},
        "feature_id": "research_loft_feature"}
     ],
-    "residents": []
+    "residents": [
+      {"character_id": "wick_candlewhisk", "area_id": "courtyard", "anchor": [150, 390],
+       "visible_when": [], "scene_id": "nursery_arrival_02"},
+      {"character_id": "hortense_mossop", "area_id": "reception", "anchor": [150, 660],
+       "visible_when": [{"type": "completed_order", "target_id": "nursery_first_request"}], "scene_id": "nursery_order_06"},
+      {"character_id": "burdock_thistlewhistle", "area_id": "seed_storage", "anchor": [150, 940],
+       "visible_when": [{"type": "installed_upgrade", "target_id": "clear_the_courtyard"}], "scene_id": "nursery_upgrade_01"}
+    ]
+  },
+  {
+    "id": "verdant_hollow",
+    "display_name": "Verdant Hollow",
+    "kind": "dimension",
+    "backdrop_asset_id": "hub_verdant_hollow_backdrop",
+    "board_owner_id": "verdant_hollow",
+    "design_size": [720, 1280],
+    "board_icon_rect": [600, 1168, 96, 96],
+    "areas": [
+      {"id": "council_hall", "display_name": "Council Hall", "anchor_rect": [40, 250, 220, 220],
+       "pieces": {"neglected": "hub_verdant_hollow_council_hall_neglected", "restored": "hub_verdant_hollow_council_hall_restored", "upgraded": "hub_verdant_hollow_council_hall_upgraded"},
+       "feature_id": "verdant_council_feature"},
+      {"id": "lantern_grove", "display_name": "Lantern Grove", "anchor_rect": [440, 250, 220, 220],
+       "pieces": {"neglected": "hub_verdant_hollow_lantern_grove_neglected", "restored": "hub_verdant_hollow_lantern_grove_restored", "upgraded": "hub_verdant_hollow_lantern_grove_upgraded"},
+       "feature_id": "verdant_grove_feature"},
+      {"id": "hedge_market", "display_name": "Hedge Market", "anchor_rect": [40, 520, 220, 220],
+       "pieces": {"neglected": "hub_verdant_hollow_hedge_market_neglected", "restored": "hub_verdant_hollow_hedge_market_restored", "upgraded": "hub_verdant_hollow_hedge_market_upgraded"},
+       "feature_id": "verdant_market_feature"},
+      {"id": "waygate", "display_name": "Waygate", "anchor_rect": [440, 520, 220, 220],
+       "pieces": {"neglected": "hub_verdant_hollow_waygate_neglected", "restored": "hub_verdant_hollow_waygate_restored", "upgraded": "hub_verdant_hollow_waygate_upgraded"},
+       "feature_id": "verdant_waygate_feature"}
+    ],
+    "residents": [
+      {"character_id": "wick_candlewhisk", "area_id": "lantern_grove", "anchor": [550, 390],
+       "visible_when": [{"type": "unlocked_dimension", "target_id": "verdant_hollow"}], "scene_id": "nursery_arrival_02"},
+      {"character_id": "hortense_mossop", "area_id": "council_hall", "anchor": [150, 390],
+       "visible_when": [{"type": "unlocked_dimension", "target_id": "verdant_hollow"}], "scene_id": "nursery_order_06"},
+      {"character_id": "burdock_thistlewhistle", "area_id": "hedge_market", "anchor": [150, 660],
+       "visible_when": [{"type": "unlocked_dimension", "target_id": "verdant_hollow"}], "scene_id": "nursery_upgrade_01"}
+    ]
   }
 ]
